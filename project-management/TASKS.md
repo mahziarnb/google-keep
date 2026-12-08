@@ -21,8 +21,8 @@
 | P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `APPROVED` | P1-T03 |
 | P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `APPROVED` | P1-T05 |
 | P1-T08 | StorageService | P1 | بالا | S | `APPROVED` | P1-T01 |
-| P1-T09 | اسکلت Worker | P1 | بالا | M | `REVIEW REQUIRED` | P1-T03 |
-| P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `NOT STARTED` | P1-T02 |
+| P1-T09 | اسکلت Worker | P1 | بالا | M | `APPROVED` | P1-T03 |
+| P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `REVIEW REQUIRED` | P1-T02 |
 | P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `NOT STARTED` | P1-T10 |
 | P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `NOT STARTED` | P1-T04، P1-T11 |
 | P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `NOT STARTED` | P1-T06، P1-T02 |
@@ -332,7 +332,7 @@
 
 ### P1-T09: اسکلت Worker
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** حلقه `asyncio` با بازه قابل تنظیم، `pg_try_advisory_lock` Session-level روی Connection اختصاصی، آزادسازی در `finally`، فایل Heartbeat و اسکریپت Healthcheck. بدون Job واقعی.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -351,10 +351,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T08.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — پوشه `backend/app/worker/`: اجرا با `python -m app.worker`؛ هر دور با `pg_try_advisory_lock` Session-level روی Connection اختصاصی بدون Pool شروع می‌شود و اگر قفل دست Worker دیگری باشد رد و لاگ می‌شود؛ آزادسازی قفل در `finally`؛ شکست یک Job بقیه را متوقف نمی‌کند؛ بازه از `WORKER_INTERVAL_SECONDS` (پیش‌فرض ۹۰۰)؛ توقف مرتب با SIGTERM؛ فایل Heartbeat `/tmp/worker-heartbeat.json` و Healthcheck `python -m app.worker.healthcheck` با آستانه `2 × بازه + ۶۰ ثانیه`. هیچ Job واقعی ثبت نشده است (فاز P7). جایگزین موقت worker در `compose.yaml` با دستور واقعی و Healthcheck عوض شد.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۲ (کامیت Merge `83074b7`).
 
 ### P1-T10: کامپوننت‌های مشترک و الگوهای حالت
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** `BaseButton`، `BaseInput`، `IconButton`، `EmptyState`، `ErrorBanner`، `FieldError`، `AppToast`، `PageSpinner`، `NoteCardSkeleton`، `errors.fa.ts`، کلاینت API با تمدید Single-flight (اسکلت)، ابزار تاریخ شمسی و ارقام.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -370,7 +371,9 @@
   - بازبینی تصویری با صفحه نمونه
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تأیید ظاهر
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T09. کامپوننت‌های `BaseButton`، `BaseInput`، `IconButton`، `EmptyState`، `ErrorBanner`، `FieldError`، `AppToast`، `PageSpinner`، `NoteCardSkeleton` و `AppIcon`؛ `lib/errors.fa.ts`، `lib/api.ts` (تمدید Single-flight)، `lib/date.ts` و `lib/digits.ts`؛ صفحه نمونه `/_dev/components` فقط در Development. منتظر تأیید ظاهر و تصمیم مالک محصول درباره افزودن Vitest (خارج از ADR-011) برای تست‌های واحد.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — ظاهر توسط مالک محصول تأیید شد (2026-12-08). افزودن `vitest`، `@vue/test-utils` و `happy-dom` با تأیید مالک محصول (A-26)؛ ۳۶ تست واحد برای کامپوننت‌ها، پیام‌های خطا، تاریخ شمسی، ارقام و تمدید Single-flight؛ `npm test` به `scripts/check` اضافه شد.
 
 ### P1-T11: پوسته برنامه (AppShell)
 

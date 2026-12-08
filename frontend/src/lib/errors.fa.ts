@@ -1,0 +1,44 @@
+// Persian messages for API error codes (ADR-013). The backend only sends
+// {"code", "detail"}; user-facing text lives here, keyed by code. Later tasks
+// add the codes of their endpoints.
+
+export const ERROR_MESSAGES: Record<string, string> = {
+  // Generic and transport
+  NETWORK_ERROR: 'اتصال به سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+  INTERNAL_ERROR: 'خطایی در سرور رخ داد. لطفاً دوباره تلاش کنید.',
+  SERVICE_UNAVAILABLE: 'سرویس موقتاً در دسترس نیست. چند لحظه دیگر دوباره تلاش کنید.',
+  DATABASE_UNAVAILABLE: 'سرویس موقتاً در دسترس نیست. چند لحظه دیگر دوباره تلاش کنید.',
+  BAD_REQUEST: 'درخواست نامعتبر است.',
+  VALIDATION_ERROR: 'اطلاعات واردشده معتبر نیست.',
+  NOT_FOUND: 'مورد خواسته‌شده پیدا نشد.',
+  METHOD_NOT_ALLOWED: 'این عملیات مجاز نیست.',
+  UNAUTHORIZED: 'لطفاً دوباره وارد شوید.',
+  LOGIN_REQUIRED: 'نشست شما به پایان رسیده است. لطفاً دوباره وارد شوید.',
+  REFRESH_EXPIRED: 'نشست شما به پایان رسیده است. لطفاً دوباره وارد شوید.',
+  FORBIDDEN: 'اجازه انجام این عملیات را ندارید.',
+  ORIGIN_MISMATCH: 'درخواست از مبدأ نامعتبر ارسال شده است. صفحه را دوباره بارگذاری کنید.',
+  UNSUPPORTED_MEDIA_TYPE: 'نوع داده ارسالی پشتیبانی نمی‌شود.',
+  RATE_LIMITED: 'تعداد تلاش‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
+  // Notes and concurrency (design document 4)
+  VERSION_CONFLICT: 'این یادداشت در دستگاه دیگری تغییر کرده است.',
+  PRECONDITION_REQUIRED: 'نسخه یادداشت مشخص نیست. صفحه را دوباره بارگذاری کنید.',
+  INVALID_IF_MATCH_HEADER: 'نسخه یادداشت نامعتبر است. صفحه را دوباره بارگذاری کنید.',
+  NOTE_IS_TRASHED: 'این یادداشت در سطل زباله است و قابل ویرایش نیست.',
+  NOTE_EXPIRED: 'این یادداشت برای همیشه حذف شده است.',
+  CONTENT_TOO_LONG: 'متن یادداشت از حد مجاز طولانی‌تر است.',
+  // Images (design document 4.10)
+  FILE_TOO_LARGE: 'حجم فایل بیش از ۵ مگابایت است.',
+  UNSUPPORTED_IMAGE_TYPE: 'این نوع فایل پشتیبانی نمی‌شود.',
+  INVALID_IMAGE: 'فایل تصویر معتبر نیست.',
+  IMAGE_NOT_SQUARE: 'تصویر پروفایل باید مربع باشد.',
+  // Contacts
+  CONTACT_TAKEN: 'این ایمیل یا شماره موبایل قبلاً ثبت شده است.',
+  SAME_CONTACT: 'شناسه جدید با شناسه فعلی یکسان است.',
+}
+
+export const FALLBACK_MESSAGE = 'خطایی رخ داد. لطفاً دوباره تلاش کنید.'
+
+/** The Persian message for an API error code, or a generic one. */
+export function errorMessage(code: string | null | undefined): string {
+  return (code && ERROR_MESSAGES[code]) || FALLBACK_MESSAGE
+}

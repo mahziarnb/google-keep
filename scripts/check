@@ -56,10 +56,11 @@ TEST_DATABASE_URL="postgresql+asyncpg://$TEST_USER:$TEST_PASSWORD@127.0.0.1:$PG_
   uv run --frozen pytest
 cleanup
 
-step "frontend: type check and build"
+step "frontend: unit tests, type check and build"
 cd "$ROOT/frontend"
 if command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" = "22" ]; then
   npm ci --no-audit --no-fund
+  npm test
   npm run build
 else
   # Linux node_modules are kept in a named Docker volume between runs and
@@ -72,6 +73,7 @@ else
         npm ci --no-audit --no-fund --loglevel=error
         echo "$lock" > node_modules/.lock-sha
       fi
+      npm test --silent
       npm run build --silent
       rm -rf dist'
 fi
