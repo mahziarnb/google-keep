@@ -51,6 +51,9 @@ docs/       SRS, DDL, design document, ADRs, UI design
 All checks in one command (from the repository root, in bash or Git Bash; needs
 Docker and `uv`): `scripts/check`. It runs ruff, mypy, pytest on a throwaway
 PostgreSQL 16.16 container, and the frontend unit tests, type check and build.
+GitHub Actions runs the same checks on every pull request and push to `main`
+(`.github/workflows/ci.yml`, ADR-010); its PostgreSQL image must stay identical
+to the `db` image in `compose.yaml` (the workflow fails otherwise).
 
 Backend (from `backend/`, needs `uv`; Python 3.12):
 
