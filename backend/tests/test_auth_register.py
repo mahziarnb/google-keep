@@ -244,20 +244,22 @@ async def test_fr002_edit_contact_releases_old_one(api_client, db_session):
     assert (await _start(api_client, name="کاربر دیگر")).status_code == 201
 
 
-async def test_fr002_edit_contact_after_otp_restarts_otp(api_client, db_session):
+async def test_fr002_no_edit_after_otp_verified(api_client, db_session):
+    # Precondition of FR-002: PENDING_OTP only. A verified registration is
+    # locked; only the password step (FR-003) remains.
     registration_id = await _insert_pending(db_session, "+989123456789", hours_ago=1)
     token = await _verify(db_session, registration_id)
-    response = await api_client.patch(
-        f"{URL}/{registration_id}",
-        json={"contact": "09351234567"},
-        headers={**HEADERS, "Cookie": f"{REGISTRATION_COOKIE.name}={token}"},
-    )
-    assert response.status_code == 200
-    assert response.json()["status"] == "PENDING_OTP"
-    assert response.json()["next"] == "otp"
-    row = await _row(db_session, registration_id)
-    assert row["continuation_token_hash"] is None
-    assert row["otp_verified_at"] is None
+    before = await _row(db_session, registration_id)
+    for body in ({"contact": "09351234567"}, {"name": "نام دیگر"}):
+        response = await api_client.patch(
+            f"{URL}/{registration_id}",
+            json=body,
+            headers={**HEADERS, "Cookie": f"{REGISTRATION_COOKIE.name}={token}"},
+        )
+        assert response.status_code == 409
+        assert response.json()["code"] == "REGISTRATION_ALREADY_VERIFIED"
+    after = await _row(db_session, registration_id)
+    assert after == before
 
 
 async def test_fr002_same_contact_is_not_a_change(api_client, db_session):

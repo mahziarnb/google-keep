@@ -1,7 +1,7 @@
 """Registration, before the OTP step (P3-T03: FR-001, FR-002, BR-005, UC-001).
 
 POST  /api/auth/register                    start, or continue an existing one
-PATCH /api/auth/register/{registration_id}  edit name or contact before OTP
+PATCH /api/auth/register/{registration_id}  edit name or contact, only before OTP
 
 The registration id in the answer is what the OTP step (P3-T04) and the
 edit step use. Tokens never appear in a body; the continuation token after

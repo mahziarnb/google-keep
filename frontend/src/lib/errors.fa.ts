@@ -41,6 +41,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   ACCOUNT_EXISTS:
     'با این ایمیل یا شماره موبایل قبلاً حساب ساخته شده است. وارد شوید یا رمز عبور را بازیابی کنید.',
   REGISTRATION_NOT_FOUND: 'مهلت ثبت‌نام به پایان رسیده است. لطفاً دوباره ثبت‌نام کنید.',
+  REGISTRATION_ALREADY_VERIFIED: 'کد تأیید قبلاً پذیرفته شده است. رمز عبور خود را تعیین کنید.',
   // Contacts
   CONTACT_TAKEN: 'این ایمیل یا شماره موبایل قبلاً ثبت شده است.',
   SAME_CONTACT: 'شناسه جدید با شناسه فعلی یکسان است.',

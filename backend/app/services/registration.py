@@ -129,7 +129,7 @@ async def edit_registration(
     raw_contact: str | None,
     continuation_token: str | None,
 ) -> RegistrationResult:
-    """FR-002: change the name and/or the contact; the 24-hour deadline stays."""
+    """FR-002: change the name and/or the contact before OTP; the deadline stays."""
     if raw_name is None and raw_contact is None:
         raise AppError(422, "VALIDATION_ERROR", {"reason": "nothing to change"})
     name = validate_name(raw_name) if raw_name is not None else None
@@ -144,6 +144,10 @@ async def edit_registration(
             )
             if registration is None:
                 raise AppError(404, "REGISTRATION_NOT_FOUND")
+            if registration.status != "PENDING_OTP":
+                # FR-002 precondition: only before OTP. Once verified, the
+                # contact is proven and only the password step remains.
+                raise AppError(409, "REGISTRATION_ALREADY_VERIFIED")
 
             if name is not None:
                 registration.name = name
@@ -158,9 +162,6 @@ async def edit_registration(
                 # The old contact is released and OTP starts again for the new one.
                 registration.contact_type = contact_type
                 registration.contact_value = contact_value
-                registration.status = "PENDING_OTP"
-                registration.continuation_token_hash = None
-                registration.otp_verified_at = None
 
             await session.flush()
             await session.refresh(registration)
