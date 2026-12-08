@@ -1,0 +1,139 @@
+# CI (P1-T13, ADR-010): the same checks as scripts/check, on every pull request
+# and on every push to main.
+#   backend:  ruff lint + format check, mypy, pytest on PostgreSQL 16.16
+#   frontend: Vitest unit tests, vue-tsc type check and vite build
+#   image:    the backend Docker image builds (nothing is pushed)
+# Third-party actions are pinned to a full commit SHA (tag in the comment).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Must be the same image as the db service in compose.yaml (ADR-004); the
+  # first backend step fails if the two differ.
+  PG_IMAGE: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+
+jobs:
+  backend:
+    name: backend (ruff, mypy, pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DB: barg_test
+      TEST_USER: barg_test
+      # Throwaway password for a database that lives only inside this job.
+      TEST_PASSWORD: barg_test_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PostgreSQL image matches compose.yaml
+        working-directory: .
+        run: |
+          grep -qF "image: $PG_IMAGE" compose.yaml || {
+            echo "::error file=compose.yaml::db image differs from PG_IMAGE in ci.yml"
+            exit 1
+          }
+
+      - name: Start PostgreSQL 16.16
+        working-directory: .
+        # docker run instead of a service container, so the same init script
+        # as Compose creates the non-superuser app role (ADR-004).
+        run: |
+          docker run -d --name barg-ci-db \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="$TEST_PASSWORD" \
+            -e POSTGRES_DB="$TEST_DB" \
+            -e APP_DB_USER="$TEST_USER" -e APP_DB_PASSWORD="$TEST_PASSWORD" \
+            -v "$PWD/docker/db/init:/docker-entrypoint-initdb.d:ro" \
+            -p 127.0.0.1:5432:5432 "$PG_IMAGE"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install locked dependencies
+        run: uv sync --frozen
+
+      - name: ruff lint
+        run: uv run --frozen ruff check --output-format=github .
+
+      - name: ruff format check
+        run: uv run --frozen ruff format --check .
+
+      - name: mypy
+        run: uv run --frozen mypy
+
+      - name: Wait for PostgreSQL
+        # TCP only answers once the init scripts have finished.
+        run: |
+          for _ in $(seq 1 60); do
+            if docker exec barg-ci-db pg_isready -h 127.0.0.1 -U postgres -d "$TEST_DB" >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          docker logs barg-ci-db
+          exit 1
+
+      # alembic upgrade head on the empty database is added here with the
+      # first migration (P2-T01).
+
+      - name: pytest
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://${{ env.TEST_USER }}:${{ env.TEST_PASSWORD }}@127.0.0.1:5432/${{ env.TEST_DB }}
+        run: uv run --frozen pytest
+
+  frontend:
+    name: frontend (vitest, vue-tsc, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Type check and build
+        # build runs vue-tsc --noEmit before vite build.
+        run: npm run build
+
+  backend-image:
+    name: backend Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build (not pushed)
+        run: docker build -t barg-backend:ci ./backend

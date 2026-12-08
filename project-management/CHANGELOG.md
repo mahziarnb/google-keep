@@ -20,11 +20,12 @@
 - 2026-12-08 — StorageService در `backend/app/storage/`: ذخیره فایل روی Volume مشترک با کلید نسبی UUID، نوشتن اتمی، خواندن جریانی، حذف Idempotent، فهرست فایل‌های قدیمی برای جاروی یتیم‌ها و رد کلیدهای خارج از ریشه (P1-T08).
 - 2026-12-08 — اسکلت Worker در `backend/app/worker/`: حلقه asyncio با بازه `WORKER_INTERVAL_SECONDS`، قفل `pg_try_advisory_lock` روی Connection اختصاصی، توقف مرتب با SIGTERM، فایل Heartbeat و Healthcheck در Compose؛ هنوز بدون Job واقعی (P1-T09).
 - 2026-12-08 — کامپوننت‌های مشترک فرانت‌اند (دکمه، فیلد، دکمه آیکنی، Empty، بنر خطا، خطای فیلد، Toast، Spinner، اسکلت کارت)، پیام‌های خطای فارسی بر اساس `code`، کلاینت API با تمدید Single-flight، تاریخ شمسی و ارقام، و صفحه نمونه `/_dev/components` فقط در Development (P1-T10).
-- 2026-12-08 — پوسته برنامه: نوار بالا، منوی کناری، نوار آیکنی تبلت و منوی کشویی موبایل، مسیرهای خالی صفحات و اسکلت محافظ مسیر (P1-T11، ظاهر تأییدشده، منتظر بازبینی). رفع اشکال Development: سرویس‌های web و api در Compose Development تغییر فایل‌ها را با Polling می‌بینند (`CHOKIDAR_USEPOLLING`، `WATCHFILES_FORCE_POLLING`)، چون Docker Desktop روی ویندوز رویداد تغییر فایل را به کانتینر نمی‌رساند و Vite فایل‌های قدیمی را نشان می‌داد.
+- 2026-12-08 — پوسته برنامه: نوار بالا، منوی کناری، نوار آیکنی تبلت و منوی کشویی موبایل، مسیرهای خالی صفحات و اسکلت محافظ مسیر (P1-T11). رفع اشکال Development: سرویس‌های web و api در Compose Development تغییر فایل‌ها را با Polling می‌بینند (`CHOKIDAR_USEPOLLING`، `WATCHFILES_FORCE_POLLING`)، چون Docker Desktop روی ویندوز رویداد تغییر فایل را به کانتینر نمی‌رساند و Vite فایل‌های قدیمی را نشان می‌داد.
 - 2026-12-08 — تصمیم A-26: افزودن `vitest`، `@vue/test-utils` و `happy-dom` فقط برای توسعه؛ تست‌های واحد فرانت‌اند در `scripts/check` اجرا می‌شوند.
 - 2026-12-08 — تصمیم A-25: از فاز P2 تسک‌های کوچک و مرتبط یک فاز می‌توانند در یک شاخه `batch/...` و یک PR جمع شوند؛ `PROJECT-CONTROL.md` بخش ۷ و اسکیل `keep-project-workflow` به‌روز شدند.
 - 2026-12-08 — تصمیم‌های A-23 و A-24: افزودن `ruff` و `mypy` فقط به‌عنوان ابزار توسعه.
 - 2026-12-08 — ADR-014 و تصمیم A-22: پورت قابل تنظیم دیتابیس روی میزبان در Development (`DB_HOST_PORT`).
+- 2026-12-09 — CI در GitHub Actions (`.github/workflows/ci.yml`): روی هر PR و Push به `main`، lint، Type check و تست بک‌اند روی PostgreSQL `16.16`، تست‌های واحد، Type check و build فرانت‌اند، و ساخت ایمیج بک‌اند (P1-T13، منتظر بازبینی).
 
 ### Changed
 - 2026-12-08 — اعمال بازبینی مالک محصول بر P0-T01: وضعیت `CANCELLED` (A-18)، DoD ویژه P0 (A-19)، تکمیل ماتریس ردیابی برای UC-001، UC-004، UC-006، BR-013، BR-023 و NFR-007، جدول ماتریس ۴.۶ با تسک و تست هر ردیف، و معیارهای پذیرش صریح `version`، `updated_at` و Snapshot در P5-T02، P5-T05، P6-T01 تا P6-T04، P6-T06، P7-T02 و P7-T03.
@@ -43,6 +44,7 @@
 - 2026-12-08 — P1-T08 با PR شماره ۱۱ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T09 با PR شماره ۱۲ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T10 با PR شماره ۱۳ Merge و `APPROVED` شد.
+- 2026-12-09 — P1-T11 با PR شماره ۱۴ Merge و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

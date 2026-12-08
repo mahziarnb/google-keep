@@ -23,9 +23,9 @@
 | P1-T08 | StorageService | P1 | بالا | S | `APPROVED` | P1-T01 |
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `APPROVED` | P1-T03 |
 | P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `APPROVED` | P1-T02 |
-| P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `REVIEW REQUIRED` | P1-T10 |
+| P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `APPROVED` | P1-T10 |
 | P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `NOT STARTED` | P1-T04، P1-T11 |
-| P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `NOT STARTED` | P1-T06، P1-T02 |
+| P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `REVIEW REQUIRED` | P1-T06، P1-T02 |
 | P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `NOT STARTED` | P1-T03، P1-T06 |
 | P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `NOT STARTED` | P2-T01 |
 | P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `NOT STARTED` | P2-T01 |
@@ -378,7 +378,7 @@
 
 ### P1-T11: پوسته برنامه (AppShell)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** نوار بالا، منوی کناری و منوی کشویی موبایل با Breakpointهای ADR-012، مسیرهای خالی برای صفحات، محافظ مسیر (اسکلت).
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** M
@@ -396,6 +396,7 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T10.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — ظاهر توسط مالک محصول تأیید شد (2026-12-08). `layouts/AppLayout.vue` و `AuthLayout.vue`؛ نوار بالا (منو، لوگو، جست‌وجو، Grid/List، آواتار)، منوی کناری (یادداشت‌ها، آرشیو، سطل زباله)، نوار آیکنی ۷۶۸ تا ۱۰۲۴ و منوی کشویی زیر ۱۰۲۴ با Esc، کلیک بیرون و نگه‌داشتن Focus؛ مسیرهای خالی برای صفحات و صفحات ورود؛ محافظ مسیر (اسکلت) که تا ساخته شدن API ورود در P3 کاربر را واردشده فرض می‌کند؛ ۱۷ تست Vitest تازه برای Router و پوسته.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۴ (کامیت Merge `4b59ff1`).
 
 ### P1-T12: Compose Production و ایمیج Caddy با فرانت‌اند
 
@@ -417,7 +418,7 @@
 
 ### P1-T13: CI در GitHub Actions
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** Workflow با سرویس PostgreSQL `16.16`، اجرای Migration، lint و تست بک‌اند، Type check و build فرانت‌اند.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** S
@@ -431,7 +432,9 @@
   - اجرای CI روی PR همین تسک
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge (روال A-17)
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T11؛ به پیشنهاد هماهنگ‌کننده پیش از P1-T12 انجام شد تا PRهای بعدی CI داشته باشند.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `.github/workflows/ci.yml` روی هر PR و Push به `main` با سه Job: بک‌اند (ruff، mypy، pytest روی همان ایمیج `postgres:16.16` با Digest و همان اسکریپت ساخت نقش برنامه)، فرانت‌اند (Vitest، vue-tsc و build با Node 22) و ساخت ایمیج بک‌اند بدون Push. یک گام CI یکی بودن ایمیج PostgreSQL با `compose.yaml` را بررسی می‌کند. Actionها با SHA کامل پین شده‌اند و دسترسی فقط `contents: read` است. گام `alembic upgrade head` با اولین Migration در P2-T01 اضافه می‌شود. بررسی با actionlint و `scripts/check` سبز؛ اجرای واقعی CI روی PR همین تسک دیده می‌شود.
 
 ## فاز P2: Migrationها و مدل داده
 
