@@ -1,0 +1,7 @@
+# Build context for docker/caddy/Dockerfile (context: repository root).
+# Everything is excluded except what the image needs.
+*
+!frontend/
+!docker/caddy/
+frontend/node_modules
+frontend/dist

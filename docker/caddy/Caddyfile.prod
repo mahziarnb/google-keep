@@ -1,0 +1,37 @@
+# Production Caddyfile (P1-T12), baked into the proxy image by
+# docker/caddy/Dockerfile. SITE_ADDRESS is the real domain (automatic
+# Let's Encrypt certificate) or localhost for a local Production run
+# (certificate from Caddy's local CA).
+import snippets.caddy
+
+{$SITE_ADDRESS} {
+	import security_headers
+
+	# HSTS only in Production (ADR-003). No includeSubDomains or preload.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# The built app has no inline scripts or styles, so Production needs no
+	# 'unsafe-inline' and no WebSocket. /api/docs is off in Production (ADR-002).
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+	import api_route
+
+	# Everything else is the built frontend. Unknown paths get index.html so
+	# the Vue router can handle them (history mode).
+	handle {
+		root * /srv
+		encode zstd gzip
+
+		# Vite puts a content hash in every asset name, so assets never change.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# index.html must be checked every time to pick up a new release.
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+
+	import maintenance
+}
