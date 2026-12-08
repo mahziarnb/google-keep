@@ -6,7 +6,9 @@ starts a throwaway database for the run.
 
 Clean database per test: `db_session` opens a connection, starts a transaction
 and rolls it back after the test, so nothing a test writes (rows or even
-tables) is visible to the next test. `api_client` routes the app's
+tables) is visible to the next test. Before the first such test, the
+database is migrated to the latest Alembic revision (P2-T01), so every test
+sees the full schema. `api_client` routes the app's
 `get_session` dependency to that same session. Tests that need real commits
 from several connections (concurrency tests, later phases) must clean up
 after themselves explicitly.
@@ -23,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.db import get_session, make_engine
 from app.main import create_app
-from tests.helpers import make_settings
+from tests.helpers import make_settings, run_alembic
 
 
 @pytest.fixture(scope="session")
@@ -55,10 +57,18 @@ async def test_engine(test_database_url: str) -> AsyncIterator[AsyncEngine]:
     await engine.dispose()
 
 
+@pytest.fixture(scope="session")
+async def migrated_engine(test_engine: AsyncEngine) -> AsyncEngine:
+    """The test engine, with the database at `alembic upgrade head` (committed)."""
+    async with test_engine.begin() as conn:
+        await conn.run_sync(run_alembic, "upgrade", "head")
+    return test_engine
+
+
 @pytest.fixture
-async def db_session(test_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+async def db_session(migrated_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     """A session inside a transaction that is always rolled back."""
-    async with test_engine.connect() as conn:
+    async with migrated_engine.connect() as conn:
         outer = await conn.begin()
         # Code under test may call commit(); with "create_savepoint" that only
         # releases a savepoint, and the outer transaction still rolls back.

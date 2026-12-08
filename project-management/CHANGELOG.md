@@ -26,7 +26,8 @@
 - 2026-12-08 — تصمیم‌های A-23 و A-24: افزودن `ruff` و `mypy` فقط به‌عنوان ابزار توسعه.
 - 2026-12-08 — ADR-014 و تصمیم A-22: پورت قابل تنظیم دیتابیس روی میزبان در Development (`DB_HOST_PORT`).
 - 2026-12-09 — CI در GitHub Actions (`.github/workflows/ci.yml`): روی هر PR و Push به `main`، lint، Type check و تست بک‌اند روی PostgreSQL `16.16`، تست‌های واحد، Type check و build فرانت‌اند، و ساخت ایمیج بک‌اند (P1-T13).
-- 2026-12-09 — Compose Production (`compose.prod.yaml`) و ایمیج proxy که فرانت‌اند را build و با Caddy سرو می‌کند (`docker/caddy/Dockerfile`، `Caddyfile.prod`)؛ بدون سرویس `web`، با `restart: unless-stopped` و محدودیت حجم لاگ؛ راهنمای اجرای محلی Production و Job ساخت ایمیج proxy در CI (P1-T12، منتظر بازبینی).
+- 2026-12-09 — Compose Production (`compose.prod.yaml`) و ایمیج proxy که فرانت‌اند را build و با Caddy سرو می‌کند (`docker/caddy/Dockerfile`، `Caddyfile.prod`)؛ بدون سرویس `web`، با `restart: unless-stopped` و محدودیت حجم لاگ؛ راهنمای اجرای محلی Production و Job ساخت ایمیج proxy در CI (P1-T12).
+- 2026-12-09 — Migrationها و مدل داده (batch `batch/P2-schema`): Alembic Async و Migration اولیه که DDL مرجع را بدون تغییر اجرا می‌کند (P2-T01)، تست خودکار انطباق اسکیما با چک‌لیست بخش ۶ سند طراحی (P2-T02)، و مدل‌های SQLAlchemy منطبق با اسکیما (P2-T03). سرویس `migrate` حالا `alembic upgrade head` را اجرا می‌کند؛ CI و `scripts/check` پیش از تست‌ها Migration را روی دیتابیس خالی اجرا می‌کنند (منتظر بازبینی).
 
 ### Changed
 - 2026-12-08 — اعمال بازبینی مالک محصول بر P0-T01: وضعیت `CANCELLED` (A-18)، DoD ویژه P0 (A-19)، تکمیل ماتریس ردیابی برای UC-001، UC-004، UC-006، BR-013، BR-023 و NFR-007، جدول ماتریس ۴.۶ با تسک و تست هر ردیف، و معیارهای پذیرش صریح `version`، `updated_at` و Snapshot در P5-T02، P5-T05، P6-T01 تا P6-T04، P6-T06، P7-T02 و P7-T03.
@@ -47,6 +48,8 @@
 - 2026-12-08 — P1-T10 با PR شماره ۱۳ Merge و `APPROVED` شد.
 - 2026-12-09 — P1-T11 با PR شماره ۱۴ Merge و `APPROVED` شد.
 - 2026-12-09 — P1-T13 با PR شماره ۱۵ Merge و `APPROVED` شد.
+- 2026-12-09 — P1-T12 با PR شماره ۱۶ Merge و `APPROVED` شد.
+- 2026-12-09 — عبور از دروازه G1 با تأیید مالک محصول: همه تسک‌های P1 `APPROVED`، CI سبز، Stack کامل Healthy و اجرای Production روی localhost نشان داده شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

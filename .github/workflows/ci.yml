@@ -1,6 +1,7 @@
 # CI (P1-T13, ADR-010): the same checks as scripts/check, on every pull request
 # and on every push to main.
-#   backend:  ruff lint + format check, mypy, pytest on PostgreSQL 16.16
+#   backend:  ruff lint + format check, mypy, alembic upgrade head on an
+#             empty PostgreSQL 16.16, then pytest
 #   frontend: Vitest unit tests, vue-tsc type check and vite build
 #   images:   the backend and Production proxy Docker images build (nothing
 #             is pushed)
@@ -91,8 +92,11 @@ jobs:
           docker logs barg-ci-db
           exit 1
 
-      # alembic upgrade head on the empty database is added here with the
-      # first migration (P2-T01).
+      - name: Migrations on the empty database
+        # ADR-010: alembic upgrade head on an empty PostgreSQL 16.16.
+        env:
+          DATABASE_URL: postgresql+asyncpg://${{ env.TEST_USER }}:${{ env.TEST_PASSWORD }}@127.0.0.1:5432/${{ env.TEST_DB }}
+        run: uv run --frozen alembic upgrade head
 
       - name: pytest
         env:

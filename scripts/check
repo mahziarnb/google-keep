@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run every check in one command (P1-T06, ADR-010):
-#   backend:  ruff lint + format check, mypy type check, pytest on a throwaway
-#             PostgreSQL 16.16
+#   backend:  ruff lint + format check, mypy type check, alembic upgrade head
+#             and pytest on a throwaway PostgreSQL 16.16
 #   frontend: vue-tsc type check + vite build (Node 22 in Docker unless the
 #             local node is already 22)
 #
@@ -50,6 +50,9 @@ for _ in $(seq 1 60); do
 done
 docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -d "$TEST_DB" >/dev/null
 PG_PORT="$(docker port "$PG_CONTAINER" 5432/tcp | head -n1 | sed 's/.*://')"
+
+step "backend: migrations on the empty database"
+DATABASE_URL="postgresql+asyncpg://$TEST_USER:$TEST_PASSWORD@127.0.0.1:$PG_PORT/$TEST_DB"   uv run --frozen alembic upgrade head
 
 step "backend: pytest"
 TEST_DATABASE_URL="postgresql+asyncpg://$TEST_USER:$TEST_PASSWORD@127.0.0.1:$PG_PORT/$TEST_DB" \

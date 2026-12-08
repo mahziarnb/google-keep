@@ -8,6 +8,7 @@ dependencies = [
     "uvicorn>=0.30",
     "sqlalchemy[asyncio]>=2.0",
     "asyncpg>=0.29",
+    "alembic>=1.16",
 ]
 
 [dependency-groups]
@@ -34,6 +35,10 @@ target-version = "py312"
 [tool.ruff.lint]
 # pycodestyle, pyflakes, import order, bugbear, pyupgrade
 select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+# The migrations folder is named alembic/ too; the import is the library.
+known-third-party = ["alembic"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI declares dependencies and parameters as call defaults by design.
