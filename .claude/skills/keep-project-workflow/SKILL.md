@@ -55,9 +55,9 @@ Source priority on conflict: SRS → DDL → design document → ADRs → design
 
 ## 5. Git rules
 
-- One branch per task: `task/<ID>-<slug>` (e.g. `task/P3-T04-otp-verify`), created from up-to-date `main`.
+- One branch per task: `task/<ID>-<slug>` (e.g. `task/P3-T04-otp-verify`), created from up-to-date `main`. From phase P2, small related tasks of one phase may be grouped into one branch `batch/<PHASE>-<slug>` and one PR (A-25); list every task ID in the commit message and PR description; each task keeps its own status, acceptance criteria and tests; L tasks and tasks with open decisions or visual approval stay separate.
 - Conventional Commits in English, with the task ID (e.g. `feat(auth): verify mock OTP (P3-T04)`).
-- **No commit, push or merge without the owner's explicit permission for this task.** Permission for one task does not carry over to another.
+- **No commit, push or merge without the owner's explicit permission for this task (or batch).** Permission for one task or batch does not carry over to another.
 - **Never push to `main`.** Changes reach `main` only through a PR that **the owner merges**. Never force-push or rewrite `main`.
 
 ## 6. Finish the session

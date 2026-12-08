@@ -15,7 +15,9 @@
 - 2026-12-08 — Docker Compose پایه و Development: `compose.yaml`، `compose.dev.yaml`، `.env.example`، نقش دیتابیس بدون Superuser، Caddyfile حداقلی Development و Healthcheckها؛ migrate و worker جایگزین موقت تا P2-T01 و P1-T09 (P1-T03).
 - 2026-12-08 — Caddy در Development: هدرهای امنیتی، CSP، پاسخ ۵۰۳ نگهداری، IP واقعی کاربر با `--proxy-headers` و آدرس ثابت proxy، و راهنمای `docs/dev-setup.md` با روش Trust کردن گواهی محلی (P1-T04).
 - 2026-12-08 — هسته مشترک بک‌اند: قالب یکسان خطای `{code, detail}`، بررسی `Origin` (`403 ORIGIN_MISMATCH`) و `Content-Type` (`415`) برای درخواست‌های تغییردهنده، تبدیل ارقام فارسی و عربی و Session دیتابیس Async؛ `APP_ORIGIN` اجباری شد (P1-T05).
-- 2026-12-08 — زیرساخت تست: `scripts/check` (ruff، mypy، pytest روی PostgreSQL 16.16 موقت، vue-tsc و build فرانت‌اند)، Fixture تراکنش برگشت‌پذیر برای هر تست، و محافظ نام دیتابیس تست (`_test`) (P1-T06، منتظر بازبینی).
+- 2026-12-08 — زیرساخت تست: `scripts/check` (ruff، mypy، pytest روی PostgreSQL 16.16 موقت، vue-tsc و build فرانت‌اند)، Fixture تراکنش برگشت‌پذیر برای هر تست، و محافظ نام دیتابیس تست (`_test`) (P1-T06).
+- 2026-12-08 — Rate Limiter درون‌حافظه‌ای در `backend/app/core/ratelimit.py`: Bucketهای IP، IP+شناسه و شناسه، HMAC شناسه، پاسخ `429 RATE_LIMITED` با `Retry-After`، مقادیر `RATE_LIMIT_*` در `.env.example` و `compose.yaml`؛ هنوز به Endpointی وصل نیست (P1-T07، منتظر بازبینی).
+- 2026-12-08 — تصمیم A-25: از فاز P2 تسک‌های کوچک و مرتبط یک فاز می‌توانند در یک شاخه `batch/...` و یک PR جمع شوند؛ `PROJECT-CONTROL.md` بخش ۷ و اسکیل `keep-project-workflow` به‌روز شدند.
 - 2026-12-08 — تصمیم‌های A-23 و A-24: افزودن `ruff` و `mypy` فقط به‌عنوان ابزار توسعه.
 - 2026-12-08 — ADR-014 و تصمیم A-22: پورت قابل تنظیم دیتابیس روی میزبان در Development (`DB_HOST_PORT`).
 
@@ -31,6 +33,7 @@
 - 2026-12-08 — P1-T03 با PR شماره ۶ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T04 با PR شماره ۷ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T05 با PR شماره ۸ Merge و `APPROVED` شد.
+- 2026-12-08 — P1-T06 با PR شماره ۹ Merge و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

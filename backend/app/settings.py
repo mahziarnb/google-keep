@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from app.core.ratelimit import RateLimitConfig, RateLimitConfigError
 
 ENVIRONMENTS = ("development", "production")
 
@@ -36,6 +38,8 @@ class Settings:
     jwt_secret: str
     reset_secret: str
     ratelimit_secret: str
+    # RATE_LIMIT_* values (design document 3.3); defaults when unset.
+    rate_limits: RateLimitConfig = field(default_factory=RateLimitConfig.defaults)
 
     @property
     def is_development(self) -> bool:
@@ -66,6 +70,11 @@ class Settings:
             for name, value in secrets.items():
                 _check_production_secret(name, value)
 
+        try:
+            rate_limits = RateLimitConfig.from_env(env)
+        except RateLimitConfigError as exc:
+            raise SettingsError(str(exc)) from exc
+
         return cls(
             app_env=app_env,
             database_url=database_url,
@@ -73,6 +82,7 @@ class Settings:
             jwt_secret=secrets["SERVER_JWT_SECRET"],
             reset_secret=secrets["SERVER_RESET_SECRET"],
             ratelimit_secret=secrets["SERVER_RATELIMIT_SECRET"],
+            rate_limits=rate_limits,
         )
 
 

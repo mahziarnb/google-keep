@@ -18,8 +18,8 @@
 | P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `APPROVED` | P1-T01، P1-T02 |
 | P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `APPROVED` | P1-T03 |
 | P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `APPROVED` | P1-T01 |
-| P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `REVIEW REQUIRED` | P1-T03 |
-| P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `NOT STARTED` | P1-T05 |
+| P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `APPROVED` | P1-T03 |
+| P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `REVIEW REQUIRED` | P1-T05 |
 | P1-T08 | StorageService | P1 | بالا | S | `NOT STARTED` | P1-T01 |
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `NOT STARTED` | P1-T03 |
 | P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `NOT STARTED` | P1-T02 |
@@ -265,7 +265,7 @@
 
 ### P1-T06: زیرساخت تست بک‌اند
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** `pytest` + `httpx` روی PostgreSQL واقعی `16.16`، Fixture دیتابیس تمیز برای هر تست، اسکریپت `make check` (یا معادل) برای lint، Type check و تست.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** S
@@ -282,10 +282,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T05؛ افزودن `ruff` و `mypy` با تأیید مالک محصول (A-23، A-24).
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — `scripts/check` همه بررسی‌ها را با یک دستور اجرا می‌کند: ruff، mypy، pytest روی PostgreSQL 16.16 موقت و جدا، و vue-tsc و build فرانت‌اند. هر تست در تراکنشی اجرا می‌شود که در پایان برگردانده می‌شود.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۹ (کامیت Merge `e88dd17`).
 
 ### P1-T07: Rate Limiter درون‌حافظه‌ای
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** ماژول Rate Limit با Bucketهای IP، IP+شناسه و شناسه، HMAC شناسه، پاسخ ۴۲۹ با `Retry-After`، مقادیر از `RATE_LIMIT_*`. هنوز به Endpointی وصل نمی‌شود.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** S
@@ -300,7 +301,9 @@
   - `test_ratelimit_config`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T06.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — ماژول `backend/app/core/ratelimit.py`: پنجره لغزان درون‌حافظه‌ای با Bucketهای IP، IP+شناسه و شناسه برای ورود، ثبت‌نام، OTP و بازیابی؛ شناسه به‌صورت HMAC-SHA256 با `SERVER_RATELIMIT_SECRET`؛ پاسخ `429 RATE_LIMITED` با `Retry-After` (ثانیه)؛ مقادیر از `RATE_LIMIT_*` با پیش‌فرض‌های سند طراحی ۳.۳ و Fail-fast برای مقدار نامعتبر؛ پاک‌سازی دوره‌ای Bucketهای قدیمی. یک نمونه در `app.state.rate_limiter` ساخته می‌شود ولی هنوز به Endpointی وصل نیست (P3-T10).
 
 ### P1-T08: StorageService
 
