@@ -2,7 +2,8 @@
 # and on every push to main.
 #   backend:  ruff lint + format check, mypy, pytest on PostgreSQL 16.16
 #   frontend: Vitest unit tests, vue-tsc type check and vite build
-#   image:    the backend Docker image builds (nothing is pushed)
+#   images:   the backend and Production proxy Docker images build (nothing
+#             is pushed)
 # Third-party actions are pinned to a full commit SHA (tag in the comment).
 name: CI
 
@@ -137,3 +138,19 @@ jobs:
 
       - name: Build (not pushed)
         run: docker build -t barg-backend:ci ./backend
+
+  proxy-image:
+    name: proxy Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build (not pushed)
+        # Production Caddy image with the built frontend inside (P1-T12).
+        run: docker build -f docker/caddy/Dockerfile -t barg-proxy:ci .
+
+      - name: Caddyfile is valid
+        run: docker run --rm -e SITE_ADDRESS=localhost barg-proxy:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

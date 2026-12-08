@@ -106,3 +106,23 @@ curl --ssl-no-revoke https://localhost/api/health
 - اگر بک‌اند یا Vite در حال Restart باشد، Caddy پاسخ ۵۰۳ می‌دهد (برای `/api` با قالب `{"code": "SERVICE_UNAVAILABLE", "detail": null}`).
 - فایل‌های کاربران در `STORAGE_HOST_PATH` (پیش‌فرض `./data/storage`) ذخیره می‌شوند و Caddy هیچ مسیری برای سرو مستقیم آن‌ها ندارد.
 - مستندات API در Development: `https://localhost/api/docs`.
+
+## ۵. اجرای Production روی همین کامپیوتر (اختیاری)
+
+برای دیدن نسخه Production پیش از انتقال به سرور (P1-T12):
+
+- در Production سرویس `web` وجود ندارد. فرانت‌اند در ایمیج `proxy` build می‌شود و Caddy خودش آن را سرو می‌کند (`docker/caddy/Dockerfile`).
+- کد Mount نمی‌شود و پورت دیتابیس باز نیست. همه سرویس‌ها به‌جز `migrate` سیاست `restart: unless-stopped` و محدودیت حجم لاگ دارند.
+- یک فایل env جدا با `APP_ENV=production`، `SITE_ADDRESS=localhost`، `APP_ORIGIN=https://localhost` و Secretهای تصادفی ۳۲ بایتی بسازید. Secret ضعیف یا پیش‌فرض باعث می‌شود api بالا نیاید.
+- Development و Production از یک شبکه و پورت‌های 80 و 443 استفاده می‌کنند، پس همزمان بالا نمی‌آیند. اول Development را با `down` (بدون `-v`) خاموش کنید.
+
+```
+docker compose -f compose.yaml -f compose.dev.yaml down
+docker compose -p barg-prod --env-file prod.env -f compose.yaml -f compose.prod.yaml up -d --build --wait
+docker compose -p barg-prod --env-file prod.env -f compose.yaml -f compose.prod.yaml down -v
+docker compose -f compose.yaml -f compose.dev.yaml up -d
+```
+
+- نام پروژه `barg-prod` Volumeهای این اجرا را از داده‌های Development جدا نگه می‌دارد. با `down -v` فقط Volumeهای همین اجرا پاک می‌شوند.
+- Caddy برای `localhost` گواهی را از یک CA محلی تازه می‌گیرد، چون Volume `caddy_data` این پروژه جداست. مرورگر به این گواهی اعتماد ندارد مگر آن را هم مثل بخش ۳ Trust کنید. برای یک بررسی سریع، `curl -k https://localhost/api/health` کافی است.
+- روی سرور واقعی، `SITE_ADDRESS` و `APP_ORIGIN` دامنه سرور هستند و گواهی Let's Encrypt خودکار گرفته می‌شود (پیوست ADR-002).

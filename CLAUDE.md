@@ -94,3 +94,8 @@ The app is at `https://localhost`. Full steps, including trusting Caddy's local
 CA, are in `docs/dev-setup.md`.
 The database is published only on `127.0.0.1:${DB_HOST_PORT}`; set
 `DB_HOST_PORT=5433` when PostgreSQL already runs on 5432 (ADR-014).
+
+Production: `docker compose -f compose.yaml -f compose.prod.yaml up -d --build`.
+There is no `web` service; the proxy image (`docker/caddy/Dockerfile`) builds
+the frontend and serves it. Running it locally next to Development is
+described in `docs/dev-setup.md`, section 5.

@@ -1,0 +1,38 @@
+# Production differences only (ADR-002). Use together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+#
+# No web container: the built frontend is inside the proxy image (ADR-001).
+# No code mounts and no database port. Exactly one api container with one
+# Uvicorn worker, set in compose.yaml (ADR-007).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    restart: unless-stopped
+    logging: *logging
+
+  migrate:
+    # One-shot: no restart policy (ADR-001).
+    restart: "no"
+    logging: *logging
+
+  api:
+    restart: unless-stopped
+    logging: *logging
+
+  worker:
+    restart: unless-stopped
+    logging: *logging
+
+  proxy:
+    build:
+      context: .
+      dockerfile: docker/caddy/Dockerfile
+    image: barg-proxy:local
+    restart: unless-stopped
+    logging: *logging

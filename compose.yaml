@@ -1,6 +1,6 @@
 # Base services shared by Development and Production (ADR-001, ADR-002).
 # Dev:  docker compose -f compose.yaml -f compose.dev.yaml up
-# Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d   (P1-T12)
+# Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 #
 # Settings come from .env (copy .env.example). Exactly one api container with
 # one Uvicorn worker: never add replicas (ADR-007).

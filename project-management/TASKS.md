@@ -24,8 +24,8 @@
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `APPROVED` | P1-T03 |
 | P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `APPROVED` | P1-T02 |
 | P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `APPROVED` | P1-T10 |
-| P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `NOT STARTED` | P1-T04، P1-T11 |
-| P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `REVIEW REQUIRED` | P1-T06، P1-T02 |
+| P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `REVIEW REQUIRED` | P1-T04، P1-T11 |
+| P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `APPROVED` | P1-T06، P1-T02 |
 | P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `NOT STARTED` | P1-T03، P1-T06 |
 | P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `NOT STARTED` | P2-T01 |
 | P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `NOT STARTED` | P2-T01 |
@@ -400,7 +400,7 @@
 
 ### P1-T12: Compose Production و ایمیج Caddy با فرانت‌اند
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** `compose.prod.yaml`: build چندمرحله‌ای فرانت‌اند داخل ایمیج Caddy، بدون Mount، `restart: unless-stopped`، محدودیت لاگ، یک نمونه api با `--workers 1`.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** S
@@ -414,11 +414,13 @@
   - اجرای دستی و ثبت در گزارش
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T13.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `compose.prod.yaml` (بدون سرویس `web`، بدون Mount کد و پورت دیتابیس، `restart: unless-stopped` به‌جز `migrate`، لاگ `json-file` با `max-size` ده مگابایت و سه فایل)؛ `docker/caddy/Dockerfile` چندمرحله‌ای که فرانت‌اند را با Node 22 build می‌کند و داخل ایمیج Caddy می‌گذارد؛ `docker/caddy/Caddyfile.prod` با HSTS، CSP بدون `unsafe-inline`، کش طولانی برای Assetهای هش‌دار و `no-cache` برای صفحه، و بازگشت مسیرهای ناشناخته به `index.html`. api همان یک نمونه با `--workers 1` از `compose.yaml` است. اجرای دستی روی `localhost` با `SITE_ADDRESS=localhost` و `APP_ENV=production`: همه سرویس‌ها Healthy، `migrate` با کد ۰ خارج شد، `/` و `/archive` پاسخ ۲۰۰، `/api/health` پاسخ ۲۰۰، `/api/docs` پاسخ ۴۰۴، http به https با ۳۰۸ هدایت شد، و فقط پورت‌های 80 و 443 باز بودند. CI یک Job تازه برای ساخت ایمیج proxy و بررسی Caddyfile دارد. راهنمای اجرای محلی Production در `docs/dev-setup.md` بخش ۵.
 
 ### P1-T13: CI در GitHub Actions
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Workflow با سرویس PostgreSQL `16.16`، اجرای Migration، lint و تست بک‌اند، Type check و build فرانت‌اند.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** S
@@ -435,6 +437,7 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T11؛ به پیشنهاد هماهنگ‌کننده پیش از P1-T12 انجام شد تا PRهای بعدی CI داشته باشند.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `.github/workflows/ci.yml` روی هر PR و Push به `main` با سه Job: بک‌اند (ruff، mypy، pytest روی همان ایمیج `postgres:16.16` با Digest و همان اسکریپت ساخت نقش برنامه)، فرانت‌اند (Vitest، vue-tsc و build با Node 22) و ساخت ایمیج بک‌اند بدون Push. یک گام CI یکی بودن ایمیج PostgreSQL با `compose.yaml` را بررسی می‌کند. Actionها با SHA کامل پین شده‌اند و دسترسی فقط `contents: read` است. گام `alembic upgrade head` با اولین Migration در P2-T01 اضافه می‌شود. بررسی با actionlint و `scripts/check` سبز؛ اجرای واقعی CI روی PR همین تسک دیده می‌شود.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۵ (کامیت Merge `bdc10cf`)؛ CI روی همان PR سبز شد.
 
 ## فاز P2: Migrationها و مدل داده
 
