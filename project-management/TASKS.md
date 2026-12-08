@@ -11,8 +11,8 @@
 | شناسه | عنوان | فاز | اولویت | اندازه | وضعیت | وابستگی‌ها |
 | --- | --- | --- | --- | --- | --- | --- |
 | P0-T01 | سیستم کنترل پروژه، نقشه راه و اسکیل کار | P0 | بالا | M | `APPROVED` | — |
-| P0-T02 | یکسان‌سازی پایان خط با `.gitattributes` | P0 | متوسط | S | `REVIEW REQUIRED` | P0-T01 |
-| P0-T03 | نسخه Markdown فقط‌خواندنی از SRS | P0 | پایین | S | `NOT STARTED` | P0-T01 |
+| P0-T02 | یکسان‌سازی پایان خط با `.gitattributes` | P0 | متوسط | S | `APPROVED` | P0-T01 |
+| P0-T03 | نسخه Markdown فقط‌خواندنی از SRS | P0 | پایین | S | `REVIEW REQUIRED` | P0-T01 |
 | P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `NOT STARTED` | P0-T01 |
 | P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `NOT STARTED` | P0-T01 |
 | P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `NOT STARTED` | P1-T01، P1-T02 |
@@ -105,7 +105,7 @@
 
 ### P0-T02: یکسان‌سازی پایان خط با `.gitattributes`
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** افزودن `.gitattributes` با `* text=auto eol=lf` (و استثنای فایل‌های باینری) تا اختلاف CRLF و LF بین ویندوز و محیط لینوکسی از بین برود.
 - **فاز:** P0، مستندات و کنترل پروژه
 - **اولویت:** متوسط | **اندازه:** S
@@ -121,10 +121,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — فایل `.gitattributes` اضافه و Renormalize انجام شد.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۲ را Merge کرد (Merge commit `5f91a07`، ثبت به دستور مالک محصول).
 
 ### P0-T03: نسخه Markdown فقط‌خواندنی از SRS
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** تبدیل SRS به `docs/srs/NoteApp_MVP_SRS_v1.2.md` بدون تغییر متن، برای ارجاع دقیق به شماره بندها. فایل Word مرجع اصلی می‌ماند.
 - **فاز:** P0، مستندات و کنترل پروژه
 - **اولویت:** پایین | **اندازه:** S
@@ -138,7 +139,9 @@
   - مقایسه شمارش FR/BR/NFR/UC با فایل Word
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تصمیم D-04 (اگر گزینه «ب» انتخاب شود، مالک محصول تسک را `CANCELLED` می‌کند)
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — تصمیم D-04 گزینه «الف» (A-20) و اجازه مالک محصول.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — `docs/srs/NoteApp_MVP_SRS_v1.2.md` ساخته شد؛ شمارش ۳۳ FR، ۱۱ NFR، ۲۵ BR و ۶ UC با فایل Word یکی است.
 
 ## فاز P1: زیرساخت و اسکلت
 
