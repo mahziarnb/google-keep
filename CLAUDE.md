@@ -70,4 +70,17 @@ npm run build          # type check, then vite build into dist/
 ```
 
 Without Node 22 installed, run the same commands in `node:22.23.5-bookworm-slim`
-with `frontend/` mounted at `/app`. Compose commands will be added with P1-T03.
+with `frontend/` mounted at `/app`.
+
+Whole stack in Development (from the repository root; copy `.env.example` to
+`.env` first and fill in the values):
+
+```
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose -f compose.yaml -f compose.dev.yaml ps
+docker compose -f compose.yaml -f compose.dev.yaml down   # add -v to also delete data
+```
+
+The app is at `https://localhost` (trusting Caddy's local CA comes with P1-T04).
+The database is published only on `127.0.0.1:${DB_HOST_PORT}`; set
+`DB_HOST_PORT=5433` when PostgreSQL already runs on 5432 (ADR-014).

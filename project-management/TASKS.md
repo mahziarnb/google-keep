@@ -14,8 +14,8 @@
 | P0-T02 | یکسان‌سازی پایان خط با `.gitattributes` | P0 | متوسط | S | `APPROVED` | P0-T01 |
 | P0-T03 | نسخه Markdown فقط‌خواندنی از SRS | P0 | پایین | S | `APPROVED` | P0-T01 |
 | P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `APPROVED` | P0-T01 |
-| P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `REVIEW REQUIRED` | P0-T01 |
-| P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `NOT STARTED` | P1-T01، P1-T02 |
+| P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `APPROVED` | P0-T01 |
+| P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `REVIEW REQUIRED` | P1-T01، P1-T02 |
 | P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `NOT STARTED` | P1-T03 |
 | P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `NOT STARTED` | P1-T01 |
 | P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `NOT STARTED` | P1-T03 |
@@ -171,7 +171,7 @@
 
 ### P1-T02: اسکلت فرانت‌اند Vue
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Vue 3 + Vite + TypeScript + Pinia + Vue Router + Tailwind، چیدمان `dir=rtl`، فونت Vazirmatn به‌صورت Self-host، توکن‌های رنگ و پالت ۱۲ رنگ در پیکربندی Tailwind.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -189,10 +189,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T01.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — اسکلت `frontend/` ساخته شد؛ `vue-tsc --noEmit` و `vite build` روی Node 22 بدون خطا، صفحه RTL با Vazirmatn محلی و بدون درخواست به میزبان دیگر بارگذاری شد.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۵ را Merge کرد (Merge commit `8f07bd5`، ثبت به دستور مالک محصول).
 
 ### P1-T03: Docker Compose پایه و Development
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** `compose.yaml` و `compose.dev.yaml` با سرویس‌های db (`postgres:16.16` و اسکریپت init نقش بدون Superuser)، api، worker، migrate، web و proxy؛ Volumeها، Healthcheckها و ترتیب `depends_on`؛ `.env.example`.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -208,7 +209,9 @@
   - `test_db_role_not_superuser`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T02؛ پورت میزبان دیتابیس طبق انتخاب مالک محصول قابل تنظیم شد (A-22، ADR-014).
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — همه سرویس‌ها Healthy یا Completed بالا آمدند؛ `/api/health` از پشت Caddy ۲۰۰ داد؛ شکست عمدی migrate مانع بالا آمدن api و worker شد؛ `test_db_role_not_superuser` و ۲۷ تست بک‌اند سبز. migrate و worker تا P2-T01 و P1-T09 جایگزین موقت دارند.
 
 ### P1-T04: Caddy و راهنمای Development
 

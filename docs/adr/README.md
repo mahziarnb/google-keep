@@ -7,7 +7,7 @@
 | شماره | عنوان | وضعیت |
 | --- | --- | --- |
 | [ADR-001](0001-docker-compose-services.md) | ساختار سرویس‌ها و Docker Compose | پذیرفته‌شده |
-| [ADR-002](0002-dev-prod-environments.md) | تفکیک Development و Production، متغیرهای محیطی و Secretها | پذیرفته‌شده |
+| [ADR-002](0002-dev-prod-environments.md) | تفکیک Development و Production، متغیرهای محیطی و Secretها | پذیرفته‌شده (اصلاح‌شده با ADR-014) |
 | [ADR-003](0003-caddy-reverse-proxy.md) | Caddy، Origin مشترک و HTTPS | پذیرفته‌شده |
 | [ADR-004](0004-postgresql-and-migrations.md) | PostgreSQL 16 و Migration با Alembic | پذیرفته‌شده |
 | [ADR-005](0005-storage-service.md) | StorageService، کلید نسبی و جاروی فایل‌های یتیم | پذیرفته‌شده |
@@ -19,8 +19,9 @@
 | [ADR-011](0011-libraries.md) | کتابخانه‌های بک‌اند و فرانت‌اند | پذیرفته‌شده |
 | [ADR-012](0012-ui-design-decisions.md) | تصمیم‌های طراحی رابط کاربری | پذیرفته‌شده |
 | [ADR-013](0013-conventions.md) | قراردادهای مشترک (خطای API، تاریخ، ارقام، ذخیره خودکار، زبان کد) | پذیرفته‌شده |
+| [ADR-014](0014-configurable-dev-db-host-port.md) | پورت قابل تنظیم دیتابیس روی میزبان در Development | پذیرفته‌شده |
 
-همه این تصمیم‌ها در تاریخ ۱۷ آذر ۱۴۰۵ (۸ دسامبر ۲۰۲۶) توسط مالک محصول تأیید شده‌اند.
+همه این تصمیم‌ها در تاریخ ۱۷ آذر ۱۴۰۵ (۸ دسامبر ۲۰۲۶) توسط مالک محصول تأیید شده‌اند. ADR-014 هم در همان روز با انتخاب مالک محصول (P1-T03) پذیرفته شد.
 
 ## قالب ADR جدید
 

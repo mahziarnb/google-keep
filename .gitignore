@@ -11,6 +11,10 @@ dist/
 # Environment variables
 .env
 .env.*
+!.env.example
+
+# Local Development data (user files)
+data/
 
 # IDE
 .vscode/

@@ -11,7 +11,9 @@
 - 2026-12-08 — نسخه Markdown فقط‌خواندنی SRS در `docs/srs/` (P0-T03، تصمیم A-20).
 - 2026-12-08 — قانون خلاصه چک‌لیستی پیش از هر فاز در `PROJECT-CONTROL.md` و اسکیل (A-21).
 - 2026-12-08 — اسکلت بک‌اند FastAPI در `backend/`: پروژه `uv`، App Factory، تنظیمات از Environment Variables با Fail-fast در Production، `GET /api/health`، مستندات API فقط در Development و Dockerfile چندمرحله‌ای (P1-T01).
-- 2026-12-08 — اسکلت فرانت‌اند در `frontend/`: Vue 3، Vite، TypeScript، Pinia، Vue Router و Tailwind CSS 4؛ صفحه خالی RTL، فونت Vazirmatn به‌صورت Self-host و توکن‌های رنگ و پالت ۱۲ رنگ یادداشت (P1-T02، منتظر بازبینی).
+- 2026-12-08 — اسکلت فرانت‌اند در `frontend/`: Vue 3، Vite، TypeScript، Pinia، Vue Router و Tailwind CSS 4؛ صفحه خالی RTL، فونت Vazirmatn به‌صورت Self-host و توکن‌های رنگ و پالت ۱۲ رنگ یادداشت (P1-T02).
+- 2026-12-08 — Docker Compose پایه و Development: `compose.yaml`، `compose.dev.yaml`، `.env.example`، نقش دیتابیس بدون Superuser، Caddyfile حداقلی Development و Healthcheckها؛ migrate و worker جایگزین موقت تا P2-T01 و P1-T09 (P1-T03، منتظر بازبینی).
+- 2026-12-08 — ADR-014 و تصمیم A-22: پورت قابل تنظیم دیتابیس روی میزبان در Development (`DB_HOST_PORT`).
 
 ### Changed
 - 2026-12-08 — اعمال بازبینی مالک محصول بر P0-T01: وضعیت `CANCELLED` (A-18)، DoD ویژه P0 (A-19)، تکمیل ماتریس ردیابی برای UC-001، UC-004، UC-006، BR-013، BR-023 و NFR-007، جدول ماتریس ۴.۶ با تسک و تست هر ردیف، و معیارهای پذیرش صریح `version`، `updated_at` و Snapshot در P5-T02، P5-T05، P6-T01 تا P6-T04، P6-T06، P7-T02 و P7-T03.
@@ -21,6 +23,7 @@
 - 2026-12-08 — P0-T02 با PR شماره ۲ Merge و `APPROVED` شد.
 - 2026-12-08 — عبور از دروازه G0 با تأیید مالک محصول؛ P0-T03 با PR شماره ۳ Merge و APPROVED شد.
 - 2026-12-08 — P1-T01 با PR شماره ۴ Merge و `APPROVED` شد.
+- 2026-12-08 — P1-T02 با PR شماره ۵ Merge و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 
