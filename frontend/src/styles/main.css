@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+/* Vazirmatn, self-hosted (no CDN). Weights 400, 500, 700 (ADR-011, ADR-012).
+   License: src/assets/fonts/vazirmatn/OFL.txt */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/vazirmatn/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/vazirmatn/Vazirmatn-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/vazirmatn/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Design tokens from docs/design/ui-design-review.md ("Design System") and ADR-012.
+   Tailwind v4 reads its theme from this block. */
+@theme {
+  --font-sans: 'Vazirmatn', Tahoma, sans-serif;
+
+  /* UI colors */
+  --color-primary: #0f6e62;
+  --color-primary-dark: #0b5a50;
+  --color-primary-soft: #e1f0ec;
+  --color-text: #1c2024;
+  --color-text-secondary: #454b53;
+  --color-text-muted: #5f6670;
+  --color-page: #f6f5f2;
+  --color-surface: #ffffff;
+  --color-border: #e3e1dc;
+  --color-input-border: #cfccc5;
+  --color-hover: #efede8;
+  --color-error: #b3261e;
+  --color-error-bg: #fbe9e7;
+  --color-warning: #7a4f00;
+  --color-warning-bg: #fff3d6;
+  --color-success: #1e6b45;
+  --color-toast: #22272c;
+  --color-toast-action: #8fe0cf;
+  --color-highlight: #ffe28a;
+  --color-avatar: #c2410c;
+
+  /* Note palette: exactly 12 colors (SRS names, ADR-012 codes) */
+  --color-note-default: #ffffff;
+  --color-note-coral: #fad3cb;
+  --color-note-peach: #fce2ca;
+  --color-note-sand: #f4e9c7;
+  --color-note-mint: #d4f0e3;
+  --color-note-sage: #dee7d4;
+  --color-note-fog: #e4e9ed;
+  --color-note-storm: #d3dce7;
+  --color-note-dusk: #ddd7ed;
+  --color-note-blossom: #f8d9e7;
+  --color-note-clay: #ebd9cd;
+  --color-note-chalk: #f2f0ea;
+
+  /* Corner radius */
+  --radius-menu: 8px;
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+
+  /* Shadows */
+  --shadow-card-hover: 0 6px 18px rgba(28, 32, 36, 0.14);
+  --shadow-dialog: 0 16px 48px rgba(28, 32, 36, 0.22);
+}
+
+/* Light mode only (ADR-012). */
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-page font-sans text-text antialiased;
+  line-height: 1.75;
+}

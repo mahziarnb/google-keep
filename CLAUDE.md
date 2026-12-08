@@ -60,4 +60,14 @@ docker build -t barg-backend ./backend    # from the repository root
 
 `TEST_DATABASE_URL` must point to a throwaway PostgreSQL 16.16 (for example
 `docker run --rm -d -e POSTGRES_PASSWORD=... -p 127.0.0.1::5432 postgres:16.16`).
-Frontend and Compose commands will be added with their tasks.
+Frontend (from `frontend/`, Node 22; see `.nvmrc`):
+
+```
+npm ci                 # install locked dependencies
+npm run dev            # Vite dev server
+npm run typecheck      # vue-tsc --noEmit
+npm run build          # type check, then vite build into dist/
+```
+
+Without Node 22 installed, run the same commands in `node:22.23.5-bookworm-slim`
+with `frontend/` mounted at `/app`. Compose commands will be added with P1-T03.
