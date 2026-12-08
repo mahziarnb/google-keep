@@ -20,8 +20,8 @@
 | P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `APPROVED` | P1-T01 |
 | P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `APPROVED` | P1-T03 |
 | P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `APPROVED` | P1-T05 |
-| P1-T08 | StorageService | P1 | بالا | S | `REVIEW REQUIRED` | P1-T01 |
-| P1-T09 | اسکلت Worker | P1 | بالا | M | `NOT STARTED` | P1-T03 |
+| P1-T08 | StorageService | P1 | بالا | S | `APPROVED` | P1-T01 |
+| P1-T09 | اسکلت Worker | P1 | بالا | M | `REVIEW REQUIRED` | P1-T03 |
 | P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `NOT STARTED` | P1-T02 |
 | P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `NOT STARTED` | P1-T10 |
 | P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `NOT STARTED` | P1-T04، P1-T11 |
@@ -308,7 +308,7 @@
 
 ### P1-T08: StorageService
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** رابط `StorageService` و پیاده‌سازی `LocalDiskStorage` با `save`، `open`، `delete` (Idempotent) و `list_older_than`، رد کلیدهای خارج از ریشه، Volume مشترک `/app/storage`.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** S
@@ -328,10 +328,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T07.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — پوشه `backend/app/storage/`: رابط `StorageService` و `LocalDiskStorage` با `save` (نوشتن اتمی با فایل موقت و rename)، `open` (خواندن جریانی)، `delete` (Idempotent) و `list_older_than` (برای جاروی فایل‌های یتیم)؛ ساخت کلید با `make_key` به شکل `notes/<uuid>.<ext>` یا `avatars/<uuid>.<ext>`؛ رد کلیدهای مطلق، `..`، بک‌اسلش، کاراکترهای غیرمجاز و Symlink بیرون از ریشه؛ ریشه از `STORAGE_ROOT` (پیش‌فرض `/app/storage`). یک نمونه در `app.state.storage` ساخته می‌شود ولی هنوز Endpointی از آن استفاده نمی‌کند.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۱ (کامیت Merge `3d9c44b`).
 
 ### P1-T09: اسکلت Worker
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** حلقه `asyncio` با بازه قابل تنظیم، `pg_try_advisory_lock` Session-level روی Connection اختصاصی، آزادسازی در `finally`، فایل Heartbeat و اسکریپت Healthcheck. بدون Job واقعی.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -347,7 +348,9 @@
   - `test_worker_healthcheck_stale`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T08.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — پوشه `backend/app/worker/`: اجرا با `python -m app.worker`؛ هر دور با `pg_try_advisory_lock` Session-level روی Connection اختصاصی بدون Pool شروع می‌شود و اگر قفل دست Worker دیگری باشد رد و لاگ می‌شود؛ آزادسازی قفل در `finally`؛ شکست یک Job بقیه را متوقف نمی‌کند؛ بازه از `WORKER_INTERVAL_SECONDS` (پیش‌فرض ۹۰۰)؛ توقف مرتب با SIGTERM؛ فایل Heartbeat `/tmp/worker-heartbeat.json` و Healthcheck `python -m app.worker.healthcheck` با آستانه `2 × بازه + ۶۰ ثانیه`. هیچ Job واقعی ثبت نشده است (فاز P7). جایگزین موقت worker در `compose.yaml` با دستور واقعی و Healthcheck عوض شد.
 
 ### P1-T10: کامپوننت‌های مشترک و الگوهای حالت
 
