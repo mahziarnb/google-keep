@@ -19,8 +19,8 @@
 | P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `APPROVED` | P1-T03 |
 | P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `APPROVED` | P1-T01 |
 | P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `APPROVED` | P1-T03 |
-| P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `REVIEW REQUIRED` | P1-T05 |
-| P1-T08 | StorageService | P1 | بالا | S | `NOT STARTED` | P1-T01 |
+| P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `APPROVED` | P1-T05 |
+| P1-T08 | StorageService | P1 | بالا | S | `REVIEW REQUIRED` | P1-T01 |
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `NOT STARTED` | P1-T03 |
 | P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `NOT STARTED` | P1-T02 |
 | P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `NOT STARTED` | P1-T10 |
@@ -286,7 +286,7 @@
 
 ### P1-T07: Rate Limiter درون‌حافظه‌ای
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** ماژول Rate Limit با Bucketهای IP، IP+شناسه و شناسه، HMAC شناسه، پاسخ ۴۲۹ با `Retry-After`، مقادیر از `RATE_LIMIT_*`. هنوز به Endpointی وصل نمی‌شود.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** S
@@ -304,10 +304,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T06.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — ماژول `backend/app/core/ratelimit.py`: پنجره لغزان درون‌حافظه‌ای با Bucketهای IP، IP+شناسه و شناسه برای ورود، ثبت‌نام، OTP و بازیابی؛ شناسه به‌صورت HMAC-SHA256 با `SERVER_RATELIMIT_SECRET`؛ پاسخ `429 RATE_LIMITED` با `Retry-After` (ثانیه)؛ مقادیر از `RATE_LIMIT_*` با پیش‌فرض‌های سند طراحی ۳.۳ و Fail-fast برای مقدار نامعتبر؛ پاک‌سازی دوره‌ای Bucketهای قدیمی. یک نمونه در `app.state.rate_limiter` ساخته می‌شود ولی هنوز به Endpointی وصل نیست (P3-T10).
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۰ (کامیت Merge `9718d36`)؛ تصمیم A-25 هم در همین PR ثبت شد.
 
 ### P1-T08: StorageService
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** رابط `StorageService` و پیاده‌سازی `LocalDiskStorage` با `save`، `open`، `delete` (Idempotent) و `list_older_than`، رد کلیدهای خارج از ریشه، Volume مشترک `/app/storage`.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** S
@@ -324,7 +325,9 @@
   - `test_storage_path_traversal`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T07.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — پوشه `backend/app/storage/`: رابط `StorageService` و `LocalDiskStorage` با `save` (نوشتن اتمی با فایل موقت و rename)، `open` (خواندن جریانی)، `delete` (Idempotent) و `list_older_than` (برای جاروی فایل‌های یتیم)؛ ساخت کلید با `make_key` به شکل `notes/<uuid>.<ext>` یا `avatars/<uuid>.<ext>`؛ رد کلیدهای مطلق، `..`، بک‌اسلش، کاراکترهای غیرمجاز و Symlink بیرون از ریشه؛ ریشه از `STORAGE_ROOT` (پیش‌فرض `/app/storage`). یک نمونه در `app.state.storage` ساخته می‌شود ولی هنوز Endpointی از آن استفاده نمی‌کند.
 
 ### P1-T09: اسکلت Worker
 
