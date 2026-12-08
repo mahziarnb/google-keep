@@ -12,8 +12,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | P0-T01 | سیستم کنترل پروژه، نقشه راه و اسکیل کار | P0 | بالا | M | `APPROVED` | — |
 | P0-T02 | یکسان‌سازی پایان خط با `.gitattributes` | P0 | متوسط | S | `APPROVED` | P0-T01 |
-| P0-T03 | نسخه Markdown فقط‌خواندنی از SRS | P0 | پایین | S | `REVIEW REQUIRED` | P0-T01 |
-| P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `NOT STARTED` | P0-T01 |
+| P0-T03 | نسخه Markdown فقط‌خواندنی از SRS | P0 | پایین | S | `APPROVED` | P0-T01 |
+| P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `REVIEW REQUIRED` | P0-T01 |
 | P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `NOT STARTED` | P0-T01 |
 | P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `NOT STARTED` | P1-T01، P1-T02 |
 | P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `NOT STARTED` | P1-T03 |
@@ -125,7 +125,7 @@
 
 ### P0-T03: نسخه Markdown فقط‌خواندنی از SRS
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** تبدیل SRS به `docs/srs/NoteApp_MVP_SRS_v1.2.md` بدون تغییر متن، برای ارجاع دقیق به شماره بندها. فایل Word مرجع اصلی می‌ماند.
 - **فاز:** P0، مستندات و کنترل پروژه
 - **اولویت:** پایین | **اندازه:** S
@@ -142,12 +142,13 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — تصمیم D-04 گزینه «الف» (A-20) و اجازه مالک محصول.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — `docs/srs/NoteApp_MVP_SRS_v1.2.md` ساخته شد؛ شمارش ۳۳ FR، ۱۱ NFR، ۲۵ BR و ۶ UC با فایل Word یکی است.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۳ را Merge و تأیید کرد (Merge commit `1f2423c`، ثبت به دستور مالک محصول).
 
 ## فاز P1: زیرساخت و اسکلت
 
 ### P1-T01: اسکلت بک‌اند FastAPI
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** پروژه `uv` با Python 3.12، App Factory، تنظیمات از Environment Variables با Fail-fast برای Secretها، روتر `/api`، Endpoint `/api/health` با `SELECT 1`، Dockerfile چندمرحله‌ای.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -163,7 +164,9 @@
   - `test_settings_fail_fast_prod`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — عبور از دروازه G0 و شروع فاز P1 با تأیید مالک محصول.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — اسکلت `backend/` با App Factory، تنظیمات Fail-fast، `/api/health` و Dockerfile ساخته شد؛ ۲۶ تست روی PostgreSQL 16.16 سبز است.
 
 ### P1-T02: اسکلت فرانت‌اند Vue
 
