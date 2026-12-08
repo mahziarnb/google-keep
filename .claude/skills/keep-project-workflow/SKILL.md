@@ -13,6 +13,7 @@ This skill governs every work session in the Barg (Google Keep-like note app MVP
 2. Derive the current state **only** from these two files. Never use conversation memory, earlier chat messages, PR titles or your own assumptions to decide what is done, approved or next. If the files and the conversation disagree, the files win; point out the difference.
 3. Report to the owner, in Persian, in a few lines:
    - the current phase and its gate,
+   - if a phase is about to start (or just started), first give the owner a short plain-language Persian summary of that phase: its tasks as a checklist (✓ done, ✱ in progress, ○ not started) kept up to date as work progresses, and what the owner must do at each step (permission to commit, merge, decisions, manual checks). Keep it short (PROJECT-CONTROL.md §9, A-21),
    - any task that is `IN PROGRESS`, `REJECTED` or `BLOCKED` (with the recorded reason),
    - tasks in `REVIEW REQUIRED` waiting for the owner,
    - the next ready task(s): status `NOT STARTED` and **every** dependency `APPROVED` or `CANCELLED`,
