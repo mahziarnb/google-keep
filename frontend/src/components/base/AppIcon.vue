@@ -11,7 +11,12 @@ export type IconName =
   | 'close'
   | 'eye'
   | 'eye-off'
+  | 'grid'
+  | 'list'
+  | 'menu'
   | 'more'
+  | 'pencil'
+  | 'user'
   | 'note'
   | 'refresh'
   | 'search'
@@ -35,6 +40,11 @@ const PATHS: Record<IconName, string[]> = {
     'M6.4 7.4A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.3-1.1',
     'M9.9 9.9a3 3 0 0 0 4.2 4.2',
   ],
+  grid: ['M4.5 4.5h6v6h-6z', 'M13.5 4.5h6v6h-6z', 'M4.5 13.5h6v6h-6z', 'M13.5 13.5h6v6h-6z'],
+  list: ['M4.5 5h15v5h-15z', 'M4.5 14h15v5h-15z'],
+  menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  pencil: ['M15.5 4.5l4 4L9 19H5v-4z', 'M13 7l4 4'],
+  user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M4.5 20a7.5 7.5 0 0 1 15 0'],
   more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
   note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
   refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
