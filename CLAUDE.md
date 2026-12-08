@@ -46,4 +46,18 @@ frontend/   Vue 3 app
 docs/       SRS, DDL, design document, ADRs, UI design
 ```
 
-Run and test commands will be added here when the project skeleton is built.
+## Run and test
+
+Backend (from `backend/`, needs `uv`; Python 3.12):
+
+```
+uv sync                                   # install locked dependencies
+export APP_ENV=development DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/DB
+uv run uvicorn --factory app.main:create_app --reload
+TEST_DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/DB uv run pytest
+docker build -t barg-backend ./backend    # from the repository root
+```
+
+`TEST_DATABASE_URL` must point to a throwaway PostgreSQL 16.16 (for example
+`docker run --rm -d -e POSTGRES_PASSWORD=... -p 127.0.0.1::5432 postgres:16.16`).
+Frontend and Compose commands will be added with their tasks.

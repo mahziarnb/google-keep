@@ -8,8 +8,9 @@
 - 2026-12-08 — پیش‌نویس سیستم کنترل پروژه در `project-management/`: ROADMAP، TASKS، TRACEABILITY، PROJECT-CONTROL، DECISIONS و CHANGELOG (P0-T01، منتظر بازبینی).
 - 2026-12-08 — پیش‌نویس اسکیل `keep-project-workflow` و پیشنهاد خط الزامی ابتدای `CLAUDE.md` (P0-T01، منتظر بازبینی).
 - 2026-12-08 — فایل `.gitattributes` برای یکسان‌سازی پایان خط با LF (P0-T02).
-- 2026-12-08 — نسخه Markdown فقط‌خواندنی SRS در `docs/srs/` (P0-T03، تصمیم A-20، منتظر بازبینی).
+- 2026-12-08 — نسخه Markdown فقط‌خواندنی SRS در `docs/srs/` (P0-T03، تصمیم A-20).
 - 2026-12-08 — قانون خلاصه چک‌لیستی پیش از هر فاز در `PROJECT-CONTROL.md` و اسکیل (A-21).
+- 2026-12-08 — اسکلت بک‌اند FastAPI در `backend/`: پروژه `uv`، App Factory، تنظیمات از Environment Variables با Fail-fast در Production، `GET /api/health`، مستندات API فقط در Development و Dockerfile چندمرحله‌ای (P1-T01، منتظر بازبینی).
 
 ### Changed
 - 2026-12-08 — اعمال بازبینی مالک محصول بر P0-T01: وضعیت `CANCELLED` (A-18)، DoD ویژه P0 (A-19)، تکمیل ماتریس ردیابی برای UC-001، UC-004، UC-006، BR-013، BR-023 و NFR-007، جدول ماتریس ۴.۶ با تسک و تست هر ردیف، و معیارهای پذیرش صریح `version`، `updated_at` و Snapshot در P5-T02، P5-T05، P6-T01 تا P6-T04، P6-T06، P7-T02 و P7-T03.
@@ -17,6 +18,7 @@
 ### Gate
 - 2026-12-08 — P0-T01 با PR شماره ۱ Merge و `APPROVED` شد.
 - 2026-12-08 — P0-T02 با PR شماره ۲ Merge و `APPROVED` شد.
+- 2026-12-08 — عبور از دروازه G0 با تأیید مالک محصول؛ P0-T03 با PR شماره ۳ Merge و APPROVED شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 
