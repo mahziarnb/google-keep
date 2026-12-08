@@ -72,7 +72,12 @@ async def db_session(migrated_engine: AsyncEngine) -> AsyncIterator[AsyncSession
         outer = await conn.begin()
         # Code under test may call commit(); with "create_savepoint" that only
         # releases a savepoint, and the outer transaction still rolls back.
-        session = AsyncSession(bind=conn, join_transaction_mode="create_savepoint")
+        session = AsyncSession(
+            bind=conn,
+            join_transaction_mode="create_savepoint",
+            # Same as the app's session factory (app/db.py).
+            expire_on_commit=False,
+        )
         try:
             yield session
         finally:

@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import health
+from app.api import auth_register, health
 from app.core.errors import install_error_handlers
 from app.core.ratelimit import RateLimiter
 from app.core.request_guard import RequestGuardMiddleware
@@ -53,5 +53,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health.router)
+    api.include_router(auth_register.router)
     app.include_router(api)
     return app

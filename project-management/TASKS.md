@@ -29,9 +29,9 @@
 | P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `APPROVED` | P1-T03، P1-T06 |
 | P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `APPROVED` | P2-T01 |
 | P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `APPROVED` | P2-T01 |
-| P3-T01 | قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها | P3 | بالا | S | `REVIEW REQUIRED` | P2-T03 |
-| P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `REVIEW REQUIRED` | P1-T05 |
-| P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `NOT STARTED` | P3-T01 |
+| P3-T01 | قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها | P3 | بالا | S | `APPROVED` | P2-T03 |
+| P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `APPROVED` | P1-T05 |
+| P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `REVIEW REQUIRED` | P3-T01 |
 | P3-T04 | تأیید Mock OTP و تعیین رمز (API) | P3 | بالا | M | `NOT STARTED` | P3-T03، P3-T02 |
 | P3-T05 | ورود و ساخت نشست (API) | P3 | بالا | M | `NOT STARTED` | P3-T04 |
 | P3-T06 | اعتبارسنجی نشست در هر درخواست | P3 | بالا | S | `NOT STARTED` | P3-T05 |
@@ -510,7 +510,7 @@
 
 ### P3-T01: قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** اعتبارسنجی نام (BR-001)، رمز عبور (BR-002)، نرمال‌سازی ایمیل (BR-003) و موبایل ایران به E.164 (BR-004) در بک‌اند، و همان قوانین در فرانت‌اند برای پیام زودهنگام.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -529,10 +529,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G2، در batch `batch/P3-foundation` همراه P3-T01 و P3-T02 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/app/domain/validation.py`: `validate_name` (NFC، Trim، ۲ تا ۵۰ کاراکتر از مجموعه مجاز سند طراحی ۲.۳)، `validate_password` (۸ تا ۶۴ کاراکتر، حداقل یک حرف A-Z یا a-z، بدون Trim)، `normalize_email` (Trim، حروف کوچک، الگوی سند طراحی ۲.۶، حداکثر ۲۵۴)، `normalize_mobile` (فقط `09...` یا `+989...` با هر نوع رقم، خروجی `+989...`) و `normalize_contact` برای فیلد «ایمیل یا موبایل». خطاها `422` با کدهای `INVALID_NAME`، `INVALID_PASSWORD`، `INVALID_EMAIL` و `INVALID_PHONE`. همان قوانین در `frontend/src/lib/validation.ts` و پیام‌های فارسی در `errors.fa.ts`. تست‌ها: `test_br001_name_rules`، `test_br002_password_policy`، `test_br003_email_normalization`، `test_br004_mobile_e164` و نمونه‌های رد در بک‌اند، و همان نمونه‌ها در Vitest.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۸ (batch `batch/P3-foundation`، کامیت Merge `c5ee1ef`)؛ CI روی PR سبز. نام و مسیر کوکی‌ها با تأیید مالک محصول.
 
 ### P3-T02: هش رمز، JWT و کوکی‌ها
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Argon2id با `argon2-cffi`، ساخت و بررسی Access Token حاوی `session_id` با `PyJWT`، تنظیم کوکی‌های `HttpOnly; Secure; SameSite=Strict`.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -551,10 +552,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G2، در batch `batch/P3-foundation` همراه P3-T01 و P3-T02 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `argon2-cffi` و `PyJWT` (در ADR-011) اضافه شدند. `app/security/passwords.py`: Argon2id با پیش‌فرض RFC 9106 و Salt تصادفی، نسخه‌های Async در Thread جدا. `app/security/tokens.py`: Access Token با HS256، عمر ۱۵ دقیقه و ادعاهای `sub` و `sid`، فقط الگوریتم HS256 پذیرفته می‌شود، کلید امضا با HMAC از `SERVER_JWT_SECRET` مشتق می‌شود؛ توکن‌های Opaque تصادفی ۲۵۶ بیتی که فقط هش SHA-256 آن‌ها ذخیره می‌شود. `app/security/cookies.py`: همه کوکی‌ها `HttpOnly; Secure; SameSite=Strict` با Path محدود: `access_token` روی `/api`، `refresh_token` روی `/api/auth`، `registration_token` روی `/api/auth/register` و `reset_token` روی `/api/auth/password-reset`. تست‌ها: `test_nfr001_argon2id`، `test_nfr002_cookie_flags`، `test_jwt_contains_session_id` و تست‌های انقضا، دست‌کاری، `alg: none` و نوع توکن.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۸ (batch `batch/P3-foundation`، کامیت Merge `c5ee1ef`)؛ CI روی PR سبز. نام و مسیر کوکی‌ها با تأیید مالک محصول.
 
 ### P3-T03: شروع و ویرایش ثبت‌نام موقت (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** Endpointهای شروع ثبت‌نام و ویرایش نام یا شناسه پیش از OTP، با یکتایی در برابر حساب‌های ACTIVE و ثبت‌نام‌های منقضی‌نشده و مهلت ثابت ۲۴ ساعته.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** M
@@ -572,7 +574,9 @@
   - `test_uc001_pending_registration`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن batch `batch/P3-foundation`.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/services/registration.py` و `app/api/auth_register.py`. `POST /api/auth/register` با `{name, contact}` (یک فیلد ایمیل یا موبایل): اعتبارسنجی BR-001، BR-003 و BR-004؛ حساب ACTIVE با همان شناسه ← `409 ACCOUNT_EXISTS` بدون ساخت رکورد؛ ثبت‌نام موقت منقضی‌نشده با همان شناسه ← `200` با همان رکورد و نام قبلی، و `next` برابر `password` فقط در وضعیت `OTP_VERIFIED` با کوکی ادامه معتبر، وگرنه `otp`؛ رکورد منقضی همان شناسه در همان تراکنش حذف و رکورد تازه با `201` ساخته می‌شود. در درخواست هم‌زمان، خطای قید یکتا با یک تلاش دوباره به ادامه همان رکورد تبدیل می‌شود. `PATCH /api/auth/register/{registration_id}` با `{name?, contact?}`: فقط در وضعیت `PENDING_OTP` (پس از تأیید OTP ← `409 REGISTRATION_ALREADY_VERIFIED`، با تصمیم مالک محصول بر پایه پیش‌شرط FR-002)؛ تغییر نام، یا تغییر شناسه با بررسی یکتایی در برابر حساب‌ها و ثبت‌نام‌های منقضی‌نشده دیگر (`409 CONTACT_TAKEN`) و آزاد شدن شناسه قبلی؛ رکورد ناموجود یا منقضی ← `404 REGISTRATION_NOT_FOUND`. هیچ عملیاتی `expires_at` را تغییر نمی‌دهد. پاسخ شامل `registration_id` است که گام OTP (P3-T04) و ویرایش از آن استفاده می‌کنند؛ هیچ توکنی در بدنه پاسخ نیست. پیام‌های فارسی کدهای تازه در `errors.fa.ts`. نشست آزمایشی تست‌ها حالا مثل برنامه `expire_on_commit=False` دارد. تست‌ها: `test_uc001_pending_registration`، `test_fr001_*` (۱۲ تست شامل درخواست هم‌زمان واقعی)، `test_fr002_*` (۹ تست، شامل `test_fr002_no_edit_after_otp_verified`) و `test_br005_no_extension`.
 
 ### P3-T04: تأیید Mock OTP و تعیین رمز (API)
 
