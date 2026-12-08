@@ -1,6 +1,7 @@
 """Async database engine and per-request session (SQLAlchemy 2 + asyncpg)."""
 
 from collections.abc import AsyncIterator
+from contextlib import AbstractAsyncContextManager
 
 from fastapi import Request
 from sqlalchemy.ext.asyncio import (
@@ -38,3 +39,15 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     """
     async with request.app.state.session_factory() as session:
         yield session
+
+
+def transaction(session: AsyncSession) -> AbstractAsyncContextManager[object]:
+    """One unit of work: commit on success, roll back on any exception.
+
+    A new transaction normally; a savepoint when the session is already inside
+    one (for example in tests, which wrap everything in a rolled-back
+    transaction).
+    """
+    if session.in_transaction():
+        return session.begin_nested()
+    return session.begin()
