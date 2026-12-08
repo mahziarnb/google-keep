@@ -13,8 +13,8 @@
 | P0-T01 | سیستم کنترل پروژه، نقشه راه و اسکیل کار | P0 | بالا | M | `APPROVED` | — |
 | P0-T02 | یکسان‌سازی پایان خط با `.gitattributes` | P0 | متوسط | S | `APPROVED` | P0-T01 |
 | P0-T03 | نسخه Markdown فقط‌خواندنی از SRS | P0 | پایین | S | `APPROVED` | P0-T01 |
-| P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `REVIEW REQUIRED` | P0-T01 |
-| P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `NOT STARTED` | P0-T01 |
+| P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `APPROVED` | P0-T01 |
+| P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `REVIEW REQUIRED` | P0-T01 |
 | P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `NOT STARTED` | P1-T01، P1-T02 |
 | P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `NOT STARTED` | P1-T03 |
 | P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `NOT STARTED` | P1-T01 |
@@ -148,7 +148,7 @@
 
 ### P1-T01: اسکلت بک‌اند FastAPI
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** پروژه `uv` با Python 3.12، App Factory، تنظیمات از Environment Variables با Fail-fast برای Secretها، روتر `/api`، Endpoint `/api/health` با `SELECT 1`، Dockerfile چندمرحله‌ای.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -167,10 +167,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — عبور از دروازه G0 و شروع فاز P1 با تأیید مالک محصول.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — اسکلت `backend/` با App Factory، تنظیمات Fail-fast، `/api/health` و Dockerfile ساخته شد؛ ۲۶ تست روی PostgreSQL 16.16 سبز است.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۴ را Merge کرد (Merge commit `9417798`، ثبت به دستور مالک محصول).
 
 ### P1-T02: اسکلت فرانت‌اند Vue
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** Vue 3 + Vite + TypeScript + Pinia + Vue Router + Tailwind، چیدمان `dir=rtl`، فونت Vazirmatn به‌صورت Self-host، توکن‌های رنگ و پالت ۱۲ رنگ در پیکربندی Tailwind.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -185,7 +186,9 @@
   - `vite build`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T01.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — اسکلت `frontend/` ساخته شد؛ `vue-tsc --noEmit` و `vite build` روی Node 22 بدون خطا، صفحه RTL با Vazirmatn محلی و بدون درخواست به میزبان دیگر بارگذاری شد.
 
 ### P1-T03: Docker Compose پایه و Development
 
