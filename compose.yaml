@@ -24,6 +24,8 @@ x-backend-env: &backend-env
   RATE_LIMIT_RECOVERY_IP: ${RATE_LIMIT_RECOVERY_IP:-}
   RATE_LIMIT_RECOVERY_CONTACT: ${RATE_LIMIT_RECOVERY_CONTACT:-}
   STORAGE_ROOT: /app/storage
+  # Worker round interval in seconds (ADR-006); empty means 900.
+  WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-}
 
 # The proxy has a fixed address so Uvicorn trusts X-Forwarded-* only from it
 # and the rate limiter sees the real client IP (ADR-003, ADR-007).
@@ -115,9 +117,16 @@ services:
     environment: *backend-env
     volumes:
       - ${STORAGE_HOST_PATH:-./data/storage}:/app/storage
-    # PLACEHOLDER until the worker skeleton (P1-T09): stays idle. Its heartbeat
-    # healthcheck (ADR-008) is added with P1-T09.
-    command: ["sh", "-c", "echo 'worker placeholder: no jobs yet (P1-T09)'; exec sleep infinity"]
+    # Periodic cleanup jobs under a PostgreSQL advisory lock (ADR-006).
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      # Reads the heartbeat file: the loop and every job must have run within
+      # 2 x WORKER_INTERVAL_SECONDS plus a margin (ADR-008).
+      test: ["CMD", "python", "-m", "app.worker.healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
