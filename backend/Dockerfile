@@ -15,6 +15,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 COPY app ./app
+# Migrations, run by the migrate service (ADR-001).
+COPY alembic.ini ./
+COPY alembic ./alembic
 
 # --- Runtime stage: no uv, no build tools, non-root user ---
 FROM python:3.12.16-slim AS runtime

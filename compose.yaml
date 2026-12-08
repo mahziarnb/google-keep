@@ -56,24 +56,9 @@ services:
     build: ./backend
     image: barg-backend:local
     environment: *backend-env
-    # PLACEHOLDER until Alembic arrives in P2-T01: it only proves the app role
-    # can connect, then exits 0. P2-T01 replaces it with `alembic upgrade head`.
-    command:
-      - python
-      - -c
-      - |
-        import asyncio, os
-        from sqlalchemy import text
-        from app.db import make_engine
-
-        async def main():
-            engine = make_engine(os.environ["DATABASE_URL"])
-            async with engine.connect() as conn:
-                await conn.execute(text("SELECT 1"))
-            await engine.dispose()
-            print("migrate placeholder: database reachable, no migrations yet (P2-T01)")
-
-        asyncio.run(main())
+    # The only place migrations run, never on api/worker startup (ADR-001).
+    # It uses the app role, which owns the schema (ADR-004).
+    command: ["alembic", "upgrade", "head"]
     restart: "no"
     depends_on:
       db:

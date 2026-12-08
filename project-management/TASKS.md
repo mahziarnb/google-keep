@@ -24,11 +24,11 @@
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `APPROVED` | P1-T03 |
 | P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `APPROVED` | P1-T02 |
 | P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `APPROVED` | P1-T10 |
-| P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `REVIEW REQUIRED` | P1-T04، P1-T11 |
+| P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `APPROVED` | P1-T04، P1-T11 |
 | P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `APPROVED` | P1-T06، P1-T02 |
-| P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `NOT STARTED` | P1-T03، P1-T06 |
-| P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `NOT STARTED` | P2-T01 |
-| P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `NOT STARTED` | P2-T01 |
+| P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `REVIEW REQUIRED` | P1-T03، P1-T06 |
+| P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `REVIEW REQUIRED` | P2-T01 |
+| P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `REVIEW REQUIRED` | P2-T01 |
 | P3-T01 | قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها | P3 | بالا | S | `NOT STARTED` | P2-T03 |
 | P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `NOT STARTED` | P1-T05 |
 | P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `NOT STARTED` | P3-T01 |
@@ -400,7 +400,7 @@
 
 ### P1-T12: Compose Production و ایمیج Caddy با فرانت‌اند
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** `compose.prod.yaml`: build چندمرحله‌ای فرانت‌اند داخل ایمیج Caddy، بدون Mount، `restart: unless-stopped`، محدودیت لاگ، یک نمونه api با `--workers 1`.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** S
@@ -417,6 +417,7 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T13.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `compose.prod.yaml` (بدون سرویس `web`، بدون Mount کد و پورت دیتابیس، `restart: unless-stopped` به‌جز `migrate`، لاگ `json-file` با `max-size` ده مگابایت و سه فایل)؛ `docker/caddy/Dockerfile` چندمرحله‌ای که فرانت‌اند را با Node 22 build می‌کند و داخل ایمیج Caddy می‌گذارد؛ `docker/caddy/Caddyfile.prod` با HSTS، CSP بدون `unsafe-inline`، کش طولانی برای Assetهای هش‌دار و `no-cache` برای صفحه، و بازگشت مسیرهای ناشناخته به `index.html`. api همان یک نمونه با `--workers 1` از `compose.yaml` است. اجرای دستی روی `localhost` با `SITE_ADDRESS=localhost` و `APP_ENV=production`: همه سرویس‌ها Healthy، `migrate` با کد ۰ خارج شد، `/` و `/archive` پاسخ ۲۰۰، `/api/health` پاسخ ۲۰۰، `/api/docs` پاسخ ۴۰۴، http به https با ۳۰۸ هدایت شد، و فقط پورت‌های 80 و 443 باز بودند. CI یک Job تازه برای ساخت ایمیج proxy و بررسی Caddyfile دارد. راهنمای اجرای محلی Production در `docs/dev-setup.md` بخش ۵.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۶ (کامیت Merge `7b24dc4`)؛ CI روی PR و `main` سبز.
 
 ### P1-T13: CI در GitHub Actions
 
@@ -443,7 +444,7 @@
 
 ### P2-T01: Migration اولیه از DDL
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** Alembic Async، و اولین Migration که محتوای DDL را بدون تغییر اجرا می‌کند (شامل `CREATE EXTENSION IF NOT EXISTS pg_trgm` و تابع `normalize_persian_search`). فایل DDL ویرایش نمی‌شود.
 - **فاز:** P2، Migrationها و مدل داده
 - **اولویت:** بالا | **اندازه:** M
@@ -457,11 +458,13 @@
   - `test_migration_upgrade_downgrade`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G1، در batch `batch/P2-schema` همراه P2-T01 تا P2-T03 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `alembic` (در ADR-011) به وابستگی‌ها اضافه شد. `backend/alembic.ini` و `backend/alembic/env.py` (Async، آدرس از `DATABASE_URL`). Migration `0001`: فایل `0001_initial_schema.sql` کپی بایت‌به‌بایت DDL است (یک تست این را بررسی می‌کند) و دستورهایش به ترتیب، در یک تراکنش، اجرا می‌شوند. چون asyncpg در هر بار فقط یک دستور می‌پذیرد، `app/sqlscript.py` اسکریپت را با رعایت رشته‌ها، `$$` و توضیحات به ۳۰ دستور تقسیم می‌کند. Downgrade همه جدول‌ها، تابع و `pg_trgm` را حذف می‌کند. سرویس `migrate` حالا `alembic upgrade head` را اجرا می‌کند و ایمیج بک‌اند پوشه Migration را دارد. CI و `scripts/check` پیش از pytest Migration را روی دیتابیس خالی اجرا می‌کنند. Migration روی دیتابیس Development هم اجرا شد (نسخه `0001`). تست‌ها: `test_migration_upgrade_downgrade`، `test_migration_sql_is_the_reference_ddl`، `test_migration_ddl_statement_count`، `test_migration_runs_as_app_role_without_superuser` و تست‌های `test_sqlscript.py`.
 
 ### P2-T02: تست انطباق اسکیمای دیتابیس
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** تست خودکار چک‌لیست بخش ۶ سند طراحی: ۱۱ جدول، ۳۵ قید CHECK، ایندکس‌های GIN `pg_trgm`، ایندکس‌های جزئی و قید `DEFERRABLE INITIALLY DEFERRED`.
 - **فاز:** P2، Migrationها و مدل داده
 - **اولویت:** بالا | **اندازه:** S
@@ -477,11 +480,13 @@
   - `test_check_trim_rules`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G1، در batch `batch/P2-schema` همراه P2-T01 تا P2-T03 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `tests/test_schema.py`: ۱۱ جدول، ۳۵ قید CHECK با نام دقیق هر جدول (سند طراحی ۲.۹)، سه ایندکس GIN `pg_trgm`، پنج ایندکس جزئی با شرطشان، قیدهای یکتای نام‌دار و اینکه فقط `uq_checklist_note_sort_order` قید `DEFERRABLE INITIALLY DEFERRED` است؛ بند ۲: رد فاصله ابتدا و انتها در `name`، `title`، `text` و نام برچسب، رد `content_html` بدون `content_plain_text`، رد یادداشت بدون `sort_order`، و بررسی تکراری بودن ترتیب آیتم‌ها فقط هنگام Commit. نکته: `btrim` در DDL فقط فاصله را حذف می‌کند؛ Tab و سایر فاصله‌های سفید کار لایه سرویس است (سند طراحی ۲.۲).
 
 ### P2-T03: مدل‌های SQLAlchemy
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** مدل‌های ORM منطبق با اسکیمای Migration، بدون ستون یا جدول اضافه.
 - **فاز:** P2، Migrationها و مدل داده
 - **اولویت:** بالا | **اندازه:** S
@@ -494,7 +499,9 @@
   - `test_models_match_schema` (Alembic autogenerate بدون تغییر)
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G1، در batch `batch/P2-schema` همراه P2-T01 تا P2-T03 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/models/`: ۱۱ مدل با همان ستون‌ها، نوع‌ها، کلیدهای خارجی، قیدهای یکتا و ایندکس‌ها (شامل ایندکس‌های جزئی و GIN). قیدهای CHECK فقط در دیتابیس هستند و تکرار نشده‌اند. مدل‌ها فقط برای کوئری هستند و اسکیما را نمی‌سازند. `test_models_match_schema` با Alembic autogenerate هیچ تفاوتی پیدا نمی‌کند (با یک تغییر عمدی آزمایشی تفاوت را گزارش کرد).
 
 ## فاز P3: احراز هویت و نشست‌ها
 

@@ -61,6 +61,7 @@ Backend (from `backend/`, needs `uv`; Python 3.12):
 uv sync                                   # install locked dependencies
 export APP_ENV=development DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/DB
 uv run uvicorn --factory app.main:create_app --reload
+uv run alembic upgrade head              # migrations (Compose runs them in `migrate`)
 TEST_DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/NAME_test uv run pytest
 docker build -t barg-backend ./backend    # from the repository root
 ```
