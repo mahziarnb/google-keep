@@ -53,6 +53,12 @@ class Settings:
         if not database_url:
             raise SettingsError("DATABASE_URL is required")
 
+        # The app's own origin, e.g. https://localhost. State-changing requests
+        # must carry exactly this Origin header (design document 3.2).
+        app_origin = env.get("APP_ORIGIN", "").strip().rstrip("/")
+        if not app_origin.startswith(("https://", "http://")):
+            raise SettingsError("APP_ORIGIN must be set to the app's origin, e.g. https://localhost")
+
         secrets = {name: env.get(name, "") for name in SECRET_NAMES}
         if app_env == "production":
             for name, value in secrets.items():
@@ -61,7 +67,7 @@ class Settings:
         return cls(
             app_env=app_env,
             database_url=database_url,
-            app_origin=env.get("APP_ORIGIN", "").strip(),
+            app_origin=app_origin,
             jwt_secret=secrets["SERVER_JWT_SECRET"],
             reset_secret=secrets["SERVER_RESET_SECRET"],
             ratelimit_secret=secrets["SERVER_RATELIMIT_SECRET"],

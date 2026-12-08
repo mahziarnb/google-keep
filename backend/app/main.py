@@ -11,7 +11,9 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app.api import health
-from app.db import make_engine
+from app.core.errors import install_error_handlers
+from app.core.request_guard import RequestGuardMiddleware
+from app.db import make_engine, make_session_factory
 from app.settings import Settings
 
 # All routes live under /api; Caddy proxies /api without stripping it (ADR-003).
@@ -37,6 +39,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.engine = make_engine(settings.database_url)
+    app.state.session_factory = make_session_factory(app.state.engine)
+
+    install_error_handlers(app)
+    # Origin and Content-Type checks for state-changing requests (CSRF, 3.2).
+    app.add_middleware(RequestGuardMiddleware, app_origin=settings.app_origin)
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health.router)
