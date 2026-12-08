@@ -1,3 +1,5 @@
+> **MANDATORY: Before doing anything in this repository, run the `keep-project-workflow` skill** (`.claude/skills/keep-project-workflow/SKILL.md`). If skills are not available in your environment, open that file and follow it step by step.
+
 # CLAUDE.md
 
 Guidance for Claude (and any contributor) working in this repository.
