@@ -38,6 +38,8 @@ class Settings:
     jwt_secret: str
     reset_secret: str
     ratelimit_secret: str
+    # Root folder for user files, shared by api and worker (ADR-005).
+    storage_root: str = "/app/storage"
     # RATE_LIMIT_* values (design document 3.3); defaults when unset.
     rate_limits: RateLimitConfig = field(default_factory=RateLimitConfig.defaults)
 
@@ -70,6 +72,8 @@ class Settings:
             for name, value in secrets.items():
                 _check_production_secret(name, value)
 
+        storage_root = env.get("STORAGE_ROOT", "").strip() or "/app/storage"
+
         try:
             rate_limits = RateLimitConfig.from_env(env)
         except RateLimitConfigError as exc:
@@ -82,6 +86,7 @@ class Settings:
             jwt_secret=secrets["SERVER_JWT_SECRET"],
             reset_secret=secrets["SERVER_RESET_SECRET"],
             ratelimit_secret=secrets["SERVER_RATELIMIT_SECRET"],
+            storage_root=storage_root,
             rate_limits=rate_limits,
         )
 

@@ -16,6 +16,7 @@ from app.core.ratelimit import RateLimiter
 from app.core.request_guard import RequestGuardMiddleware
 from app.db import make_engine, make_session_factory
 from app.settings import Settings
+from app.storage import LocalDiskStorage
 
 # All routes live under /api; Caddy proxies /api without stripping it (ADR-003).
 API_PREFIX = "/api"
@@ -43,6 +44,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = make_session_factory(app.state.engine)
     # One in-memory limiter for the process (ADR-007); endpoints use it from P3-T10.
     app.state.rate_limiter = RateLimiter(settings.rate_limits, settings.ratelimit_secret)
+    # User files on the shared volume; served only through authenticated endpoints.
+    app.state.storage = LocalDiskStorage(settings.storage_root)
 
     install_error_handlers(app)
     # Origin and Content-Type checks for state-changing requests (CSRF, 3.2).
