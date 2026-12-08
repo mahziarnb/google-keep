@@ -1,0 +1,37 @@
+# Shared Caddy snippets, imported by each environment's Caddyfile (ADR-003).
+
+# Basic security headers for every response. HSTS and the Content-Security-Policy
+# are set per environment (HSTS only in Production).
+(security_headers) {
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+# /api keeps its prefix: handle, never handle_path (ADR-003). There is no route
+# for the storage volume; user files go only through the API.
+(api_route) {
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+}
+
+# Maintenance answer when an upstream (api or web) is down or restarting:
+# 503 instead of Caddy's default 502. /api gets the {code, detail} error body
+# (ADR-013); pages get a short Persian notice.
+(maintenance) {
+	handle_errors 502 503 504 {
+		import security_headers
+		handle /api/* {
+			header Content-Type "application/json"
+			respond `{"code":"SERVICE_UNAVAILABLE","detail":null}` 503
+		}
+		handle {
+			header Content-Type "text/html; charset=utf-8"
+			respond `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>برگ</title><p style="font-family:Tahoma,sans-serif;text-align:center;margin-top:20vh">برگ در حال به‌روزرسانی است. چند لحظه دیگر دوباره تلاش کنید.</p></html>` 503
+		}
+	}
+}
