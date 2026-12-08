@@ -1,0 +1,328 @@
+<mxfile host="app.diagrams.net" modified="2026-12-07T22:30:00.000Z" agent="NoteApp-ERD-Generator" version="24.0.0" type="device">
+  <diagram id="noteapp-mvp-erd" name="NoteApp MVP ERD (SRS v1.2, Revision 4)">
+    <mxGraphModel dx="1600" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1450" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- 1. users -->
+        <mxCell id="tbl_users" value="users" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="680" y="40" width="330" height="234" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_users">
+          <mxGeometry y="30" width="330" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r2" value="     name : VARCHAR(50) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="54" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r3" value="UQ  email : VARCHAR(255) NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="76" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r4" value="UQ  phone_e164 : VARCHAR(16) NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="98" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r5" value="     password_hash : TEXT NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="120" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r6" value="     avatar_url : TEXT NULL (storage key)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="142" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r7" value="     status : VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="164" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r8" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="186" width="330" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users_r9" value="     updated_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_users">
+          <mxGeometry y="208" width="330" height="22" as="geometry" />
+        </mxCell>
+        <!-- 2. pending_registrations -->
+        <mxCell id="tbl_pending_reg" value="pending_registrations" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="380" height="234" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="30" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r2" value="     name : VARCHAR(50) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="54" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r3" value="UQ1  contact_type : VARCHAR(10) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="76" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r4" value="UQ1  contact_value : VARCHAR(255) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="98" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r5" value="     status : VARCHAR(20) NOT NULL DEFAULT 'PENDING_OTP'" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="120" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r6" value="UQ  continuation_token_hash : CHAR(64) NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="142" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r7" value="     otp_verified_at : TIMESTAMPTZ NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="164" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r8" value="     expires_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="186" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_pending_reg_r9" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_pending_reg">
+          <mxGeometry y="208" width="380" height="22" as="geometry" />
+        </mxCell>
+        <!-- 3. contact_change_requests -->
+        <mxCell id="tbl_ccr" value="contact_change_requests" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="40" width="340" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ccr_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_ccr">
+          <mxGeometry y="30" width="340" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ccr_r2" value="FK,UQ1  user_id : UUID NOT NULL -&gt; users(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_ccr">
+          <mxGeometry y="54" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ccr_r3" value="UQ1  contact_type : VARCHAR(10) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_ccr">
+          <mxGeometry y="76" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ccr_r4" value="     new_contact_value : VARCHAR(255) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_ccr">
+          <mxGeometry y="98" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ccr_r5" value="     expires_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_ccr">
+          <mxGeometry y="120" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ccr_r6" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_ccr">
+          <mxGeometry y="142" width="340" height="22" as="geometry" />
+        </mxCell>
+        <!-- 4. user_sessions -->
+        <mxCell id="tbl_sessions" value="user_sessions" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="260" width="340" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r1" value="PK  session_id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="30" width="340" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r2" value="FK  user_id : UUID NOT NULL -&gt; users(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="54" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r3" value="     user_agent : TEXT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="76" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r4" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="98" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r5" value="     last_used_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="120" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r6" value="     absolute_expires_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="142" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_sessions_r7" value="     revoked_at : TIMESTAMPTZ NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_sessions">
+          <mxGeometry y="164" width="340" height="22" as="geometry" />
+        </mxCell>
+        <!-- 5. session_refresh_tokens -->
+        <mxCell id="tbl_rt" value="session_refresh_tokens" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="260" width="380" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="30" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r2" value="FK  session_id : UUID NOT NULL -&gt; user_sessions(session_id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="54" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r3" value="UQ  token_hash : CHAR(64) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="76" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r4" value="     expires_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="98" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r5" value="     rotated_at : TIMESTAMPTZ NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="120" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r6" value="     revoked_at : TIMESTAMPTZ NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="142" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rt_r7" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_rt">
+          <mxGeometry y="164" width="380" height="22" as="geometry" />
+        </mxCell>
+        <!-- 6. notes -->
+        <mxCell id="tbl_notes" value="notes" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="640" y="380" width="380" height="366" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="30" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r2" value="FK  user_id : UUID NOT NULL -&gt; users(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="54" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r3" value="     note_type : VARCHAR(16) NOT NULL DEFAULT 'TEXT'" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="76" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r4" value="     title : VARCHAR(200) NOT NULL DEFAULT ''" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="98" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r5" value="     content_html : TEXT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="120" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r6" value="     content_plain_text : TEXT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="142" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r7" value="     color_code : VARCHAR(16) NOT NULL DEFAULT 'DEFAULT'" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="164" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r8" value="     is_pinned : BOOLEAN NOT NULL DEFAULT FALSE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="186" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r9" value="     status : VARCHAR(16) NOT NULL DEFAULT 'ACTIVE'" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="208" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r10" value="     previous_status : VARCHAR(16) NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="230" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r11" value="     sort_order : BIGINT NOT NULL (no default)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="252" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r12" value="     version : INTEGER NOT NULL DEFAULT 1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="274" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r13" value="     trashed_at : TIMESTAMPTZ NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="296" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r14" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="318" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_notes_r15" value="     updated_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_notes">
+          <mxGeometry y="340" width="380" height="22" as="geometry" />
+        </mxCell>
+        <!-- 7. note_checklist_items -->
+        <mxCell id="tbl_checklist" value="note_checklist_items" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="540" width="380" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="30" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r2" value="FK,UQ1  note_id : UUID NOT NULL -&gt; notes(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="54" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r3" value="     text : VARCHAR(500) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="76" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r4" value="     is_checked : BOOLEAN NOT NULL DEFAULT FALSE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="98" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r5" value="UQ1  sort_order : INTEGER NOT NULL (UQ1 DEFERRABLE)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="120" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r6" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="142" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_checklist_r7" value="     updated_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_checklist">
+          <mxGeometry y="164" width="380" height="22" as="geometry" />
+        </mxCell>
+        <!-- 8. note_images -->
+        <mxCell id="tbl_images" value="note_images" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="780" width="340" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_images_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_images">
+          <mxGeometry y="30" width="340" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_images_r2" value="FK  note_id : UUID NOT NULL -&gt; notes(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_images">
+          <mxGeometry y="54" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_images_r3" value="UQ  file_url : TEXT NOT NULL (storage key)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_images">
+          <mxGeometry y="76" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_images_r4" value="     mime_type : VARCHAR(32) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_images">
+          <mxGeometry y="98" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_images_r5" value="     file_size_bytes : INTEGER NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_images">
+          <mxGeometry y="120" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_images_r6" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_images">
+          <mxGeometry y="142" width="340" height="22" as="geometry" />
+        </mxCell>
+        <!-- 9. note_versions -->
+        <mxCell id="tbl_versions" value="note_versions" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="640" y="850" width="380" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_versions_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_versions">
+          <mxGeometry y="30" width="380" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_versions_r2" value="FK  note_id : UUID NOT NULL -&gt; notes(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_versions">
+          <mxGeometry y="54" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_versions_r3" value="     note_type_snapshot : VARCHAR(16) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_versions">
+          <mxGeometry y="76" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_versions_r4" value="     title_snapshot : VARCHAR(200) NOT NULL DEFAULT ''" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_versions">
+          <mxGeometry y="98" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_versions_r5" value="     content_plain_snapshot : JSONB NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_versions">
+          <mxGeometry y="120" width="380" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_versions_r6" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_versions">
+          <mxGeometry y="142" width="380" height="22" as="geometry" />
+        </mxCell>
+        <!-- 10. labels -->
+        <mxCell id="tbl_labels" value="labels" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="380" width="340" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_labels_r1" value="PK  id : UUID NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_labels">
+          <mxGeometry y="30" width="340" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_labels_r2" value="FK,UQ1  user_id : UUID NOT NULL -&gt; users(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_labels">
+          <mxGeometry y="54" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_labels_r3" value="     name : VARCHAR(50) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_labels">
+          <mxGeometry y="76" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_labels_r4" value="UQ1  normalized_name : VARCHAR(50) NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_labels">
+          <mxGeometry y="98" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_labels_r5" value="     created_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_labels">
+          <mxGeometry y="120" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_labels_r6" value="     updated_at : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="tbl_labels">
+          <mxGeometry y="142" width="340" height="22" as="geometry" />
+        </mxCell>
+        <!-- 11. note_labels -->
+        <mxCell id="tbl_note_labels" value="note_labels" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="200" y="640" width="340" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_note_labels_r1" value="PK,FK  note_id : UUID NOT NULL -&gt; notes(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_note_labels">
+          <mxGeometry y="30" width="340" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_note_labels_r2" value="PK,FK  label_id : UUID NOT NULL -&gt; labels(id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;fontStyle=1;" vertex="1" parent="tbl_note_labels">
+          <mxGeometry y="54" width="340" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="note_legend" value="Schema Reference Note (Revision 4):&#xa;- Aligned with SRS v1.2 Section 7: 11 tables, no extra tables or columns.&#xa;- Every column shows its nullability; PK, FK and UNIQUE (UQ, UQn = composite) are shown here.&#xa;- The 35 CHECK constraints and partial indexes are listed in the design document (section 2.9) and defined in the DDL.&#xa;- Numeric limits on edges (0..200, 0..5, 0..30, 0..50) are enforced in the Service layer under the locks in design document section 4.9; 0..2 is enforced by UNIQUE(user_id, contact_type).&#xa;- All foreign keys use ON DELETE CASCADE." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;align=left;spacingLeft=8;spacingRight=8;size=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1120" width="760" height="120" as="geometry" />
+        </mxCell>
+        <!-- Relationships (Crow's Foot) -->
+        <mxCell id="rel_u_ccr" value="1 : 0..2 (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_users" target="tbl_ccr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_u_sess" value="1 : 0..N (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_users" target="tbl_sessions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_sess_rt" value="1 : 0..N (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_sessions" target="tbl_rt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_u_n" value="1 : 0..N (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_users" target="tbl_notes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_u_l" value="1 : 0..50 (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_users" target="tbl_labels">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_n_ci" value="1 : 0..200 (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_notes" target="tbl_checklist">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_n_ni" value="1 : 0..5 (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_notes" target="tbl_images">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_n_nv" value="1 : 0..30 (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_notes" target="tbl_versions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_n_nl" value="1 : 0..N (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_notes" target="tbl_note_labels">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_l_nl" value="1 : 0..N (CASCADE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tbl_labels" target="tbl_note_labels">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
