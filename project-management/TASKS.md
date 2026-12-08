@@ -22,8 +22,8 @@
 | P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `APPROVED` | P1-T05 |
 | P1-T08 | StorageService | P1 | بالا | S | `APPROVED` | P1-T01 |
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `APPROVED` | P1-T03 |
-| P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `REVIEW REQUIRED` | P1-T02 |
-| P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `NOT STARTED` | P1-T10 |
+| P1-T10 | کامپوننت‌های مشترک و الگوهای حالت | P1 | بالا | M | `APPROVED` | P1-T02 |
+| P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `REVIEW REQUIRED` | P1-T10 |
 | P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `NOT STARTED` | P1-T04، P1-T11 |
 | P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `NOT STARTED` | P1-T06، P1-T02 |
 | P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `NOT STARTED` | P1-T03، P1-T06 |
@@ -355,7 +355,7 @@
 
 ### P1-T10: کامپوننت‌های مشترک و الگوهای حالت
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** `BaseButton`، `BaseInput`، `IconButton`، `EmptyState`، `ErrorBanner`، `FieldError`، `AppToast`، `PageSpinner`، `NoteCardSkeleton`، `errors.fa.ts`، کلاینت API با تمدید Single-flight (اسکلت)، ابزار تاریخ شمسی و ارقام.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -374,10 +374,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T09. کامپوننت‌های `BaseButton`، `BaseInput`، `IconButton`، `EmptyState`، `ErrorBanner`، `FieldError`، `AppToast`، `PageSpinner`، `NoteCardSkeleton` و `AppIcon`؛ `lib/errors.fa.ts`، `lib/api.ts` (تمدید Single-flight)، `lib/date.ts` و `lib/digits.ts`؛ صفحه نمونه `/_dev/components` فقط در Development. منتظر تأیید ظاهر و تصمیم مالک محصول درباره افزودن Vitest (خارج از ADR-011) برای تست‌های واحد.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — ظاهر توسط مالک محصول تأیید شد (2026-12-08). افزودن `vitest`، `@vue/test-utils` و `happy-dom` با تأیید مالک محصول (A-26)؛ ۳۶ تست واحد برای کامپوننت‌ها، پیام‌های خطا، تاریخ شمسی، ارقام و تمدید Single-flight؛ `npm test` به `scripts/check` اضافه شد.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۳ (کامیت Merge `61738ef`).
 
 ### P1-T11: پوسته برنامه (AppShell)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** نوار بالا، منوی کناری و منوی کشویی موبایل با Breakpointهای ADR-012، مسیرهای خالی برای صفحات، محافظ مسیر (اسکلت).
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** متوسط | **اندازه:** M
@@ -392,7 +393,9 @@
   - تصویر در سه عرض
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تأیید ظاهر
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T10.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — ظاهر توسط مالک محصول تأیید شد (2026-12-08). `layouts/AppLayout.vue` و `AuthLayout.vue`؛ نوار بالا (منو، لوگو، جست‌وجو، Grid/List، آواتار)، منوی کناری (یادداشت‌ها، آرشیو، سطل زباله)، نوار آیکنی ۷۶۸ تا ۱۰۲۴ و منوی کشویی زیر ۱۰۲۴ با Esc، کلیک بیرون و نگه‌داشتن Focus؛ مسیرهای خالی برای صفحات و صفحات ورود؛ محافظ مسیر (اسکلت) که تا ساخته شدن API ورود در P3 کاربر را واردشده فرض می‌کند؛ ۱۷ تست Vitest تازه برای Router و پوسته.
 
 ### P1-T12: Compose Production و ایمیج Caddy با فرانت‌اند
 

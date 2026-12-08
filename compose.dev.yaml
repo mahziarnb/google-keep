@@ -12,6 +12,10 @@ services:
     # Code is mounted and reloaded on change; still a single process (ADR-007).
     volumes:
       - ./backend/app:/app/app:ro
+    environment:
+      # Docker Desktop on Windows does not pass file-change events from the
+      # host into the container, so the reloader polls instead.
+      WATCHFILES_FORCE_POLLING: "true"
     command:
       - uvicorn
       - --factory
@@ -38,6 +42,9 @@ services:
     environment:
       # The browser reaches Vite through Caddy on 443, so HMR must use 443.
       VITE_HMR_CLIENT_PORT: "443"
+      # Poll for changes: file events from a Windows host do not reach the
+      # container, and Vite would keep serving old files.
+      CHOKIDAR_USEPOLLING: "true"
     command: ["sh", "-c", "npm ci --no-audit --no-fund && exec npm run dev -- --host 0.0.0.0 --port 5173"]
 
   proxy:
