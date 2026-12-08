@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Run every check in one command (P1-T06, ADR-010):
+#   backend:  ruff lint + format check, mypy type check, pytest on a throwaway
+#             PostgreSQL 16.16
+#   frontend: vue-tsc type check + vite build (Node 22 in Docker unless the
+#             local node is already 22)
+#
+# Usage (from the repository root, in bash / Git Bash):  scripts/check
+# Needs: Docker, uv. The test database lives in its own temporary container
+# on a random 127.0.0.1 port and is removed at the end; the Development
+# database and any other local PostgreSQL are never touched.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Same image as compose.yaml (ADR-004).
+PG_IMAGE="postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"
+NODE_IMAGE="node:22.23.5-bookworm-slim"
+PG_CONTAINER="barg-check-db-$$"
+TEST_DB="barg_test"
+TEST_USER="barg_test"
+TEST_PASSWORD="barg_test_$RANDOM$RANDOM"
+
+# Git Bash on Windows rewrites /paths in docker arguments; turn that off.
+export MSYS_NO_PATHCONV=1
+
+step() { printf '\n==> %s\n' "$1"; }
+cleanup() { docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+step "backend: ruff lint and format check"
+cd "$ROOT/backend"
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+
+step "backend: mypy type check"
+uv run --frozen mypy
+
+step "backend: start throwaway PostgreSQL 16.16"
+# The same init script as Compose creates a non-superuser role that owns the
+# test database (ADR-004), so tests run with the app's real privileges.
+docker run -d --rm --name "$PG_CONTAINER" \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="$TEST_PASSWORD" \
+  -e POSTGRES_DB="$TEST_DB" -e APP_DB_USER="$TEST_USER" -e APP_DB_PASSWORD="$TEST_PASSWORD" \
+  -v "$ROOT/docker/db/init:/docker-entrypoint-initdb.d:ro" \
+  -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
+# TCP only answers once the init scripts have finished.
+for _ in $(seq 1 60); do
+  if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -d "$TEST_DB" >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -d "$TEST_DB" >/dev/null
+PG_PORT="$(docker port "$PG_CONTAINER" 5432/tcp | head -n1 | sed 's/.*://')"
+
+step "backend: pytest"
+TEST_DATABASE_URL="postgresql+asyncpg://$TEST_USER:$TEST_PASSWORD@127.0.0.1:$PG_PORT/$TEST_DB" \
+  uv run --frozen pytest
+cleanup
+
+step "frontend: type check and build"
+cd "$ROOT/frontend"
+if command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" = "22" ]; then
+  npm ci --no-audit --no-fund
+  npm run build
+else
+  # Linux node_modules are kept in a named Docker volume between runs and
+  # reinstalled only when package-lock.json changes.
+  docker run --rm -v "$ROOT/frontend:/app" -v barg-check-node-modules:/app/node_modules \
+    -w /app "$NODE_IMAGE" sh -c '
+      set -e
+      lock="$(sha256sum package-lock.json | cut -d" " -f1)"
+      if [ "$(cat node_modules/.lock-sha 2>/dev/null)" != "$lock" ]; then
+        npm ci --no-audit --no-fund --loglevel=error
+        echo "$lock" > node_modules/.lock-sha
+      fi
+      npm run build --silent
+      rm -rf dist'
+fi
+rm -rf "$ROOT/frontend/dist"
+
+step "all checks passed"

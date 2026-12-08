@@ -65,11 +65,15 @@ async def client(client_for):
 
 # --- Origin check (403 ORIGIN_MISMATCH) ---
 
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
 async def test_origin_mismatch_403(client, method):
     response = await client.request(
-        method, "/api/_test/items", headers={"Origin": "https://evil.example", "Content-Type": "application/json"}, content="{}"
+        method,
+        "/api/_test/items",
+        headers={"Origin": "https://evil.example", "Content-Type": "application/json"},
+        content="{}",
     )
     assert response.status_code == 403
     assert response.json() == {"code": "ORIGIN_MISMATCH", "detail": None}
@@ -93,7 +97,9 @@ async def test_origin_must_match_exactly(client, origin):
 
 @pytest.mark.anyio
 async def test_origin_match_passes(client):
-    response = await client.post("/api/_test/items", headers={"Origin": ORIGIN}, json={"name": "a", "count": 1})
+    response = await client.post(
+        "/api/_test/items", headers={"Origin": ORIGIN}, json={"name": "a", "count": 1}
+    )
     assert response.status_code == 200
     assert response.json() == {"name": "a", "count": 1}
 
@@ -115,7 +121,9 @@ async def test_get_is_not_checked(client):
 )
 async def test_content_type_415(client, content_type):
     response = await client.post(
-        "/api/_test/items", headers={"Origin": ORIGIN, "Content-Type": content_type}, content=b'{"name":"a","count":1}'
+        "/api/_test/items",
+        headers={"Origin": ORIGIN, "Content-Type": content_type},
+        content=b'{"name":"a","count":1}',
     )
     assert response.status_code == 415
     assert response.json() == {"code": "UNSUPPORTED_MEDIA_TYPE", "detail": None}
@@ -140,7 +148,9 @@ async def test_content_type_json_with_charset_passes(client):
 @pytest.mark.anyio
 async def test_content_type_multipart_passes(client):
     response = await client.post(
-        "/api/_test/upload", headers={"Origin": ORIGIN}, files={"file": ("a.png", b"\x89PNG", "image/png")}
+        "/api/_test/upload",
+        headers={"Origin": ORIGIN},
+        files={"file": ("a.png", b"\x89PNG", "image/png")},
     )
     assert response.status_code == 200
 

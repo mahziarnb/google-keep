@@ -17,8 +17,8 @@
 | P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `APPROVED` | P0-T01 |
 | P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `APPROVED` | P1-T01، P1-T02 |
 | P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `APPROVED` | P1-T03 |
-| P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `REVIEW REQUIRED` | P1-T01 |
-| P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `NOT STARTED` | P1-T03 |
+| P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `APPROVED` | P1-T01 |
+| P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `REVIEW REQUIRED` | P1-T03 |
 | P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `NOT STARTED` | P1-T05 |
 | P1-T08 | StorageService | P1 | بالا | S | `NOT STARTED` | P1-T01 |
 | P1-T09 | اسکلت Worker | P1 | بالا | M | `NOT STARTED` | P1-T03 |
@@ -240,7 +240,7 @@
 
 ### P1-T05: هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** قالب خطای `{code, detail}`، بررسی هدر `Origin` و `Content-Type` برای درخواست‌های تغییردهنده (سند طراحی ۳.۲)، تبدیل ارقام فارسی و عربی به لاتین، Session دیتابیس Async.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -261,10 +261,11 @@
 - **تاریخچه:**
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T04.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/app/core/` (قالب خطا، بررسی Origin و Content-Type، تبدیل ارقام) و Session دیتابیس Async؛ ۵۶ تست بک‌اند روی PostgreSQL 16.16 سبز؛ در Compose از پشت Caddy پاسخ‌های ۴۰۳ و ۴۱۵ بررسی شد.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۸ را Merge کرد (Merge commit `9851c02`، ثبت به دستور مالک محصول).
 
 ### P1-T06: زیرساخت تست بک‌اند
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** `pytest` + `httpx` روی PostgreSQL واقعی `16.16`، Fixture دیتابیس تمیز برای هر تست، اسکریپت `make check` (یا معادل) برای lint، Type check و تست.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** S
@@ -278,7 +279,9 @@
   - `test_smoke_db_connection`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T05؛ افزودن `ruff` و `mypy` با تأیید مالک محصول (A-23، A-24).
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — `scripts/check` همه بررسی‌ها را با یک دستور اجرا می‌کند: ruff، mypy، pytest روی PostgreSQL 16.16 موقت و جدا، و vue-tsc و build فرانت‌اند. هر تست در تراکنشی اجرا می‌شود که در پایان برگردانده می‌شود.
 
 ### P1-T07: Rate Limiter درون‌حافظه‌ای
 
