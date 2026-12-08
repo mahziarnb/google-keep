@@ -55,7 +55,11 @@ def test_settings_default_env_is_production():
 
 def test_settings_dev_allows_simple_secrets():
     settings = Settings.from_env(
-        {"APP_ENV": "development", "DATABASE_URL": UNREACHABLE_DATABASE_URL, "APP_ORIGIN": "https://localhost"}
+        {
+            "APP_ENV": "development",
+            "DATABASE_URL": UNREACHABLE_DATABASE_URL,
+            "APP_ORIGIN": "https://localhost",
+        }
     )
     assert settings.is_development
 
@@ -96,4 +100,7 @@ def test_settings_requires_app_origin(origin):
 
 
 def test_settings_app_origin_trailing_slash_removed():
-    assert Settings.from_env(prod_env(APP_ORIGIN="https://example.com/")).app_origin == "https://example.com"
+    assert (
+        Settings.from_env(prod_env(APP_ORIGIN="https://example.com/")).app_origin
+        == "https://example.com"
+    )

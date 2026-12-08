@@ -57,7 +57,9 @@ class Settings:
         # must carry exactly this Origin header (design document 3.2).
         app_origin = env.get("APP_ORIGIN", "").strip().rstrip("/")
         if not app_origin.startswith(("https://", "http://")):
-            raise SettingsError("APP_ORIGIN must be set to the app's origin, e.g. https://localhost")
+            raise SettingsError(
+                "APP_ORIGIN must be set to the app's origin, e.g. https://localhost"
+            )
 
         secrets = {name: env.get(name, "") for name in SECRET_NAMES}
         if app_env == "production":

@@ -48,17 +48,22 @@ docs/       SRS, DDL, design document, ADRs, UI design
 
 ## Run and test
 
+All checks in one command (from the repository root, in bash or Git Bash; needs
+Docker and `uv`): `scripts/check`. It runs ruff, mypy, pytest on a throwaway
+PostgreSQL 16.16 container, and the frontend type check and build.
+
 Backend (from `backend/`, needs `uv`; Python 3.12):
 
 ```
 uv sync                                   # install locked dependencies
 export APP_ENV=development DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/DB
 uv run uvicorn --factory app.main:create_app --reload
-TEST_DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/DB uv run pytest
+TEST_DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:PORT/NAME_test uv run pytest
 docker build -t barg-backend ./backend    # from the repository root
 ```
 
-`TEST_DATABASE_URL` must point to a throwaway PostgreSQL 16.16 (for example
+`TEST_DATABASE_URL` must point to a throwaway PostgreSQL 16.16 database whose name
+ends in `_test` (the fixtures refuse anything else; for example
 `docker run --rm -d -e POSTGRES_PASSWORD=... -p 127.0.0.1::5432 postgres:16.16`).
 Frontend (from `frontend/`, Node 22; see `.nvmrc`):
 
