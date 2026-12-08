@@ -13,7 +13,8 @@
 - 2026-12-08 — اسکلت بک‌اند FastAPI در `backend/`: پروژه `uv`، App Factory، تنظیمات از Environment Variables با Fail-fast در Production، `GET /api/health`، مستندات API فقط در Development و Dockerfile چندمرحله‌ای (P1-T01).
 - 2026-12-08 — اسکلت فرانت‌اند در `frontend/`: Vue 3، Vite، TypeScript، Pinia، Vue Router و Tailwind CSS 4؛ صفحه خالی RTL، فونت Vazirmatn به‌صورت Self-host و توکن‌های رنگ و پالت ۱۲ رنگ یادداشت (P1-T02).
 - 2026-12-08 — Docker Compose پایه و Development: `compose.yaml`، `compose.dev.yaml`، `.env.example`، نقش دیتابیس بدون Superuser، Caddyfile حداقلی Development و Healthcheckها؛ migrate و worker جایگزین موقت تا P2-T01 و P1-T09 (P1-T03).
-- 2026-12-08 — Caddy در Development: هدرهای امنیتی، CSP، پاسخ ۵۰۳ نگهداری، IP واقعی کاربر با `--proxy-headers` و آدرس ثابت proxy، و راهنمای `docs/dev-setup.md` با روش Trust کردن گواهی محلی (P1-T04، منتظر بازبینی).
+- 2026-12-08 — Caddy در Development: هدرهای امنیتی، CSP، پاسخ ۵۰۳ نگهداری، IP واقعی کاربر با `--proxy-headers` و آدرس ثابت proxy، و راهنمای `docs/dev-setup.md` با روش Trust کردن گواهی محلی (P1-T04).
+- 2026-12-08 — هسته مشترک بک‌اند: قالب یکسان خطای `{code, detail}`، بررسی `Origin` (`403 ORIGIN_MISMATCH`) و `Content-Type` (`415`) برای درخواست‌های تغییردهنده، تبدیل ارقام فارسی و عربی و Session دیتابیس Async؛ `APP_ORIGIN` اجباری شد (P1-T05، منتظر بازبینی).
 - 2026-12-08 — ADR-014 و تصمیم A-22: پورت قابل تنظیم دیتابیس روی میزبان در Development (`DB_HOST_PORT`).
 
 ### Changed
@@ -26,6 +27,7 @@
 - 2026-12-08 — P1-T01 با PR شماره ۴ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T02 با PR شماره ۵ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T03 با PR شماره ۶ Merge و `APPROVED` شد.
+- 2026-12-08 — P1-T04 با PR شماره ۷ Merge و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

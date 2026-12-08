@@ -16,8 +16,8 @@
 | P1-T01 | اسکلت بک‌اند FastAPI | P1 | بالا | M | `APPROVED` | P0-T01 |
 | P1-T02 | اسکلت فرانت‌اند Vue | P1 | بالا | M | `APPROVED` | P0-T01 |
 | P1-T03 | Docker Compose پایه و Development | P1 | بالا | M | `APPROVED` | P1-T01، P1-T02 |
-| P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `REVIEW REQUIRED` | P1-T03 |
-| P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `NOT STARTED` | P1-T01 |
+| P1-T04 | Caddy و راهنمای Development | P1 | بالا | S | `APPROVED` | P1-T03 |
+| P1-T05 | هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی | P1 | بالا | M | `REVIEW REQUIRED` | P1-T01 |
 | P1-T06 | زیرساخت تست بک‌اند | P1 | بالا | S | `NOT STARTED` | P1-T03 |
 | P1-T07 | Rate Limiter درون‌حافظه‌ای | P1 | متوسط | S | `NOT STARTED` | P1-T05 |
 | P1-T08 | StorageService | P1 | بالا | S | `NOT STARTED` | P1-T01 |
@@ -216,7 +216,7 @@
 
 ### P1-T04: Caddy و راهنمای Development
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Caddyfile با `handle /api/*` بدون حذف پیشوند، HTTPS محلی، Volumeهای `/data` و `/config`، هدرهای امنیتی، پاسخ ۵۰۳ نگهداری؛ نوشتن `docs/dev-setup.md` شامل روش Trust کردن گواهی محلی در ویندوز، macOS و Firefox.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** S
@@ -236,10 +236,11 @@
   - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T03.
   - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — Caddyfile با `handle /api/*`، هدرهای امنیتی، پاسخ ۵۰۳ نگهداری و `--proxy-headers` با آدرس ثابت proxy؛ `docs/dev-setup.md` نوشته شد. گواهی با CA محلی معتبر است؛ Trust کردن آن در مرورگر کار دستی مالک محصول است.
   - 2026-12-08 — بررسی دستی مالک محصول: https://localhost پس از نصب گواهی بدون هشدار باز شد.
+  - 2026-12-08 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۷ را Merge کرد (Merge commit `38809b7`، ثبت به دستور مالک محصول).
 
 ### P1-T05: هسته مشترک بک‌اند: خطا، CSRF و نرمال‌سازی
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** قالب خطای `{code, detail}`، بررسی هدر `Origin` و `Content-Type` برای درخواست‌های تغییردهنده (سند طراحی ۳.۲)، تبدیل ارقام فارسی و عربی به لاتین، Session دیتابیس Async.
 - **فاز:** P1، زیرساخت و اسکلت
 - **اولویت:** بالا | **اندازه:** M
@@ -257,7 +258,9 @@
   - `test_normalize_digits`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-08 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P1-T04.
+  - 2026-12-08 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/app/core/` (قالب خطا، بررسی Origin و Content-Type، تبدیل ارقام) و Session دیتابیس Async؛ ۵۶ تست بک‌اند روی PostgreSQL 16.16 سبز؛ در Compose از پشت Caddy پاسخ‌های ۴۰۳ و ۴۱۵ بررسی شد.
 
 ### P1-T06: زیرساخت تست بک‌اند
 
