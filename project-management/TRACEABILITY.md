@@ -56,7 +56,7 @@
 | NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T11، P4-T05، P5-T06، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T11<br>تست‌های P4-T05<br>تست‌های P5-T06<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
 | NFR-009 | تاب‌آوری ذخیره خودکار | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
 | NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | تست‌های P3-T06<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T05<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
-| NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | تست‌های P1-T07<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
+| NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 
 ## قوانین کسب‌وکار (BR)
 
