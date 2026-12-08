@@ -26,11 +26,11 @@
 | P1-T11 | پوسته برنامه (AppShell) | P1 | متوسط | M | `APPROVED` | P1-T10 |
 | P1-T12 | Compose Production و ایمیج Caddy با فرانت‌اند | P1 | متوسط | S | `APPROVED` | P1-T04، P1-T11 |
 | P1-T13 | CI در GitHub Actions | P1 | متوسط | S | `APPROVED` | P1-T06، P1-T02 |
-| P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `REVIEW REQUIRED` | P1-T03، P1-T06 |
-| P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `REVIEW REQUIRED` | P2-T01 |
-| P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `REVIEW REQUIRED` | P2-T01 |
-| P3-T01 | قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها | P3 | بالا | S | `NOT STARTED` | P2-T03 |
-| P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `NOT STARTED` | P1-T05 |
+| P2-T01 | Migration اولیه از DDL | P2 | بالا | M | `APPROVED` | P1-T03، P1-T06 |
+| P2-T02 | تست انطباق اسکیمای دیتابیس | P2 | بالا | S | `APPROVED` | P2-T01 |
+| P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `APPROVED` | P2-T01 |
+| P3-T01 | قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها | P3 | بالا | S | `REVIEW REQUIRED` | P2-T03 |
+| P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `REVIEW REQUIRED` | P1-T05 |
 | P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `NOT STARTED` | P3-T01 |
 | P3-T04 | تأیید Mock OTP و تعیین رمز (API) | P3 | بالا | M | `NOT STARTED` | P3-T03، P3-T02 |
 | P3-T05 | ورود و ساخت نشست (API) | P3 | بالا | M | `NOT STARTED` | P3-T04 |
@@ -444,7 +444,7 @@
 
 ### P2-T01: Migration اولیه از DDL
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Alembic Async، و اولین Migration که محتوای DDL را بدون تغییر اجرا می‌کند (شامل `CREATE EXTENSION IF NOT EXISTS pg_trgm` و تابع `normalize_persian_search`). فایل DDL ویرایش نمی‌شود.
 - **فاز:** P2، Migrationها و مدل داده
 - **اولویت:** بالا | **اندازه:** M
@@ -461,10 +461,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G1، در batch `batch/P2-schema` همراه P2-T01 تا P2-T03 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `alembic` (در ADR-011) به وابستگی‌ها اضافه شد. `backend/alembic.ini` و `backend/alembic/env.py` (Async، آدرس از `DATABASE_URL`). Migration `0001`: فایل `0001_initial_schema.sql` کپی بایت‌به‌بایت DDL است (یک تست این را بررسی می‌کند) و دستورهایش به ترتیب، در یک تراکنش، اجرا می‌شوند. چون asyncpg در هر بار فقط یک دستور می‌پذیرد، `app/sqlscript.py` اسکریپت را با رعایت رشته‌ها، `$$` و توضیحات به ۳۰ دستور تقسیم می‌کند. Downgrade همه جدول‌ها، تابع و `pg_trgm` را حذف می‌کند. سرویس `migrate` حالا `alembic upgrade head` را اجرا می‌کند و ایمیج بک‌اند پوشه Migration را دارد. CI و `scripts/check` پیش از pytest Migration را روی دیتابیس خالی اجرا می‌کنند. Migration روی دیتابیس Development هم اجرا شد (نسخه `0001`). تست‌ها: `test_migration_upgrade_downgrade`، `test_migration_sql_is_the_reference_ddl`، `test_migration_ddl_statement_count`، `test_migration_runs_as_app_role_without_superuser` و تست‌های `test_sqlscript.py`.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۷ (batch `batch/P2-schema`، کامیت Merge `9fe3678`)؛ CI روی PR سبز.
 
 ### P2-T02: تست انطباق اسکیمای دیتابیس
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** تست خودکار چک‌لیست بخش ۶ سند طراحی: ۱۱ جدول، ۳۵ قید CHECK، ایندکس‌های GIN `pg_trgm`، ایندکس‌های جزئی و قید `DEFERRABLE INITIALLY DEFERRED`.
 - **فاز:** P2، Migrationها و مدل داده
 - **اولویت:** بالا | **اندازه:** S
@@ -483,10 +484,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G1، در batch `batch/P2-schema` همراه P2-T01 تا P2-T03 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `tests/test_schema.py`: ۱۱ جدول، ۳۵ قید CHECK با نام دقیق هر جدول (سند طراحی ۲.۹)، سه ایندکس GIN `pg_trgm`، پنج ایندکس جزئی با شرطشان، قیدهای یکتای نام‌دار و اینکه فقط `uq_checklist_note_sort_order` قید `DEFERRABLE INITIALLY DEFERRED` است؛ بند ۲: رد فاصله ابتدا و انتها در `name`، `title`، `text` و نام برچسب، رد `content_html` بدون `content_plain_text`، رد یادداشت بدون `sort_order`، و بررسی تکراری بودن ترتیب آیتم‌ها فقط هنگام Commit. نکته: `btrim` در DDL فقط فاصله را حذف می‌کند؛ Tab و سایر فاصله‌های سفید کار لایه سرویس است (سند طراحی ۲.۲).
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۷ (batch `batch/P2-schema`، کامیت Merge `9fe3678`)؛ CI روی PR سبز.
 
 ### P2-T03: مدل‌های SQLAlchemy
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** مدل‌های ORM منطبق با اسکیمای Migration، بدون ستون یا جدول اضافه.
 - **فاز:** P2، Migrationها و مدل داده
 - **اولویت:** بالا | **اندازه:** S
@@ -502,12 +504,13 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G1، در batch `batch/P2-schema` همراه P2-T01 تا P2-T03 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/models/`: ۱۱ مدل با همان ستون‌ها، نوع‌ها، کلیدهای خارجی، قیدهای یکتا و ایندکس‌ها (شامل ایندکس‌های جزئی و GIN). قیدهای CHECK فقط در دیتابیس هستند و تکرار نشده‌اند. مدل‌ها فقط برای کوئری هستند و اسکیما را نمی‌سازند. `test_models_match_schema` با Alembic autogenerate هیچ تفاوتی پیدا نمی‌کند (با یک تغییر عمدی آزمایشی تفاوت را گزارش کرد).
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۷ (batch `batch/P2-schema`، کامیت Merge `9fe3678`)؛ CI روی PR سبز.
 
 ## فاز P3: احراز هویت و نشست‌ها
 
 ### P3-T01: قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** اعتبارسنجی نام (BR-001)، رمز عبور (BR-002)، نرمال‌سازی ایمیل (BR-003) و موبایل ایران به E.164 (BR-004) در بک‌اند، و همان قوانین در فرانت‌اند برای پیام زودهنگام.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -523,11 +526,13 @@
   - `test_br004_mobile_e164`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G2، در batch `batch/P3-foundation` همراه P3-T01 و P3-T02 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/app/domain/validation.py`: `validate_name` (NFC، Trim، ۲ تا ۵۰ کاراکتر از مجموعه مجاز سند طراحی ۲.۳)، `validate_password` (۸ تا ۶۴ کاراکتر، حداقل یک حرف A-Z یا a-z، بدون Trim)، `normalize_email` (Trim، حروف کوچک، الگوی سند طراحی ۲.۶، حداکثر ۲۵۴)، `normalize_mobile` (فقط `09...` یا `+989...` با هر نوع رقم، خروجی `+989...`) و `normalize_contact` برای فیلد «ایمیل یا موبایل». خطاها `422` با کدهای `INVALID_NAME`، `INVALID_PASSWORD`، `INVALID_EMAIL` و `INVALID_PHONE`. همان قوانین در `frontend/src/lib/validation.ts` و پیام‌های فارسی در `errors.fa.ts`. تست‌ها: `test_br001_name_rules`، `test_br002_password_policy`، `test_br003_email_normalization`، `test_br004_mobile_e164` و نمونه‌های رد در بک‌اند، و همان نمونه‌ها در Vitest.
 
 ### P3-T02: هش رمز، JWT و کوکی‌ها
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** Argon2id با `argon2-cffi`، ساخت و بررسی Access Token حاوی `session_id` با `PyJWT`، تنظیم کوکی‌های `HttpOnly; Secure; SameSite=Strict`.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -543,7 +548,9 @@
   - `test_jwt_contains_session_id`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از عبور از دروازه G2، در batch `batch/P3-foundation` همراه P3-T01 و P3-T02 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `argon2-cffi` و `PyJWT` (در ADR-011) اضافه شدند. `app/security/passwords.py`: Argon2id با پیش‌فرض RFC 9106 و Salt تصادفی، نسخه‌های Async در Thread جدا. `app/security/tokens.py`: Access Token با HS256، عمر ۱۵ دقیقه و ادعاهای `sub` و `sid`، فقط الگوریتم HS256 پذیرفته می‌شود، کلید امضا با HMAC از `SERVER_JWT_SECRET` مشتق می‌شود؛ توکن‌های Opaque تصادفی ۲۵۶ بیتی که فقط هش SHA-256 آن‌ها ذخیره می‌شود. `app/security/cookies.py`: همه کوکی‌ها `HttpOnly; Secure; SameSite=Strict` با Path محدود: `access_token` روی `/api`، `refresh_token` روی `/api/auth`، `registration_token` روی `/api/auth/register` و `reset_token` روی `/api/auth/password-reset`. تست‌ها: `test_nfr001_argon2id`، `test_nfr002_cookie_flags`، `test_jwt_contains_session_id` و تست‌های انقضا، دست‌کاری، `alg: none` و نوع توکن.
 
 ### P3-T03: شروع و ویرایش ثبت‌نام موقت (API)
 
