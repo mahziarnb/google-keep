@@ -1,0 +1,47 @@
+# CLAUDE.md
+
+Guidance for Claude (and any contributor) working in this repository.
+
+## Project
+
+"برگ" (Barg): a Persian, RTL, Google Keep-like note app. This repo is the **MVP**: clean, bug-free, presentable, and deliberately simple.
+
+Stack: FastAPI + SQLAlchemy 2 Async + Alembic + PostgreSQL 16 (backend), Vue 3 + Vite + TypeScript + Pinia + Tailwind (frontend), Docker Compose with Caddy, a separate worker, and a one-shot migrate service.
+
+## Sources of truth (in priority order)
+
+1. `docs/NoteApp_MVP_SRS_v1.2 (3).docx`: requirements (FR, NFR, BR, UC). **Highest authority.**
+2. `docs/noteapp_mvp_postgresql14_ddl.sql`: database schema (11 tables, 35 CHECK constraints).
+3. `docs/noteapp_mvp_database_concurrency_documentation.md`: design for data, security, concurrency, files and jobs (revision 4).
+4. `docs/adr/`: architecture decisions (ADR-001 to ADR-013). Start with `docs/adr/README.md`.
+5. `docs/design/`: approved UI mockups, renders and the design review (`ui-design-review.md`).
+
+If two sources conflict, the higher one wins. If something is ambiguous or missing, **ask; do not guess.**
+
+## Rules
+
+- **Never change the SRS.** Do not edit the SRS, the DDL file or the design document. The DDL becomes Alembic migrations; the file itself stays as is.
+- **No features outside the SRS.** Not even small ones the mockups seem to suggest. If a mockup and the SRS differ, the SRS wins.
+- **MVP simplicity.** No Kubernetes, Redis, Celery or message queues, S3/MinIO, i18n, external monitoring, or heavy UI component libraries. Any new dependency not listed in ADR-011 needs a clear reason and the owner's approval.
+- **Phase by phase.** Work on one phase at a time. Don't start the next phase until the current one is complete, tested and merged. Don't write code, install tools or change the database without the owner's go-ahead for that phase.
+- **Tests.** Every implemented FR/BR gets at least one automated test that names it (e.g. `test_fr017_version_conflict`). Backend tests run against real PostgreSQL `16.16` with `pg_trgm`, never SQLite.
+- **Architecture constraints that must hold** (see ADRs):
+  - Exactly one `api` container with one Uvicorn worker (in-memory rate limiting, ADR-007).
+  - Migrations run only in the `migrate` service, never on api/worker startup (ADR-001).
+  - User files are served only through authenticated API endpoints; Caddy never serves the storage volume (ADR-003).
+  - The database stores only relative storage keys, never absolute paths (ADR-005).
+  - Session expiry and revocation are checked on every request, not left to the worker (ADR-006).
+  - `/api` is proxied with `handle`, not `handle_path`; FastAPI routes include the `/api` prefix (ADR-003).
+- **Language.** Code, identifiers, comments and commit messages are in English. All user-facing UI text is Persian. API errors return `{"code": ..., "detail": ...}`, and Persian messages live in the frontend keyed by `code` (ADR-013).
+- **UI.** RTL, light mode only, Vazirmatn, equal-width card grid (not masonry), long-press reordering on mobile, ⋮ card menu on mobile, Undo only for archive, no OTP resend (ADR-012).
+- **Secrets.** Never commit `.env` or real secrets. Keep `.env.example` up to date.
+
+## Repository layout
+
+```
+backend/    FastAPI app, worker, Alembic migrations, tests
+frontend/   Vue 3 app
+docs/       SRS, DDL, design document, ADRs, UI design
+```
+
+Run and test commands will be added here when the project skeleton is built.
