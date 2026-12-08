@@ -1,0 +1,13 @@
+# Minimal Development Caddyfile (P1-T03). Security headers, the maintenance
+# 503 page and the dev setup guide come with P1-T04.
+{$SITE_ADDRESS} {
+	# Keep the /api prefix: handle, never handle_path (ADR-003).
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	# Everything else goes to the Vite dev server.
+	handle {
+		reverse_proxy web:5173
+	}
+}

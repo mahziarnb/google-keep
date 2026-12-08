@@ -1,0 +1,123 @@
+# Base services shared by Development and Production (ADR-001, ADR-002).
+# Dev:  docker compose -f compose.yaml -f compose.dev.yaml up
+# Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d   (P1-T12)
+#
+# Settings come from .env (copy .env.example). Exactly one api container with
+# one Uvicorn worker: never add replicas (ADR-007).
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:?set APP_ENV in .env}
+  APP_ORIGIN: ${APP_ORIGIN:?set APP_ORIGIN in .env}
+  # The app connects with its own non-superuser role (ADR-004).
+  DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:?}:${APP_DB_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+  SERVER_JWT_SECRET: ${SERVER_JWT_SECRET:-}
+  SERVER_RESET_SECRET: ${SERVER_RESET_SECRET:-}
+  SERVER_RATELIMIT_SECRET: ${SERVER_RATELIMIT_SECRET:-}
+  STORAGE_ROOT: /app/storage
+
+services:
+  db:
+    # Exact patch tag, locked by digest (ADR-004).
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      APP_DB_USER: ${APP_DB_USER:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # Runs only when db_data is empty: creates the app role (ADR-004).
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build: ./backend
+    image: barg-backend:local
+    environment: *backend-env
+    # PLACEHOLDER until Alembic arrives in P2-T01: it only proves the app role
+    # can connect, then exits 0. P2-T01 replaces it with `alembic upgrade head`.
+    command:
+      - python
+      - -c
+      - |
+        import asyncio, os
+        from sqlalchemy import text
+        from app.db import make_engine
+
+        async def main():
+            engine = make_engine(os.environ["DATABASE_URL"])
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            await engine.dispose()
+            print("migrate placeholder: database reachable, no migrations yet (P2-T01)")
+
+        asyncio.run(main())
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: barg-backend:local
+    environment: *backend-env
+    volumes:
+      - ${STORAGE_HOST_PATH:-./data/storage}:/app/storage
+    healthcheck:
+      # Python is used because the slim image has no curl (ADR-008).
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health', timeout=5).status == 200 else 1)"
+      interval: 10s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    image: barg-backend:local
+    environment: *backend-env
+    volumes:
+      - ${STORAGE_HOST_PATH:-./data/storage}:/app/storage
+    # PLACEHOLDER until the worker skeleton (P1-T09): stays idle. Its heartbeat
+    # healthcheck (ADR-008) is added with P1-T09.
+    command: ["sh", "-c", "echo 'worker placeholder: no jobs yet (P1-T09)'; exec sleep infinity"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  proxy:
+    image: caddy:2.11.9-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    # No access to the storage volume: user files go only through the API (ADR-003).
+    healthcheck:
+      # Goes through Caddy to the api, proving the /api route works (ADR-008).
+      test: ["CMD-SHELL", "curl -fsk --resolve \"$$SITE_ADDRESS:443:127.0.0.1\" \"https://$$SITE_ADDRESS/api/health\""]
+      interval: 10s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

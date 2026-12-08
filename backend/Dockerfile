@@ -28,6 +28,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 WORKDIR /app
 COPY --from=build --chown=app:app /app /app
+# Mount point for user files (ADR-005), writable by the app user.
+RUN mkdir -p /app/storage && chown app:app /app/storage
 
 USER app
 EXPOSE 8000

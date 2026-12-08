@@ -1,0 +1,36 @@
+# Development differences only (ADR-002). Use together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+
+services:
+  db:
+    # Only on 127.0.0.1. The host port is configurable because the owner's
+    # laptop already runs PostgreSQL on 5432 (ADR-014).
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+
+  api:
+    # Code is mounted and reloaded on change; still a single process (ADR-007).
+    volumes:
+      - ./backend/app:/app/app:ro
+    command:
+      ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]
+
+  web:
+    # Vite dev server, Development only (ADR-001).
+    image: node:22.23.5-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      # Linux node_modules stay inside the container, separate from the host's.
+      - /app/node_modules
+    environment:
+      # The browser reaches Vite through Caddy on 443, so HMR must use 443.
+      VITE_HMR_CLIENT_PORT: "443"
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && exec npm run dev -- --host 0.0.0.0 --port 5173"]
+
+  proxy:
+    volumes:
+      - ./docker/caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web:
+        condition: service_started
