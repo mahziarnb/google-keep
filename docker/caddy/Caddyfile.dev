@@ -1,13 +1,27 @@
-# Minimal Development Caddyfile (P1-T03). Security headers, the maintenance
-# 503 page and the dev setup guide come with P1-T04.
+# Development Caddyfile (P1-T04). SITE_ADDRESS=localhost gets an HTTPS
+# certificate from Caddy's local CA; see docs/dev-setup.md to trust it.
+import snippets.caddy
+
 {$SITE_ADDRESS} {
-	# Keep the /api prefix: handle, never handle_path (ADR-003).
-	handle /api/* {
-		reverse_proxy api:8000
-	}
+	import security_headers
+
+	# Vite's dev server injects <style> tags and talks to the browser over a
+	# WebSocket for hot reload, so Development allows inline styles and wss.
+	# No HSTS in Development (it would stick to localhost in the browser).
+	@app not path /api/docs
+	header @app Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' wss://{$SITE_ADDRESS}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+	# FastAPI's API docs page (Development only, ADR-002) loads Swagger UI from
+	# its CDN with an inline script, so that one page gets a looser policy.
+	@apidocs path /api/docs
+	header @apidocs Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
+	import api_route
 
 	# Everything else goes to the Vite dev server.
 	handle {
 		reverse_proxy web:5173
 	}
+
+	import maintenance
 }

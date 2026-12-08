@@ -13,7 +13,19 @@ services:
     volumes:
       - ./backend/app:/app/app:ro
     command:
-      ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]
+      - uvicorn
+      - --factory
+      - app.main:create_app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+      - --reload-dir
+      - /app/app
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - 172.31.250.10  # proxy address, see compose.yaml
 
   web:
     # Vite dev server, Development only (ADR-001).
@@ -30,7 +42,8 @@ services:
 
   proxy:
     volumes:
-      - ./docker/caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - ./docker/caddy:/etc/caddy:ro
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.dev", "--adapter", "caddyfile"]
     depends_on:
       web:
         condition: service_started

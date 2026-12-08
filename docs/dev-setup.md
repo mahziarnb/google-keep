@@ -1,0 +1,108 @@
+# راهنمای اجرای برگ در Development
+
+این راهنما کل برنامه (دیتابیس، بک‌اند، فرانت‌اند و Caddy) را روی کامپیوتر شخصی با Docker بالا می‌آورد. دستورها از ریشه مخزن اجرا می‌شوند.
+
+## پیش‌نیازها
+
+- Docker Desktop (یا Docker Engine با Compose v2)، روشن.
+- پورت‌های 80 و 443 کامپیوتر آزاد باشند (Caddy از آن‌ها استفاده می‌کند).
+- برای اجرای تست‌ها بیرون از Docker: `uv` و Python 3.12 (بک‌اند)، Node 22 (فرانت‌اند). برای فقط اجرای برنامه لازم نیستند.
+
+## ۱. ساخت فایل `.env`
+
+فایل نمونه را کپی کنید و مقدارها را پر کنید:
+
+```
+cp .env.example .env
+```
+
+- رمزها (`POSTGRES_PASSWORD`، `APP_DB_PASSWORD` و سه `SERVER_*_SECRET`) را با مقدار تصادفی پر کنید:
+
+  ```
+  python -c "import secrets; print(secrets.token_hex(32))"
+  ```
+
+- **`DB_HOST_PORT`:** دیتابیس Docker فقط روی `127.0.0.1` همین کامپیوتر و روی این پورت باز می‌شود. اگر PostgreSQL دیگری روی کامپیوتر روی 5432 اجرا می‌شود (مثلاً PostgreSQL نصب‌شده روی ویندوز)، مقدار را `5433` بگذارید (ADR-014).
+- فایل `.env` هرگز commit نمی‌شود.
+
+## ۲. بالا آوردن و خاموش کردن
+
+```
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose -f compose.yaml -f compose.dev.yaml ps
+```
+
+بعد از چند ثانیه همه سرویس‌ها باید `healthy` یا `running` باشند و `migrate` با کد ۰ تمام شده باشد. برنامه در `https://localhost` است.
+
+```
+docker compose -f compose.yaml -f compose.dev.yaml down      # داده‌ها می‌مانند
+docker compose -f compose.yaml -f compose.dev.yaml down -v   # داده‌ها و گواهی‌ها هم پاک می‌شوند
+```
+
+## ۳. اعتماد به گواهی محلی Caddy
+
+Caddy برای `localhost` گواهی HTTPS را با یک CA محلی خودش می‌سازد. تا وقتی مرورگر به این CA اعتماد نکند، هشدار امنیتی نشان می‌دهد. این کار یک بار لازم است، مگر اینکه Volume `caddy_data` پاک شود (با `down -v`)؛ آن وقت CA عوض می‌شود و باید دوباره انجام شود.
+
+### گرفتن فایل گواهی ریشه
+
+وقتی سرویس‌ها بالا هستند:
+
+```
+mkdir -p data
+docker compose -f compose.yaml -f compose.dev.yaml cp proxy:/data/caddy/pki/authorities/local/root.crt data/caddy-root.crt
+```
+
+پوشه `data/` در `.gitignore` است.
+
+### ویندوز (Chrome و Edge)
+
+راه ساده با دوبار کلیک:
+
+1. در File Explorer روی `data\caddy-root.crt` دوبار کلیک کنید و **Install Certificate** را بزنید.
+2. **Current User** را انتخاب کنید و Next.
+3. **Place all certificates in the following store** را انتخاب کنید، **Browse** و سپس **Trusted Root Certification Authorities**، و Next و Finish.
+4. در پنجره هشدار امنیتی ویندوز **Yes** را بزنید.
+5. مرورگر را کامل ببندید و دوباره باز کنید.
+
+یا با PowerShell (برای کاربر فعلی، بدون نیاز به Administrator):
+
+```powershell
+certutil -user -addstore Root data\caddy-root.crt
+```
+
+### macOS (Safari و Chrome)
+
+```
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain data/caddy-root.crt
+```
+
+### Firefox
+
+Firefox مخزن گواهی خودش را دارد:
+
+1. Settings ← Privacy & Security ← Certificates ← **View Certificates**.
+2. زبانه **Authorities** ← **Import** و انتخاب `caddy-root.crt`.
+3. تیک **Trust this CA to identify websites** و OK.
+
+(راه دیگر: در `about:config` مقدار `security.enterprise_roots.enabled` را `true` کنید تا Firefox از گواهی‌های ویندوز یا macOS استفاده کند.)
+
+### بررسی
+
+`https://localhost` باید بدون هشدار باز شود. `curl` ویندوز وضعیت ابطال گواهی محلی را نمی‌تواند بررسی کند، پس با آن `--ssl-no-revoke` بزنید:
+
+```
+curl --ssl-no-revoke https://localhost/api/health
+```
+
+پاسخ درست: `{"status":"ok"}`.
+
+### حذف اعتماد (در صورت نیاز)
+
+ویندوز: `certmgr.msc` ← Trusted Root Certification Authorities ← Certificates ← گواهی **Caddy Local Authority** را حذف کنید.
+
+## ۴. نکته‌ها
+
+- هر درخواست `/api/...` بدون تغییر مسیر به بک‌اند می‌رسد؛ بقیه مسیرها به سرور Vite.
+- اگر بک‌اند یا Vite در حال Restart باشد، Caddy پاسخ ۵۰۳ می‌دهد (برای `/api` با قالب `{"code": "SERVICE_UNAVAILABLE", "detail": null}`).
+- فایل‌های کاربران در `STORAGE_HOST_PATH` (پیش‌فرض `./data/storage`) ذخیره می‌شوند و Caddy هیچ مسیری برای سرو مستقیم آن‌ها ندارد.
+- مستندات API در Development: `https://localhost/api/docs`.
