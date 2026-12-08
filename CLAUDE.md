@@ -50,7 +50,7 @@ docs/       SRS, DDL, design document, ADRs, UI design
 
 All checks in one command (from the repository root, in bash or Git Bash; needs
 Docker and `uv`): `scripts/check`. It runs ruff, mypy, pytest on a throwaway
-PostgreSQL 16.16 container, and the frontend type check and build.
+PostgreSQL 16.16 container, and the frontend unit tests, type check and build.
 
 Backend (from `backend/`, needs `uv`; Python 3.12):
 
@@ -70,6 +70,7 @@ Frontend (from `frontend/`, Node 22; see `.nvmrc`):
 ```
 npm ci                 # install locked dependencies
 npm run dev            # Vite dev server
+npm test               # Vitest unit tests (components and lib)
 npm run typecheck      # vue-tsc --noEmit
 npm run build          # type check, then vite build into dist/
 ```

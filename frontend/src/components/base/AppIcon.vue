@@ -1,0 +1,65 @@
+<script setup lang="ts">
+// Small set of outline icons drawn for Barg (24x24, 1.75px stroke, like the
+// mockups). No icon library (ADR-011). Decorative by default: the control that
+// holds the icon carries the accessible name.
+import { computed } from 'vue'
+
+export type IconName =
+  | 'alert'
+  | 'archive'
+  | 'check'
+  | 'close'
+  | 'eye'
+  | 'eye-off'
+  | 'more'
+  | 'note'
+  | 'refresh'
+  | 'search'
+  | 'tag'
+  | 'trash'
+
+const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 20 })
+
+const PATHS: Record<IconName, string[]> = {
+  alert: ['M12 3.5 2.8 19.5h18.4L12 3.5Z', 'M12 10v4.5', 'M12 17.2v.1'],
+  archive: ['M3.5 4.5h17v4h-17z', 'M5 8.5v11h14v-11', 'M10 12.5h4'],
+  check: ['m5 12.5 4.5 4.5L19 7.5'],
+  close: ['M6 6l12 12', 'M18 6 6 18'],
+  eye: [
+    'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z',
+    'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  ],
+  'eye-off': [
+    'M4 4l16 16',
+    'M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4',
+    'M6.4 7.4A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.3-1.1',
+    'M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  ],
+  more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
+  note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
+  refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
+  search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'm16 16 4 4'],
+  tag: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.1'],
+  trash: ['M4.5 6.5h15', 'M9 6.5V4h6v2.5', 'M6.5 6.5l1 13.5h9l1-13.5', 'M10 10.5v6', 'M14 10.5v6'],
+}
+
+const paths = computed(() => PATHS[props.name])
+</script>
+
+<template>
+  <svg
+    :width="size"
+    :height="size"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+    class="shrink-0"
+  >
+    <path v-for="(d, i) in paths" :key="i" :d="d" />
+  </svg>
+</template>

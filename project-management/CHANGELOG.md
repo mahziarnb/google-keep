@@ -18,7 +18,9 @@
 - 2026-12-08 — زیرساخت تست: `scripts/check` (ruff، mypy، pytest روی PostgreSQL 16.16 موقت، vue-tsc و build فرانت‌اند)، Fixture تراکنش برگشت‌پذیر برای هر تست، و محافظ نام دیتابیس تست (`_test`) (P1-T06).
 - 2026-12-08 — Rate Limiter درون‌حافظه‌ای در `backend/app/core/ratelimit.py`: Bucketهای IP، IP+شناسه و شناسه، HMAC شناسه، پاسخ `429 RATE_LIMITED` با `Retry-After`، مقادیر `RATE_LIMIT_*` در `.env.example` و `compose.yaml`؛ هنوز به Endpointی وصل نیست (P1-T07).
 - 2026-12-08 — StorageService در `backend/app/storage/`: ذخیره فایل روی Volume مشترک با کلید نسبی UUID، نوشتن اتمی، خواندن جریانی، حذف Idempotent، فهرست فایل‌های قدیمی برای جاروی یتیم‌ها و رد کلیدهای خارج از ریشه (P1-T08).
-- 2026-12-08 — اسکلت Worker در `backend/app/worker/`: حلقه asyncio با بازه `WORKER_INTERVAL_SECONDS`، قفل `pg_try_advisory_lock` روی Connection اختصاصی، توقف مرتب با SIGTERM، فایل Heartbeat و Healthcheck در Compose؛ هنوز بدون Job واقعی (P1-T09، منتظر بازبینی).
+- 2026-12-08 — اسکلت Worker در `backend/app/worker/`: حلقه asyncio با بازه `WORKER_INTERVAL_SECONDS`، قفل `pg_try_advisory_lock` روی Connection اختصاصی، توقف مرتب با SIGTERM، فایل Heartbeat و Healthcheck در Compose؛ هنوز بدون Job واقعی (P1-T09).
+- 2026-12-08 — کامپوننت‌های مشترک فرانت‌اند (دکمه، فیلد، دکمه آیکنی، Empty، بنر خطا، خطای فیلد، Toast، Spinner، اسکلت کارت)، پیام‌های خطای فارسی بر اساس `code`، کلاینت API با تمدید Single-flight، تاریخ شمسی و ارقام، و صفحه نمونه `/_dev/components` فقط در Development (P1-T10، ظاهر تأییدشده، منتظر بازبینی).
+- 2026-12-08 — تصمیم A-26: افزودن `vitest`، `@vue/test-utils` و `happy-dom` فقط برای توسعه؛ تست‌های واحد فرانت‌اند در `scripts/check` اجرا می‌شوند.
 - 2026-12-08 — تصمیم A-25: از فاز P2 تسک‌های کوچک و مرتبط یک فاز می‌توانند در یک شاخه `batch/...` و یک PR جمع شوند؛ `PROJECT-CONTROL.md` بخش ۷ و اسکیل `keep-project-workflow` به‌روز شدند.
 - 2026-12-08 — تصمیم‌های A-23 و A-24: افزودن `ruff` و `mypy` فقط به‌عنوان ابزار توسعه.
 - 2026-12-08 — ADR-014 و تصمیم A-22: پورت قابل تنظیم دیتابیس روی میزبان در Development (`DB_HOST_PORT`).
@@ -38,6 +40,7 @@
 - 2026-12-08 — P1-T06 با PR شماره ۹ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T07 با PR شماره ۱۰ Merge و `APPROVED` شد.
 - 2026-12-08 — P1-T08 با PR شماره ۱۱ Merge و `APPROVED` شد.
+- 2026-12-08 — P1-T09 با PR شماره ۱۲ Merge و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 
