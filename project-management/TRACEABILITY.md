@@ -27,7 +27,7 @@
 | FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T12 | `test_fr017_*` (P5-T02)<br>`test_fr017_*` (P5-T12) | برنامه‌ریزی‌شده |
 | FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>`test_fr018_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
 | FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11 | `test_fr019_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
-| FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
+| FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T07)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>`test_fr021_drag_*`، `test_fr021_failed_move_*`، `test_fr021_card_*` (P5-T10) | برنامه‌ریزی‌شده |
 | FR-022 | ثبت، مشاهده و دانلود تاریخچه نسخه‌ها (Version History) | P5-T04، P5-T08 | `test_fr022_*` (P5-T04)<br>`test_fr022_*` (P5-T08) | برنامه‌ریزی‌شده |
 | FR-023 | ایجاد و مدیریت چک‌لیست تک‌سطحی | P6-T01، P6-T08 | `test_fr023_*`، `test_br017_limits`، `test_matrix_46_checklist*` (P6-T01)<br>تست‌های P6-T08 | API پیاده‌سازی شد (P6-T01)؛ رابط کاربری برنامه‌ریزی‌شده |
@@ -55,7 +55,7 @@
 | NFR-007 | عملیات اتمیک (Atomicity) | P3-T04، P3-T07، P4-T02، P4-T03، P5-T02 | `test_nfr007_register_atomic` (P3-T04)<br>`test_nfr007_rotation_atomic` (P3-T07)<br>`test_nfr007_contact_replace_atomic` (P4-T02)<br>`test_nfr007_contact_delete_atomic` (P4-T03)<br>`test_nfr007_version_update_atomic` (P5-T02) | برنامه‌ریزی‌شده |
 | NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T09، P5-T10، P5-T11، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>`test_nfr008_*` (P5-T09)<br>تست‌های P5-T10<br>تست‌های P5-T11<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
 | NFR-009 | تاب‌آوری ذخیره خودکار | P5-T12 | `test_nfr009_*`، `test_fr016_*` (P5-T12) | برنامه‌ریزی‌شده |
-| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>`test_nfr010_label_idor` (P6-T05)<br>`test_nfr010_note_label_idor` (P6-T06)<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
+| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>`test_nfr010_label_idor` (P6-T05)<br>`test_nfr010_note_label_idor` (P6-T06)<br>`test_nfr010_copy_other_users_note` (P6-T07)<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
 | NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>`test_nfr011_registration_otp_limits`، `test_nfr011_limits_are_configurable` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 
 ## قوانین کسب‌وکار (BR)
@@ -76,7 +76,7 @@
 | BR-012 | انواع یادداشت و سقف طول | P5-T01، P5-T03 | `test_br012_limits` و `test_br012_checklist_limits` (P5-T01)<br>`test_br012_plain_text_one_line_per_block` (P5-T03) | برنامه‌ریزی‌شده |
 | BR-013 | کنترل هم‌زمانی (Version) | P5-T02، P5-T05، P6-T01، P6-T02، P6-T03، P6-T04، P6-T06، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_checklist` (P6-T01)<br>`test_matrix_46_convert` (P6-T02)<br>`test_matrix_46_image` (P6-T03)<br>`test_matrix_46_color` (P6-T04)<br>`test_matrix_46_label` (P6-T06)<br>`test_br013_label_no_version` (P6-T06)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
 | BR-014 | محدودیت Rich Text | P5-T03 | `test_br014_*` (P5-T03) | برنامه‌ریزی‌شده |
-| BR-015 | قوانین کپی یادداشت | P6-T07 | `test_br015_*` (P6-T07) | برنامه‌ریزی‌شده |
+| BR-015 | قوانین کپی یادداشت | P6-T07 | `test_br015_*` (P6-T07) | پیاده‌سازی شد |
 | BR-016 | قوانین تاریخچه نسخه‌ها | P5-T02، P5-T04 | `test_br016_*` (P5-T02: Snapshot هنگام ذخیره)<br>`test_br016_*` (P5-T04) | برنامه‌ریزی‌شده |
 | BR-017 | محدودیت و تبدیل چک‌لیست | P6-T01، P6-T02 | `test_br017_limits` (P6-T01)<br>تست‌های P6-T02 | برنامه‌ریزی‌شده |
 | BR-018 | محدودیت تصاویر یادداشت | P6-T03 | `test_br018_*` (P6-T03) | پیاده‌سازی شد |

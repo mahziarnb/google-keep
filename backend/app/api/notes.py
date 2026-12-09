@@ -13,6 +13,7 @@ POST /api/notes/{note_id}/pin     If-Match; top of Pinned (archived: back to ACT
 POST /api/notes/{note_id}/unpin   If-Match; top of Others
 POST /api/notes/{note_id}/convert  If-Match; {to_type}: TEXT <-> CHECKLIST (FR-024)
 POST /api/notes/{note_id}/color    If-Match; {color_code} from the palette (FR-026)
+POST /api/notes/{note_id}/copy     a new note copied from this one; 201 (FR-020)
 POST /api/notes/{note_id}/move    {previous_id}: right after that card, or first
                                   when null; no If-Match (FR-021)
 POST   /api/notes/{note_id}/images             If-Match; multipart field "file"
@@ -44,6 +45,7 @@ from app.db import get_session
 from app.domain.notes import ColorCode, ItemIn, ItemPatch
 from app.security.deps import CurrentUser, current_user
 from app.services.convert import convert_note
+from app.services.copy_note import copy_note
 from app.services.note_images import (
     add_image,
     create_note_with_image,
@@ -378,6 +380,19 @@ async def color(
     session: AsyncSession = Depends(get_session),
 ) -> NoteOut:
     view = await set_color(session, user.id, note_id, version, body.color_code)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.post("/{note_id}/copy", status_code=201)
+async def copy(
+    note_id: uuid.UUID,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    storage: StorageService = Depends(get_storage),
+) -> NoteOut:
+    view = await copy_note(session, storage, user.id, note_id)
     response.headers["ETag"] = etag(view.version)
     return note_out(view)
 
