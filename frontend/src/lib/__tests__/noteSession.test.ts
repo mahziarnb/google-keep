@@ -36,6 +36,7 @@ interface Calls {
   save: { version: number; content: NoteContent; firstSave: boolean; keepalive: boolean }[]
   trash: { version: number; keepalive: boolean }[]
   flush: number
+  convert: string[]
 }
 
 interface FakeOptions {
@@ -48,13 +49,24 @@ interface FakeOptions {
 }
 
 function fakeApi(opts: FakeOptions = {}) {
-  const calls: Calls = { create: [], save: [], trash: [], flush: 0 }
+  const calls: Calls = { create: [], save: [], trash: [], flush: 0, convert: [] }
   const drafts = new Map<string, NoteDraft>()
   let release: (() => void)[] = []
+  let itemSeq = 0
+  // The server stores sent items in the order sent (A-33); new ones get ids.
+  const stored = (content: NoteContent) =>
+    content.items?.map((i, n) => ({ id: i.id ?? `s${++itemSeq}`, text: i.text, is_checked: i.is_checked, sort_order: n }))
   const api: SessionApi = {
     createNote: vi.fn(async (content: NoteContent) => {
       calls.create.push(content)
-      return note({ id: 'new1', title: content.title, content_html: content.content_html ?? null, version: 1 })
+      const items = stored(content)
+      return note({
+        id: 'new1',
+        title: content.title,
+        content_html: content.content_html ?? null,
+        version: 1,
+        ...(items ? { note_type: 'CHECKLIST', items } : {}),
+      })
     }),
     saveNote: vi.fn(async (n: Note, content: NoteContent, firstSave: boolean, keepalive = false) => {
       calls.save.push({ version: n.version, content, firstSave, keepalive })
@@ -62,7 +74,23 @@ function fakeApi(opts: FakeOptions = {}) {
       if (opts.failSave?.()) throw new ApiError(503, 'SERVICE_UNAVAILABLE', null)
       const err = opts.saveError?.()
       if (err) throw err
-      return { ...n, ...content, version: n.version + 1 } as Note
+      const items = stored(content)
+      return { ...n, ...content, ...(items ? { items } : {}), version: n.version + 1 } as Note
+    }),
+    convertNote: vi.fn(async (n: Note, to: 'TEXT' | 'CHECKLIST') => {
+      calls.convert.push(to)
+      if (to === 'CHECKLIST') {
+        const lines = (n.content_html ?? '')
+          .replace(/<\/p>/g, '\n')
+          .replace(/<[^>]+>/g, '')
+          .split('\n')
+        const items = lines
+          .filter((l) => l.trim())
+          .map((t, i) => ({ id: `c${i}`, text: t.trim(), is_checked: false, sort_order: i }))
+        return { ...n, note_type: 'CHECKLIST', content_html: null, items, version: n.version + 1 } as Note
+      }
+      const html = [...n.items].sort((a, b) => Number(a.is_checked) - Number(b.is_checked)).map((i) => `<p>${i.text}</p>`)
+      return { ...n, note_type: 'TEXT', content_html: html.join('') || null, items: [], version: n.version + 1 } as Note
     }),
     getNote: vi.fn(async () => {
       const r = opts.server?.() ?? note()
@@ -466,5 +494,103 @@ describe('conflicts (P5-T12, FR-017, UC-003)', () => {
     s.change({ title: 'عنوان', html: '<p>تغییر من</p>' })
     await s.saveNow()
     expect(s.conflict.value).toEqual({ kind: 'gone' })
+  })
+})
+
+describe('checklists (P6-T08, A-33, A-34)', () => {
+  const list = () =>
+    note({
+      note_type: 'CHECKLIST',
+      content_html: null,
+      items: [
+        { id: 'a', text: 'نان', is_checked: false, sort_order: 0 },
+        { id: 'b', text: 'شیر', is_checked: true, sort_order: 1 },
+      ],
+    })
+
+  it('test_a33_whole_list_sent_and_new_items_get_ids', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(list(), api)
+    const items = s.initial.items!
+    const added = { key: 'k-new', id: null, text: ' پنیر ', checked: false }
+    s.change({ title: 'خرید', html: null, items: [items[0]!, added, { ...items[1]!, checked: false }] })
+    await s.saveNow()
+    expect(calls.save[0]!.content).toEqual({
+      title: 'خرید',
+      items: [
+        { id: 'a', text: 'نان', is_checked: false },
+        { id: null, text: 'پنیر', is_checked: false },
+        { id: 'b', text: 'شیر', is_checked: false },
+      ],
+    })
+    expect(s.itemIds.get('k-new')).toBe('s1')
+    // The next save sends the new item with its id, and only when something changed.
+    s.change({ title: 'خرید', html: null, items: [items[0]!, { ...added, text: 'پنیر' }, { ...items[1]!, checked: false }] })
+    expect(await s.saveNow()).toBe(true)
+    expect(calls.save).toHaveLength(1)
+    s.change({ title: 'خرید', html: null, items: [items[0]!, added] })
+    await s.saveNow()
+    expect(calls.save[1]!.content.items).toEqual([
+      { id: 'a', text: 'نان', is_checked: false },
+      { id: 's1', text: 'پنیر', is_checked: false },
+    ])
+  })
+
+  it('test_a33_deleted_item_brought_back_is_sent_as_new', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(list(), api)
+    const [a, b] = s.initial.items!
+    s.change({ title: 'عنوان', html: null, items: [a!] })
+    await s.saveNow()
+    // Undo brings "b" back with its old id, which the server no longer has.
+    s.change({ title: 'عنوان', html: null, items: [a!, b!] })
+    await s.saveNow()
+    expect(calls.save[1]!.content.items).toEqual([
+      { id: 'a', text: 'نان', is_checked: false },
+      { id: null, text: 'شیر', is_checked: true },
+    ])
+  })
+
+  it('test_fr015_new_checklist_created_with_items', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(null, api, { newType: 'CHECKLIST' })
+    expect(s.isText).toBe(false)
+    s.change({ title: '', html: null, items: [{ key: 'k1', id: null, text: 'نان', checked: false }] })
+    await s.saveNow()
+    expect(calls.create).toEqual([{ title: '', items: [{ id: null, text: 'نان', is_checked: false }] }])
+    expect(s.note.value?.note_type).toBe('CHECKLIST')
+  })
+
+  it('test_br011_checklist_with_only_empty_items_has_no_content', () => {
+    expect(hasContent({ title: '', html: null, items: [{ key: 'k', id: null, text: '  ', checked: false }] })).toBe(false)
+    expect(hasContent({ title: '', html: null, items: [{ key: 'k', id: null, text: 'نان', checked: false }] })).toBe(true)
+  })
+
+  it('test_fr016_checklist_draft_keeps_items', async () => {
+    const { api, drafts } = fakeApi({ failSave: () => true })
+    const s = session(list(), api)
+    s.change({ title: 'عنوان', html: null, items: [s.initial.items![0]!] })
+    await s.saveNow()
+    expect([...drafts.values()][0]).toMatchObject({
+      noteType: 'CHECKLIST',
+      items: [{ id: 'a', text: 'نان', is_checked: false }],
+    })
+  })
+
+  it('test_fr024_convert_saves_first_then_takes_server_content', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(note({ content_html: '<p>نان</p><p>شیر</p>' }), api)
+    s.change({ title: 'خرید', html: '<p>نان</p><p>شیر</p><p>پنیر</p>' })
+    expect(await s.convert('CHECKLIST')).toBeNull()
+    expect(calls.save).toHaveLength(1)
+    expect(calls.convert).toEqual(['CHECKLIST'])
+    expect(s.isText).toBe(false)
+    expect(s.initial.items!.map((i) => [i.text, i.checked])).toEqual([
+      ['نان', false],
+      ['شیر', false],
+      ['پنیر', false],
+    ])
+    expect(await s.convert('TEXT')).toBeNull()
+    expect(s.initial).toEqual({ title: 'خرید', html: '<p>نان</p><p>شیر</p><p>پنیر</p>' })
   })
 })

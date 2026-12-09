@@ -61,7 +61,7 @@ function fakeApi(drafts: NoteDraft[], save: (n: Note, c: NoteContent) => Note | 
 
 describe('syncDrafts', () => {
   it('test_fr016_draft_sent_on_its_base_version_then_removed', async () => {
-    const { api, deleted, saves } = fakeApi([draft()], (n, c) => note({ ...c, version: n.version + 1 }))
+    const { api, deleted, saves } = fakeApi([draft()], (n, c) => note({ title: c.title, content_html: c.content_html, version: n.version + 1 }))
     const result = await syncDrafts('u1', undefined, api)
     expect(saves).toEqual([{ version: 1, content: { title: 'عنوان', content_html: '<p>تغییر من</p>' }, firstSave: true }])
     expect(result.saved.map((n) => n.content_html)).toEqual(['<p>تغییر من</p>'])
@@ -80,6 +80,39 @@ describe('syncDrafts', () => {
     const { api, saves } = fakeApi([draft({ noteType: 'CHECKLIST', html: null })], () => note())
     await syncDrafts('u1', undefined, api)
     expect(saves[0]?.content).toEqual({ title: 'عنوان' })
+  })
+
+  it('test_a33_checklist_draft_sends_its_items', async () => {
+    const items = [
+      { id: 'a', text: 'نان', is_checked: true },
+      { id: null, text: 'شیر', is_checked: false },
+    ]
+    const { api, saves } = fakeApi([draft({ noteType: 'CHECKLIST', html: null, items })], () => note())
+    await syncDrafts('u1', undefined, api)
+    expect(saves[0]?.content).toEqual({ title: 'عنوان', items })
+  })
+
+  it('test_fr016_lost_answer_checklist_counts_as_saved', async () => {
+    const server = note({
+      note_type: 'CHECKLIST',
+      content_html: null,
+      items: [
+        { id: 'a', text: 'نان', is_checked: true, sort_order: 0 },
+        { id: 'b', text: 'شیر', is_checked: false, sort_order: 1 },
+      ],
+    })
+    const items = [
+      { id: 'a', text: 'نان', is_checked: true },
+      { id: null, text: 'شیر', is_checked: false },
+    ]
+    const { api, deleted } = fakeApi(
+      [draft({ noteType: 'CHECKLIST', html: null, items })],
+      () => new ApiError(409, 'VERSION_CONFLICT'),
+      server,
+    )
+    const result = await syncDrafts('u1', undefined, api)
+    expect(result.saved).toHaveLength(1)
+    expect(deleted).toHaveLength(1)
   })
 
   it('test_fr017_conflicting_draft_waits_and_is_not_overwritten', async () => {

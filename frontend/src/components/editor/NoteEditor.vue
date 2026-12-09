@@ -19,15 +19,21 @@
 // new note. Opened with a draft, the editor shows the draft, not the
 // server's text, and sends it at once.
 //
-// The "more" menu (⋮) holds the version history (P5-T08, FR-022); its
-// other items (convert, copy, trash) come with their own tasks.
+// Checklists (P6-T08, EditorChecklist mockup, FR-023): the body is
+// ChecklistEditor; undo and redo work on the item list (FR-019).
 //
-// Not here yet: colour, images, labels and archive (P6, P7), editing
-// checklist items (P6-T08: shown read-only for now).
+// The "more" menu (⋮): for a checklist "untick all" and "delete ticked
+// items" (FR-023), then convert to the other type (FR-024, A-34) and the
+// version history (P5-T08, FR-022). Copy and trash come with their own
+// tasks.
+//
+// Not here yet: colour, images, labels and archive (P6-T09, P6-T10, P7).
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon, { type IconName } from '../base/AppIcon.vue'
+import ChecklistEditor from './ChecklistEditor.vue'
+import { ItemHistory, fromServer, limitError, withIds, type LocalItem } from '../../lib/checklist'
 import { formatDateTime, formatTime } from '../../lib/date'
 import { noteExtensions } from '../../lib/editorExtensions'
 import { errorMessage } from '../../lib/errors.fa'
@@ -45,8 +51,10 @@ const props = withDefaults(
     userId?: string | null
     /** Unsaved changes kept on this device for this note. */
     draft?: NoteDraft | null
+    /** For a new note: text or checklist (FR-015). */
+    newType?: 'TEXT' | 'CHECKLIST'
   }>(),
-  { userId: null, draft: null },
+  { userId: null, draft: null, newType: 'TEXT' },
 )
 const emit = defineEmits<{
   /** The note on the server changed (saved, created, pinned). */
@@ -59,21 +67,34 @@ const emit = defineEmits<{
 
 const TITLE_MAX = 200
 
-const session = new NoteSession(props.note, (note) => emit('saved', note), undefined, {
-  userId: props.userId,
-  draft: props.draft,
-  onOtherNote: (change) => emit('other', change),
-})
+const session = new NoteSession(
+  props.note,
+  (note) => {
+    syncItemIds()
+    emit('saved', note)
+  },
+  undefined,
+  {
+    userId: props.userId,
+    draft: props.draft,
+    onOtherNote: (change) => emit('other', change),
+    newType: props.newType,
+  },
+)
 const current = session.note
 const status = session.status
 const conflict = session.conflict
 const title = ref(session.initial.title)
+const items = ref<LocalItem[]>(session.initial.items ?? [])
+const checklistRef = ref<InstanceType<typeof ChecklistEditor> | null>(null)
 const closing = ref(false)
 const panel = ref<HTMLElement | null>(null)
 const titleField = ref<HTMLTextAreaElement | null>(null)
 let opener: HTMLElement | null = null
 
-const isChecklist = computed(() => current.value?.note_type === 'CHECKLIST')
+/** A new note's type until the server has it (it can change before that). */
+const newType = ref<'TEXT' | 'CHECKLIST'>(session.isText ? 'TEXT' : 'CHECKLIST')
+const isChecklist = computed(() => (current.value?.note_type ?? newType.value) === 'CHECKLIST')
 const colorClass = computed(() => NOTE_COLOR_BG_CLASS[current.value?.color_code ?? 'DEFAULT'] ?? 'bg-note-default')
 const pinLabel = computed(() => (current.value?.is_pinned ? 'برداشتن پین' : 'پین کردن'))
 const editedAt = computed(() => current.value?.updated_at ?? null)
@@ -94,14 +115,62 @@ const editor = useEditor({
 
 function bodyHtml(): string | null {
   const ed = editor.value
-  if (!ed || isChecklist.value) return current.value?.content_html ?? null
+  if (isChecklist.value) return null
+  if (!ed) return current.value?.content_html ?? null
   // Whitespace alone is no body (BR-011), as on the server.
   return ed.getText().trim() === '' ? null : ed.getHTML()
 }
 
 function draft(): Draft {
-  return { title: title.value, html: bodyHtml() }
+  return { title: title.value, html: bodyHtml(), items: isChecklist.value ? items.value : null }
 }
+
+// --- Checklist (FR-023, FR-019) -----------------------------------------------
+
+const history = new ItemHistory()
+const historyTick = ref(0)
+const limitText = computed(() => {
+  const code = isChecklist.value ? limitError(items.value) : null
+  return code ? errorMessage(code) : ''
+})
+
+/** New items get the server's ids once saved. */
+function syncItemIds(): void {
+  const next = withIds(items.value, session.itemIds)
+  if (next.some((i, n) => i !== items.value[n])) items.value = next
+}
+
+function onItems(next: LocalItem[], typingKey: string | null): void {
+  history.record(items.value, typingKey)
+  historyTick.value++
+  items.value = withIds(next, session.itemIds)
+  report()
+}
+
+/** A new list that undo does not go back from (reloaded or converted). */
+function setItems(next: LocalItem[]): void {
+  items.value = next
+  history.clear()
+  historyTick.value++
+}
+
+function untickAll(): void {
+  closeMenu()
+  onItems(
+    items.value.map((i) => ({ ...i, checked: false })),
+    null,
+  )
+}
+
+function deleteTicked(): void {
+  closeMenu()
+  onItems(
+    items.value.filter((i) => !i.checked),
+    null,
+  )
+}
+
+const hasTicked = computed(() => items.value.some((i) => i.checked))
 
 function report(): void {
   session.change(draft())
@@ -114,7 +183,8 @@ function onTitleInput(): void {
 /** Enter in the title goes to the body; titles are one line. */
 function onTitleEnter(event: KeyboardEvent): void {
   event.preventDefault()
-  editor.value?.commands.focus('start')
+  if (isChecklist.value) checklistRef.value?.focusStart()
+  else editor.value?.commands.focus('start')
 }
 
 // --- Toolbar (FR-018) --------------------------------------------------------
@@ -158,15 +228,50 @@ const tools = computed<Tool[]>(() => {
   ]
 })
 
-const canUndo = computed(() => editor.value?.can().undo() ?? false)
-const canRedo = computed(() => editor.value?.can().redo() ?? false)
+const canUndo = computed(() => {
+  void historyTick.value
+  return isChecklist.value ? history.canUndo : (editor.value?.can().undo() ?? false)
+})
+const canRedo = computed(() => {
+  void historyTick.value
+  return isChecklist.value ? history.canRedo : (editor.value?.can().redo() ?? false)
+})
 
 function undo(): void {
-  editor.value?.chain().focus().undo().run()
+  if (!isChecklist.value) {
+    editor.value?.chain().focus().undo().run()
+    return
+  }
+  const previous = history.undo(items.value)
+  historyTick.value++
+  if (!previous) return
+  items.value = withIds(previous, session.itemIds)
+  report()
 }
 
 function redo(): void {
-  editor.value?.chain().focus().redo().run()
+  if (!isChecklist.value) {
+    editor.value?.chain().focus().redo().run()
+    return
+  }
+  const next = history.redo(items.value)
+  historyTick.value++
+  if (!next) return
+  items.value = withIds(next, session.itemIds)
+  report()
+}
+
+/** Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) inside the checklist use its own history. */
+function onChecklistKeydown(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey)) return
+  const key = event.key.toLowerCase()
+  if (key === 'z' && !event.shiftKey) {
+    event.preventDefault()
+    undo()
+  } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
+    event.preventDefault()
+    redo()
+  }
 }
 
 // --- Status ------------------------------------------------------------------
@@ -204,9 +309,18 @@ async function loadNewVersion(): Promise<void> {
   resolving.value = false
   if (!server) return
   title.value = server.title
-  editor.value?.commands.setContent(server.content_html ?? '', { emitUpdate: false })
+  if (server.note_type === 'CHECKLIST') {
+    setItems(fromServer(server.items))
+    return
+  }
+  setBody(server.content_html)
   await nextTick()
   editor.value?.commands.focus('end')
+}
+
+/** New body text that undo does not go back from. */
+function setBody(html: string | null): void {
+  editor.value?.chain().setMeta('addToHistory', false).setContent(html ?? '', { emitUpdate: false }).run()
 }
 
 async function saveAsNew(): Promise<void> {
@@ -216,6 +330,7 @@ async function saveAsNew(): Promise<void> {
   const ok = await session.saveAsNewNote()
   resolving.value = false
   if (!ok) conflictError.value = errorMessage(session.errorCode.value)
+  else if (isChecklist.value) setItems(session.initial.items ?? [])
   else editor.value?.commands.focus('end')
 }
 
@@ -245,11 +360,98 @@ async function togglePin(): Promise<void> {
   pinBusy.value = false
 }
 
+// --- Convert (FR-024, A-34) ---------------------------------------------------
+
+const actionBusy = ref(false)
+const actionError = ref('')
+
+async function convert(): Promise<void> {
+  closeMenu()
+  addOpen.value = false
+  if (actionBusy.value) return
+  const to = isChecklist.value ? 'TEXT' : 'CHECKLIST'
+  actionBusy.value = true
+  actionError.value = ''
+  // Typed text of a new note is created first, then converted on the server.
+  if (!current.value) await session.saveNow()
+  if (!current.value) {
+    convertLocally(to)
+    actionBusy.value = false
+    return
+  }
+  const code = await session.convert(to)
+  actionBusy.value = false
+  if (code) {
+    actionError.value = errorMessage(code)
+    return
+  }
+  const fresh = session.initial
+  if (to === 'CHECKLIST') {
+    setItems(fresh.items ?? [])
+    await nextTick()
+    checklistRef.value?.focusStart()
+  } else {
+    setItems([])
+    setBody(fresh.html)
+    await nextTick()
+    editor.value?.commands.focus('end')
+  }
+}
+
+/** A new, empty note (nothing to save yet) changes type on this device. */
+function convertLocally(to: 'TEXT' | 'CHECKLIST'): void {
+  session.setNewType(to)
+  newType.value = to
+  if (to === 'CHECKLIST') {
+    setItems([])
+    void nextTick(() => checklistRef.value?.focusStart())
+  } else {
+    setItems([])
+    setBody(null)
+    void nextTick(() => editor.value?.commands.focus('end'))
+  }
+  report()
+}
+
+// --- Add menu on phones (MEditor: "add image or checklist") -----------------
+
+const addOpen = ref(false)
+
 // --- More menu and version history (FR-022) ----------------------------------
 
 const moreOpen = ref(false)
 const historyOpen = ref(false)
 let moreButton: HTMLElement | null = null
+
+interface MenuItem {
+  label: string
+  icon: IconName
+  run: () => void
+  disabled?: boolean
+  /** A line above this item. */
+  separated?: boolean
+}
+
+const menuItems = computed<MenuItem[]>(() => {
+  const list: MenuItem[] = []
+  if (isChecklist.value) {
+    list.push(
+      { label: 'برداشتن تیک همه', icon: 'check-square', run: untickAll, disabled: !hasTicked.value },
+      { label: 'حذف موارد تیک‌خورده', icon: 'trash', run: deleteTicked, disabled: !hasTicked.value },
+    )
+  }
+  list.push(
+    isChecklist.value
+      ? { label: 'تبدیل به یادداشت متنی', icon: 'text', run: () => void convert(), separated: true }
+      : { label: 'تبدیل به چک‌لیست', icon: 'check-square', run: () => void convert() },
+    { label: 'تاریخچه نسخه‌ها', icon: 'history', run: openHistory },
+  )
+  return list
+})
+
+function closeMenu(): void {
+  moreOpen.value = false
+}
 
 function toggleMore(event: MouseEvent): void {
   moreButton = event.currentTarget as HTMLElement
@@ -264,8 +466,9 @@ function toggleMore(event: MouseEvent): void {
 
 /** A click outside the open menu closes it. */
 function onPointerDown(event: PointerEvent): void {
-  if (!moreOpen.value) return
   const target = event.target as Node
+  if (addOpen.value && !(target as Element).closest?.('[data-add-menu]')) addOpen.value = false
+  if (!moreOpen.value) return
   const inMenu = [...(panel.value?.querySelectorAll('[role="menu"]') ?? [])].some((m) => m.contains(target))
   if (!inMenu && !moreButton?.contains(target)) moreOpen.value = false
 }
@@ -311,11 +514,11 @@ function closeKeepingDraft(): void {
 
 /** The body area below the text also puts the cursor in the text. */
 function focusBody(event: MouseEvent): void {
-  if (event.target === event.currentTarget) editor.value?.commands.focus('end')
+  if (event.target === event.currentTarget && !isChecklist.value) editor.value?.commands.focus('end')
 }
 
 const FOCUSABLE =
-  'button:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+  'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
@@ -323,6 +526,7 @@ function onKeydown(event: KeyboardEvent): void {
     // The conflict needs an answer; Escape does not skip it. An open menu
     // closes first.
     if (moreOpen.value) closeMore()
+    else if (addOpen.value) addOpen.value = false
     else if (!conflict.value) void close()
     return
   }
@@ -456,6 +660,7 @@ defineExpose({ close, session })
           </button>
         </div>
         <p v-if="pinError" role="alert" class="px-5 text-xs text-error">{{ pinError }}</p>
+        <p v-if="actionError" role="alert" class="px-5 text-xs text-error">{{ actionError }}</p>
 
         <!-- Desktop formatting toolbar (EditorText): under the title. -->
         <div
@@ -529,13 +734,11 @@ defineExpose({ close, session })
           class="min-h-40 cursor-text px-5 pt-3 pb-4 text-base leading-[1.9] text-text md:min-h-0 md:pb-1 md:text-[15px]"
           @click="focusBody"
         >
-          <EditorContent v-if="!isChecklist" :editor="editor" />
-          <ul v-else class="flex flex-col gap-1.5" aria-label="آیتم‌های چک‌لیست">
-            <li v-for="item in current?.items ?? []" :key="item.id" class="flex items-start gap-2 text-text-secondary">
-              <AppIcon :name="item.is_checked ? 'check-square' : 'square'" :size="18" class="mt-1.5 shrink-0" />
-              <span :class="item.is_checked ? 'line-through' : ''">{{ item.text }}</span>
-            </li>
-          </ul>
+          <EditorContent v-show="!isChecklist" :editor="editor" />
+          <div v-if="isChecklist" class="-mx-3" @keydown="onChecklistKeydown">
+            <ChecklistEditor ref="checklistRef" :items="items" @change="onItems" />
+            <p v-if="limitText" role="alert" class="mt-2 px-3 text-xs text-error">{{ limitText }}</p>
+          </div>
         </div>
       </div>
 
@@ -564,26 +767,55 @@ defineExpose({ close, session })
         </button>
       </div>
 
-      <!-- Mobile bottom bar: last edit, undo, redo, more. -->
+      <!-- Mobile bottom bar: add, last edit, undo, redo, more. -->
       <div class="flex items-center border-t border-black/10 px-1.5 pt-1 pb-4 md:hidden">
+        <div v-if="!isChecklist" class="relative" data-add-menu>
+          <button
+            type="button"
+            aria-label="افزودن تصویر یا چک‌لیست"
+            aria-haspopup="menu"
+            :aria-expanded="addOpen"
+            class="tool-round size-11"
+            @click="addOpen = !addOpen"
+          >
+            <AppIcon name="plus" :size="22" />
+          </button>
+          <ul
+            v-if="addOpen"
+            role="menu"
+            aria-label="افزودن"
+            class="absolute start-0 bottom-12 z-10 min-w-[200px] rounded-[10px] border border-border bg-surface py-1.5 shadow-[0_8px_24px_rgba(28,32,36,.16)]"
+          >
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                :disabled="actionBusy"
+                class="flex h-11 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                @click="convert"
+              >
+                <AppIcon name="check-square" :size="18" class="text-text-secondary" />
+                چک‌لیست
+              </button>
+            </li>
+          </ul>
+        </div>
         <span class="flex-1 text-center text-xs text-text-muted">
           <template v-if="editedAt">ویرایش: {{ formatTime(editedAt) }}</template>
         </span>
-        <template v-if="!isChecklist">
-          <button type="button" aria-label="واگرد" class="tool-round size-11" :disabled="!canUndo" @mousedown.prevent @click="undo">
-            <AppIcon name="undo" :size="20" />
-          </button>
-          <button
-            type="button"
-            aria-label="انجام دوباره"
-            class="tool-round size-11"
-            :disabled="!canRedo"
-            @mousedown.prevent
-            @click="redo"
-          >
-            <AppIcon name="redo" :size="20" />
-          </button>
-        </template>
+        <button type="button" aria-label="واگرد" class="tool-round size-11" :disabled="!canUndo" @mousedown.prevent @click="undo">
+          <AppIcon name="undo" :size="20" />
+        </button>
+        <button
+          type="button"
+          aria-label="انجام دوباره"
+          class="tool-round size-11"
+          :disabled="!canRedo"
+          @mousedown.prevent
+          @click="redo"
+        >
+          <AppIcon name="redo" :size="20" />
+        </button>
         <div v-if="current" class="relative">
           <button
             type="button"
@@ -602,17 +834,21 @@ defineExpose({ close, session })
             aria-label="گزینه‌های بیشتر"
             class="absolute bottom-full end-0 z-20 mb-1 min-w-52 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
           >
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
-                @click="openHistory"
-              >
-                <AppIcon name="history" :size="18" class="text-text-secondary" />
-                تاریخچه نسخه‌ها
-              </button>
-            </li>
+            <template v-for="entry in menuItems" :key="entry.label">
+              <li v-if="entry.separated" role="separator" class="my-1 h-px bg-border" />
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  :disabled="entry.disabled || actionBusy"
+                  class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
+                  @click="entry.run"
+                >
+                  <AppIcon :name="entry.icon" :size="18" class="text-text-secondary" />
+                  {{ entry.label }}
+                </button>
+              </li>
+            </template>
           </ul>
         </div>
       </div>
@@ -637,19 +873,47 @@ defineExpose({ close, session })
               aria-label="گزینه‌های بیشتر"
               class="absolute bottom-full start-0 z-20 mb-1 min-w-52 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
             >
+              <template v-for="entry in menuItems" :key="entry.label">
+              <li v-if="entry.separated" role="separator" class="my-1 h-px bg-border" />
               <li role="none">
                 <button
                   type="button"
                   role="menuitem"
-                  class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
-                  @click="openHistory"
+                  :disabled="entry.disabled || actionBusy"
+                  class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
+                  @click="entry.run"
                 >
-                  <AppIcon name="history" :size="18" class="text-text-secondary" />
-                  تاریخچه نسخه‌ها
+                  <AppIcon :name="entry.icon" :size="18" class="text-text-secondary" />
+                  {{ entry.label }}
                 </button>
               </li>
+            </template>
             </ul>
           </div>
+        <template v-if="isChecklist">
+          <button
+            type="button"
+            aria-label="واگرد (Ctrl+Z)"
+            title="واگرد (Ctrl+Z)"
+            class="tool-round"
+            :disabled="!canUndo"
+            @mousedown.prevent
+            @click="undo"
+          >
+            <AppIcon name="undo" :size="18" />
+          </button>
+          <button
+            type="button"
+            aria-label="انجام دوباره (Ctrl+Y)"
+            title="انجام دوباره (Ctrl+Y)"
+            class="tool-round"
+            :disabled="!canRedo"
+            @mousedown.prevent
+            @click="redo"
+          >
+            <AppIcon name="redo" :size="18" />
+          </button>
+        </template>
         <span class="flex-1" />
         <span v-if="editedAt" class="ms-3 text-xs text-text-muted">ویرایش: {{ formatDateTime(editedAt) }}</span>
         <span

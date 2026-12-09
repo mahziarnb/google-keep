@@ -26,12 +26,12 @@
 | FR-016 | ذخیره خودکار، نمایش وضعیت ذخیره و بازیابی موقت با IndexedDB | P5-T11، P5-T12 | `test_fr016_*`، `test_br016_*` (P5-T11)<br>`test_fr016_*` (P5-T12) | برنامه‌ریزی‌شده |
 | FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T12 | `test_fr017_*` (P5-T02)<br>`test_fr017_*` (P5-T12) | برنامه‌ریزی‌شده |
 | FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>`test_fr018_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
-| FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11 | `test_fr019_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
+| FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11، P6-T08 | `test_fr019_*`، `test_a31_*` (P5-T11)<br>`test_fr019_*` چک‌لیست در `checklist.test.ts` و `NoteEditor.test.ts` (P6-T08) | برنامه‌ریزی‌شده |
 | FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T07)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>`test_fr021_drag_*`، `test_fr021_failed_move_*`، `test_fr021_card_*` (P5-T10) | برنامه‌ریزی‌شده |
 | FR-022 | ثبت، مشاهده و دانلود تاریخچه نسخه‌ها (Version History) | P5-T04، P5-T08 | `test_fr022_*` (P5-T04)<br>`test_fr022_*` (P5-T08) | برنامه‌ریزی‌شده |
-| FR-023 | ایجاد و مدیریت چک‌لیست تک‌سطحی | P6-T01، P6-T08 | `test_fr023_*`، `test_br017_limits`، `test_matrix_46_checklist*` (P6-T01)<br>تست‌های P6-T08 | API پیاده‌سازی شد (P6-T01)؛ رابط کاربری برنامه‌ریزی‌شده |
-| FR-024 | تبدیل دوطرفه یادداشت متنی و چک‌لیستی | P6-T02، P6-T08 | `test_fr024_*`، `test_br017_convert_limits`، `test_matrix_46_convert*` (P6-T02)<br>تست‌های P6-T08 | API پیاده‌سازی شد (P6-T02)؛ رابط کاربری برنامه‌ریزی‌شده |
+| FR-023 | ایجاد و مدیریت چک‌لیست تک‌سطحی | P6-T01، P6-T08 | `test_fr023_*`، `test_br017_limits`، `test_matrix_46_checklist*` (P6-T01)<br>`test_fr023_*` در `checklist.test.ts`، `ChecklistEditor.test.ts`، `NoteEditor.test.ts` و `BoardPage.test.ts` (P6-T08) | پیاده‌سازی شد (P6-T01، P6-T08) |
+| FR-024 | تبدیل دوطرفه یادداشت متنی و چک‌لیستی | P6-T02، P6-T08 | `test_fr024_*`، `test_br017_convert_limits`، `test_matrix_46_convert*` (P6-T02)<br>`test_fr024_*` در `noteSession.test.ts` و `NoteEditor.test.ts` (P6-T08) | پیاده‌سازی شد (P6-T02، P6-T08) |
 | FR-025 | افزودن، مشاهده تمام‌صفحه و حذف تصاویر یادداشت | P6-T03، P6-T09 | `test_fr025_*`، `test_matrix_46_image`، `test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T09 | API پیاده‌سازی شد (P6-T03)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-026 | تغییر رنگ پس‌زمینه یادداشت (پالت ثابت ۱۲ رنگ) | P6-T04، P6-T10 | `test_fr026_*` (P6-T04)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T04)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-027 | ایجاد، ویرایش نام و حذف برچسب (Label) | P6-T05، P6-T10 | `test_fr027_*` (P6-T05)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T05)؛ رابط کاربری برنامه‌ریزی‌شده |
@@ -78,7 +78,7 @@
 | BR-014 | محدودیت Rich Text | P5-T03 | `test_br014_*` (P5-T03) | برنامه‌ریزی‌شده |
 | BR-015 | قوانین کپی یادداشت | P6-T07 | `test_br015_*` (P6-T07) | پیاده‌سازی شد |
 | BR-016 | قوانین تاریخچه نسخه‌ها | P5-T02، P5-T04 | `test_br016_*` (P5-T02: Snapshot هنگام ذخیره)<br>`test_br016_*` (P5-T04) | برنامه‌ریزی‌شده |
-| BR-017 | محدودیت و تبدیل چک‌لیست | P6-T01، P6-T02 | `test_br017_limits` (P6-T01)<br>تست‌های P6-T02 | برنامه‌ریزی‌شده |
+| BR-017 | محدودیت و تبدیل چک‌لیست | P6-T01، P6-T02، P6-T08 | `test_br017_limits` (P6-T01)<br>تست‌های P6-T02<br>`test_br017_*` در `checklist.test.ts`، `ChecklistEditor.test.ts` و `NoteEditor.test.ts` (P6-T08) | برنامه‌ریزی‌شده |
 | BR-018 | محدودیت تصاویر یادداشت | P6-T03 | `test_br018_*` (P6-T03) | پیاده‌سازی شد |
 | BR-019 | پالت رنگ ثابت (۱۲ مقدار) | P6-T04 | `test_br019_palette` (P6-T04) | پیاده‌سازی شد |
 | BR-020 | سقف و طول برچسب | P6-T05 | `test_br020_*` (P6-T05) | پیاده‌سازی شد |

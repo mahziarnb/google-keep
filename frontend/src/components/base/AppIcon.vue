@@ -10,10 +10,12 @@ export type IconName =
   | 'arrow-back'
   | 'check'
   | 'check-square'
+  | 'chevron-down'
   | 'cloud-check'
   | 'close'
   | 'crop'
   | 'download'
+  | 'drag'
   | 'eye'
   | 'eye-off'
   | 'grid'
@@ -32,6 +34,7 @@ export type IconName =
   | 'search'
   | 'square'
   | 'tag'
+  | 'text'
   | 'trash'
   | 'undo'
 
@@ -43,6 +46,7 @@ const PATHS: Record<IconName, string[]> = {
   'arrow-back': ['M5 12h14', 'M13 6l6 6-6 6'],
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'check-square': ['M4 4h16v16H4z', 'm8.5 12 2.5 2.5 4.5-5'],
+  'chevron-down': ['m6 9 6 6 6-6'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
   'cloud-check': ['M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z', 'M9.5 13.5l2 2 3.5-4'],
   crop: ['M6 2.5V18h15.5', 'M2.5 6H18v15.5'],
@@ -69,11 +73,15 @@ const PATHS: Record<IconName, string[]> = {
   more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
   history: ['M3.5 12a8.5 8.5 0 1 0 2.8-6.3', 'M3.5 4v5h5', 'M12 8v4l3 2'],
   download: ['M12 4v11', 'M7.5 10.5 12 15l4.5-4.5', 'M5 19.5h14'],
+  // Six dots: the handle for dragging a checklist item (EditorChecklist mockup).
+  drag: ['M9 6v.1', 'M15 6v.1', 'M9 12v.1', 'M15 12v.1', 'M9 18v.1', 'M15 18v.1'],
   note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
   refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
   search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'm16 16 4 4'],
   square: ['M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z'],
   tag: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.1'],
+  // "T": convert to a text note.
+  text: ['M5 5.5h14', 'M12 5.5V19'],
   undo: ['M15 14l5-5-5-5', 'M20 9H10a6 6 0 0 0 0 12h3'],
   trash: ['M4.5 6.5h15', 'M9 6.5V4h6v2.5', 'M6.5 6.5l1 13.5h9l1-13.5', 'M10 10.5v6', 'M14 10.5v6'],
 }

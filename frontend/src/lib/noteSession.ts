@@ -25,16 +25,34 @@
 //   text as a new note. Nothing is merged or overwritten automatically.
 // - The note was deleted (404) or is in the trash: the user's text can be
 //   saved as a new note.
+//
+// Checklists (P6-T08, A-33): the body is the whole item list in sort
+// order. Every save sends the full list; new items get the server's ids
+// from the answer (`itemIds`). An id the server no longer has (an item
+// deleted, then brought back with undo) is sent as a new item.
 import { ref, type Ref } from 'vue'
 
 import { ApiError } from './api'
+import {
+  fromServer,
+  idsAfterSave,
+  isValid,
+  newItem,
+  sameItems,
+  sameText,
+  toContent,
+  withIds,
+  type LocalItem,
+} from './checklist'
 import { deleteDraft, saveDraft, type NoteDraft } from './drafts'
 import {
+  convertNote,
   createNote,
   flushVersions,
   getNote,
   saveNote,
   trashEmptiedNote,
+  type ItemContent,
   type Note,
   type NoteContent,
 } from './notes'
@@ -49,6 +67,8 @@ export interface Draft {
   title: string
   /** Body HTML from the editor; null when the body has no visible text. */
   html: string | null
+  /** A checklist's items in sort order; null or absent for a text note. */
+  items?: LocalItem[] | null
 }
 
 /** How a session ended. */
@@ -70,11 +90,21 @@ export interface SessionApi {
   saveNote: typeof saveNote
   trashEmptiedNote: typeof trashEmptiedNote
   flushVersions: typeof flushVersions
+  convertNote: typeof convertNote
   saveDraft: typeof saveDraft
   deleteDraft: typeof deleteDraft
 }
 
-const realApi: SessionApi = { createNote, getNote, saveNote, trashEmptiedNote, flushVersions, saveDraft, deleteDraft }
+const realApi: SessionApi = {
+  createNote,
+  getNote,
+  saveNote,
+  trashEmptiedNote,
+  flushVersions,
+  convertNote,
+  saveDraft,
+  deleteDraft,
+}
 
 export interface SessionOptions {
   /** The signed-in user's id, for drafts; null keeps no drafts. */
@@ -83,15 +113,31 @@ export interface SessionOptions {
   draft?: NoteDraft | null
   /** Another note changed or left the board while resolving a conflict. */
   onOtherNote?: (change: { saved: Note } | { removedId: string }) => void
+  /** A new note's type (FR-015): a checklist starts with no items. */
+  newType?: 'TEXT' | 'CHECKLIST'
 }
 
-/** BR-011 as the client sees it: a title or visible body text. */
+/** BR-011 as the client sees it: a title, visible body text or a non-empty item. */
 export function hasContent(draft: Draft): boolean {
-  return draft.title.trim() !== '' || draft.html !== null
+  return draft.title.trim() !== '' || draft.html !== null || (draft.items ?? []).some(isValid)
 }
 
 function sameDraft(a: Draft, b: Draft): boolean {
-  return a.title.trim() === b.title.trim() && a.html === b.html
+  if (a.title.trim() !== b.title.trim() || a.html !== b.html) return false
+  if (!a.items || !b.items) return !a.items === !b.items
+  return sameItems(a.items, b.items)
+}
+
+/** The editor's content of a note as the server has it. */
+export function draftOf(note: Note | null, newType: 'TEXT' | 'CHECKLIST' = 'TEXT'): Draft {
+  const checklist = note ? note.note_type === 'CHECKLIST' : newType === 'CHECKLIST'
+  if (!checklist) return { title: note?.title ?? '', html: note?.content_html ?? null }
+  return { title: note?.title ?? '', html: null, items: fromServer(note?.items ?? []) }
+}
+
+function copyDraft(d: Draft): Draft {
+  if (!d.items) return { title: d.title, html: d.html }
+  return { title: d.title, html: d.html, items: d.items.map((i) => ({ ...i })) }
 }
 
 function errorCode(err: unknown): string {
@@ -146,6 +192,9 @@ export class NoteSession {
   /** A draft of this note may exist on this device. */
   private draftStored = false
   private readonly onOtherNote: NonNullable<SessionOptions['onOtherNote']>
+  private newType: 'TEXT' | 'CHECKLIST'
+  /** Server ids of items that were new when sent, by their local key. */
+  readonly itemIds = new Map<string, string>()
 
   constructor(
     note: Note | null,
@@ -156,27 +205,51 @@ export class NoteSession {
     this.userId = options.userId ?? null
     this.onOtherNote = options.onOtherNote ?? (() => {})
     const draft = options.draft ?? null
+    this.newType = draft?.noteType ?? options.newType ?? 'TEXT'
     this.localId = draft?.localId ?? newLocalId()
     // A draft's changes were made on its base version: saving them must
     // say so (If-Match), so a newer server version is a conflict.
     const base = note && draft?.baseVersion != null ? { ...note, version: draft.baseVersion } : note
     this.note = ref(base)
     this.status = ref<SaveStatus>(note ? 'saved' : 'idle')
-    const start: Draft = { title: note?.title ?? '', html: note?.content_html ?? null }
-    this.saved = { ...start }
-    this.draft = draft ? { title: draft.title, html: draft.html } : { ...start }
+    const start = draftOf(note, draft?.noteType ?? this.newType)
+    this.saved = copyDraft(start)
+    this.draft = draft ? this.fromStoredDraft(draft) : copyDraft(start)
     // A draft equal to the server's text has nothing left to send: the
     // first saveNow() just removes it.
     if (draft) this.draftStored = true
   }
 
+  private fromStoredDraft(draft: NoteDraft): Draft {
+    if (draft.noteType !== 'CHECKLIST') return { title: draft.title, html: draft.html }
+    const items = (draft.items ?? []).map((i) => ({ ...newItem(i.text), id: i.id ?? null, checked: i.is_checked }))
+    return { title: draft.title, html: null, items }
+  }
+
   /** The text the editor should show first (a draft wins over the server). */
   get initial(): Draft {
-    return { ...this.draft }
+    return copyDraft(this.draft)
   }
 
   get isText(): boolean {
-    return (this.note.value?.note_type ?? 'TEXT') === 'TEXT'
+    return (this.note.value?.note_type ?? this.newType) === 'TEXT'
+  }
+
+  /** The items to send: ids the server does not have (any more) go as new items. */
+  private itemsToSend(items: LocalItem[]): ItemContent[] {
+    const known = new Set((this.note.value?.items ?? []).map((i) => i.id))
+    return toContent(withIds(items, this.itemIds)).map((i) => ({
+      ...i,
+      id: i.id !== null && i.id !== undefined && known.has(i.id) ? i.id : null,
+    }))
+  }
+
+  private content(draft: Draft): NoteContent {
+    const content: NoteContent = { title: draft.title }
+    if (this.isText) content.content_html = draft.html
+    // A change without items (title only) leaves the items as they are.
+    else if (draft.items) content.items = this.itemsToSend(draft.items)
+    return content
   }
 
   /** Unsaved changes exist. */
@@ -187,7 +260,8 @@ export class NoteSession {
   /** The editor content changed. */
   change(draft: Draft): void {
     if (this.stopped) return
-    this.draft = { ...draft }
+    this.draft = copyDraft(draft)
+    if (this.draft.items) this.draft.items = withIds(this.draft.items, this.itemIds)
     if (this.conflict.value) {
       // Saving waits for the user's choice; keep the latest text safe.
       void this.keepDraft()
@@ -219,7 +293,7 @@ export class NoteSession {
     // editor decides what happens to it.
     if (!hasContent(this.draft)) return true
 
-    const sending = { ...this.draft }
+    const sending = copyDraft(this.draft)
     this.status.value = 'saving'
     this.errorCode.value = null
     this.drafted.value = false
@@ -235,11 +309,9 @@ export class NoteSession {
       const current = this.note.value
       let note: Note
       if (current === null) {
-        note = await this.api.createNote({ title: draft.title, content_html: draft.html })
+        note = await this.api.createNote(this.content(draft))
       } else {
-        const content: NoteContent = { title: draft.title }
-        if (this.isText) content.content_html = draft.html
-        note = await this.api.saveNote(current, content, !this.firstSaveDone)
+        note = await this.api.saveNote(current, this.content(draft), !this.firstSaveDone)
         this.firstSaveDone = true
       }
       this.accept(note, draft)
@@ -255,6 +327,11 @@ export class NoteSession {
   }
 
   private accept(note: Note, draft: Draft): void {
+    if (draft.items) {
+      for (const [key, id] of idsAfterSave(withIds(draft.items, this.itemIds), note.items)) this.itemIds.set(key, id)
+      draft = { ...draft, items: withIds(draft.items, this.itemIds) }
+      if (this.draft.items) this.draft = { ...this.draft, items: withIds(this.draft.items, this.itemIds) }
+    }
     this.note.value = note
     this.saved = draft
     this.savedThisSession = true
@@ -319,7 +396,8 @@ export class NoteSession {
   private sameAsServer(draft: Draft, server: Note): boolean {
     if (server.status !== 'ACTIVE' && server.status !== 'ARCHIVED') return false
     if (server.title.trim() !== draft.title.trim()) return false
-    return !this.isText || (server.content_html ?? null) === draft.html
+    if (!this.isText) return server.note_type === 'CHECKLIST' && sameText(draft.items ?? [], server.items)
+    return server.note_type === 'TEXT' && (server.content_html ?? null) === draft.html
   }
 
   /** FR-017 "load the new version": the user's changes are dropped. */
@@ -330,8 +408,8 @@ export class NoteSession {
     this.conflict.value = null
     this.errorCode.value = null
     this.note.value = server
-    this.saved = { title: server.title, html: server.content_html ?? null }
-    this.draft = { ...this.saved }
+    this.saved = draftOf(server)
+    this.draft = copyDraft(this.saved)
     // The next change is the first one made on this version.
     this.firstSaveDone = false
     this.status.value = 'saved'
@@ -347,17 +425,27 @@ export class NoteSession {
   async saveAsNewNote(): Promise<boolean> {
     const c = this.conflict.value
     if (!c) return false
-    const sending = { ...this.draft }
+    const sending = copyDraft(this.draft)
+    if (sending.items) sending.items = sending.items.map((i) => ({ ...i, id: null }))
     const oldDraftKey = { noteId: this.note.value?.id ?? null, localId: this.localId }
     this.status.value = 'saving'
     try {
-      const created = await this.api.createNote({ title: sending.title, content_html: sending.html })
+      const created = await this.api.createNote(
+        sending.items
+          ? { title: sending.title, items: toContent(sending.items) }
+          : { title: sending.title, content_html: sending.html },
+      )
       if (this.userId) await this.api.deleteDraft(this.userId, oldDraftKey)
       this.draftStored = false
       if (c.kind === 'version') this.onOtherNote({ saved: c.server })
       this.conflict.value = null
       this.errorCode.value = null
       this.firstSaveDone = true // a new note has no earlier text to keep
+      this.itemIds.clear()
+      if (sending.items) {
+        // The editor goes on with the new note's items.
+        this.draft = { ...this.draft, items: sending.items.map((i) => ({ ...i })) }
+      }
       this.accept(created, sending)
       if (this.dirty) void this.saveNow()
       return true
@@ -379,6 +467,7 @@ export class NoteSession {
       baseVersion: note?.version ?? null,
       title: this.draft.title,
       html: this.draft.html,
+      items: this.draft.items ? this.itemsToSend(this.draft.items) : null,
       savedAt: new Date().toISOString(),
     })
     if (ok) this.draftStored = true
@@ -398,7 +487,10 @@ export class NoteSession {
    * It waits for the save in progress and takes the new version, so it
    * never races a save. Returns null on success, else the error code.
    */
-  async apply(action: (note: Note) => Promise<Note>): Promise<string | null> {
+  async apply(
+    action: (note: Note) => Promise<Note>,
+    after: (note: Note) => void = () => {},
+  ): Promise<string | null> {
     if (!(await this.saveNow())) return this.errorCode.value
     const note = this.note.value
     if (note === null) return null
@@ -407,6 +499,7 @@ export class NoteSession {
       try {
         const updated = await action(note)
         this.note.value = updated
+        after(updated)
         this.onSaved(updated)
       } catch (err) {
         code = errorCode(err)
@@ -418,6 +511,32 @@ export class NoteSession {
     this.inflight = null
     if (this.dirty) void this.saveNow()
     return code
+  }
+
+  /**
+   * A new note the server does not have yet changes type here; the
+   * editor converts its content itself (BR-017 rules).
+   */
+  setNewType(to: 'TEXT' | 'CHECKLIST'): void {
+    if (this.note.value === null) this.newType = to
+  }
+
+  /**
+   * FR-024: convert between text and checklist (A-34). Unsaved changes go
+   * first; then the editor takes the server's new content. Returns null on
+   * success, else the error code.
+   */
+  async convert(to: 'TEXT' | 'CHECKLIST'): Promise<string | null> {
+    return this.apply(
+      (n) => this.api.convertNote(n, to),
+      (note) => {
+        // The content is the server's now: what was typed meanwhile in the
+        // old form cannot be kept (the conversion already took the saved text).
+        this.itemIds.clear()
+        this.saved = draftOf(note)
+        this.draft = copyDraft(this.saved)
+      },
+    )
   }
 
   /** Leave the editor (FR-015 alternative flows, BR-016 rule 3). */
@@ -475,11 +594,9 @@ export class NoteSession {
     // In case the keepalive request does not arrive.
     void this.keepDraft()
     if (note === null) {
-      this.api.createNote({ title: draft.title, content_html: draft.html }, true).catch(ignore)
+      this.api.createNote(this.content(draft), true).catch(ignore)
     } else {
-      const content: NoteContent = { title: draft.title }
-      if (this.isText) content.content_html = draft.html
-      this.api.saveNote(note, content, !this.firstSaveDone, true).catch(ignore)
+      this.api.saveNote(note, this.content(draft), !this.firstSaveDone, true).catch(ignore)
     }
   }
 

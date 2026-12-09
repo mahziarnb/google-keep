@@ -195,19 +195,194 @@ describe('saving and leaving (FR-015, FR-016)', () => {
   })
 })
 
-describe('checklist notes', () => {
-  it('test_fr015_checklist_items_read_only_no_toolbar', async () => {
+describe('checklist notes (P6-T08)', () => {
+  const list = (overrides: Partial<Note> = {}) =>
+    note({
+      note_type: 'CHECKLIST',
+      content_html: null,
+      items: [
+        { id: 'a', text: 'نان', is_checked: false, sort_order: 0 },
+        { id: 'b', text: 'شیر', is_checked: true, sort_order: 1 },
+      ],
+      ...overrides,
+    })
+  const openMore = async (wrapper: VueWrapper) => {
+    await wrapper.findAll('button[aria-label="گزینه‌های بیشتر"]')[0]!.trigger('click')
+  }
+  /** Items of the first open menu (the phone and desktop menus share one state). */
+  const menuItems = (wrapper: VueWrapper) => wrapper.find('[role="menu"]').findAll('[role="menuitem"]')
+  const menuItem = (wrapper: VueWrapper, text: string) => menuItems(wrapper).find((b) => b.text() === text)!
+  const save = async (wrapper: VueWrapper) => {
+    await (wrapper.vm as unknown as { session: { saveNow: () => Promise<boolean> } }).session.saveNow()
+    await flushPromises()
+  }
+
+  it('test_fr023_checklist_items_editable_no_text_toolbar', async () => {
     fakeServer({})
-    const wrapper = await mountEditor(
-      note({
-        note_type: 'CHECKLIST',
-        content_html: null,
-        items: [{ id: 'i1', text: 'شیر', is_checked: false }],
-      }),
-    )
+    const wrapper = await mountEditor(list())
     expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="متن یادداشت"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('شیر')
+    expect(wrapper.find('[aria-label="متن یادداشت"]').isVisible()).toBe(false)
+    expect(wrapper.findAll('input[aria-label="متن مورد"]').map((i) => (i.element as HTMLInputElement).value)).toEqual([
+      'نان',
+      'شیر',
+    ])
+    expect(wrapper.text()).toContain('۱ مورد انجام‌شده')
+  })
+
+  it('test_fr023_tick_saves_whole_list', async () => {
+    const server = fakeServer({
+      'PATCH /api/notes/n1': () => json(200, list({ version: 2 })),
+      'POST /api/notes/n1/versions/flush': () => json(200, { created: true }),
+    })
+    const wrapper = await mountEditor(list())
+    await wrapper.find('[role="checkbox"][aria-checked="false"]').trigger('click')
+    await save(wrapper)
+    expect(server.calls[0]).toEqual({
+      route: 'PATCH /api/notes/n1',
+      body: {
+        title: 'عنوان',
+        items: [
+          { id: 'a', text: 'نان', is_checked: true },
+          { id: 'b', text: 'شیر', is_checked: true },
+        ],
+        first_save_in_session: true,
+      },
+    })
+  })
+
+  it('test_fr023_more_menu_untick_all_and_delete_ticked', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(list())
+    await openMore(wrapper)
+    expect(menuItems(wrapper).map((b) => b.text())).toEqual([
+      'برداشتن تیک همه',
+      'حذف موارد تیک‌خورده',
+      'تبدیل به یادداشت متنی',
+      'تاریخچه نسخه‌ها',
+    ])
+    await menuItem(wrapper, 'برداشتن تیک همه').trigger('click')
+    expect(wrapper.findAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(0)
+    await openMore(wrapper)
+    expect(menuItem(wrapper, 'حذف موارد تیک‌خورده').attributes('disabled')).toBeDefined()
+  })
+
+  it('test_fr023_delete_ticked_then_undo_and_redo', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(list())
+    await openMore(wrapper)
+    await menuItem(wrapper, 'حذف موارد تیک‌خورده').trigger('click')
+    expect(wrapper.findAll('input[aria-label="متن مورد"]')).toHaveLength(1)
+    const undo = wrapper.find('button[aria-label="واگرد (Ctrl+Z)"]')
+    const redo = wrapper.find('button[aria-label="انجام دوباره (Ctrl+Y)"]')
+    expect(undo.attributes('disabled')).toBeUndefined()
+    await undo.trigger('click')
+    expect(wrapper.findAll('input[aria-label="متن مورد"]')).toHaveLength(2)
+    await redo.trigger('click')
+    expect(wrapper.findAll('input[aria-label="متن مورد"]')).toHaveLength(1)
+  })
+
+  it('test_fr019_ctrl_z_in_checklist', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(list())
+    const field = wrapper.find('input[aria-label="متن مورد"]')
+    await field.setValue('نان تازه')
+    await field.trigger('keydown', { key: 'z', ctrlKey: true })
+    expect((wrapper.find('input[aria-label="متن مورد"]').element as HTMLInputElement).value).toBe('نان')
+  })
+
+  it('test_br017_limit_message', async () => {
+    fakeServer({})
+    const items = Array.from({ length: 41 }, (_, n) => ({
+      id: `i${n}`,
+      text: 'x'.repeat(500),
+      is_checked: false,
+      sort_order: n,
+    }))
+    const wrapper = await mountEditor(list({ items }))
+    expect(wrapper.text()).toContain('متن یادداشت از حد مجاز طولانی‌تر است.')
+  })
+
+  it('test_fr024_convert_checklist_to_text', async () => {
+    const server = fakeServer({
+      'POST /api/notes/n1/convert': () =>
+        json(200, note({ note_type: 'TEXT', content_html: '<p>نان</p><p>شیر</p>', items: [], version: 2 })),
+    })
+    const wrapper = await mountEditor(list())
+    await openMore(wrapper)
+    await menuItem(wrapper, 'تبدیل به یادداشت متنی').trigger('click')
+    await flushPromises()
+    expect(server.calls.map((c) => [c.route, c.body])).toEqual([['POST /api/notes/n1/convert', { to_type: 'TEXT' }]])
+    expect(server.headers[0]).toMatchObject({ 'If-Match': '"1"' })
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(true)
+    expect(tiptap(wrapper).getHTML()).toBe('<p>نان</p><p>شیر</p>')
+    expect(wrapper.emitted('saved')?.at(-1)?.[0]).toMatchObject({ note_type: 'TEXT' })
+  })
+
+  it('test_fr024_convert_text_to_checklist', async () => {
+    fakeServer({
+      'POST /api/notes/n1/convert': () =>
+        json(
+          200,
+          list({
+            version: 2,
+            items: [
+              { id: 'x', text: 'نان', is_checked: false, sort_order: 0 },
+              { id: 'y', text: 'شیر', is_checked: false, sort_order: 1 },
+            ],
+          }),
+        ),
+    })
+    const wrapper = await mountEditor(note({ content_html: '<p>نان</p><p>شیر</p>' }))
+    await openMore(wrapper)
+    expect(menuItems(wrapper).map((b) => b.text())).toEqual(['تبدیل به چک‌لیست', 'تاریخچه نسخه‌ها'])
+    await menuItem(wrapper, 'تبدیل به چک‌لیست').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
+    expect(wrapper.findAll('input[aria-label="متن مورد"]').map((i) => (i.element as HTMLInputElement).value)).toEqual([
+      'نان',
+      'شیر',
+    ])
+  })
+
+  it('test_fr024_convert_error_is_shown', async () => {
+    fakeServer({
+      'POST /api/notes/n1/convert': () =>
+        json(422, { code: 'CHECKLIST_TOO_MANY_ITEMS', detail: { max: 200 } }),
+    })
+    const wrapper = await mountEditor(note({ content_html: '<p>نان</p>' }))
+    await openMore(wrapper)
+    await menuItem(wrapper, 'تبدیل به چک‌لیست').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe('چک‌لیست حداکثر ۲۰۰ آیتم دارد.')
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(true)
+  })
+
+  it('test_fr024_phone_add_menu_turns_new_note_into_checklist', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(null)
+    await wrapper.find('button[aria-label="افزودن تصویر یا چک‌لیست"]').trigger('click')
+    await wrapper.find('[aria-label="افزودن"] [role="menuitem"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('input[aria-label="مورد جدید"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="افزودن تصویر یا چک‌لیست"]').exists()).toBe(false)
+  })
+
+  it('test_fr015_new_checklist_is_created_with_items', async () => {
+    const server = fakeServer({
+      'POST /api/notes': () => json(201, list({ title: '', items: [{ id: 'z', text: 'نان', is_checked: false, sort_order: 0 }] })),
+    })
+    const wrapper = mount(NoteEditor, {
+      props: { note: null, userId: 'u1', newType: 'CHECKLIST' },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+    await wrapper.find('input[aria-label="مورد جدید"]').setValue('نان')
+    await save(wrapper)
+    expect(server.calls[0]).toEqual({
+      route: 'POST /api/notes',
+      body: { note_type: 'CHECKLIST', title: '', items: [{ text: 'نان', is_checked: false }] },
+    })
   })
 })
 
@@ -328,7 +503,7 @@ describe('more menu (P5-T08)', () => {
     const more = wrapper.findAll('button[aria-label="گزینه‌های بیشتر"]')
     expect(more.length).toBeGreaterThan(0)
     await more[0]!.trigger('click')
-    const item = wrapper.find('[role="menu"] [role="menuitem"]')
+    const item = wrapper.find('[role="menu"]').findAll('[role="menuitem"]').at(-1)!
     expect(item.text()).toBe('تاریخچه نسخه‌ها')
     await item.trigger('click')
     await flushPromises()
