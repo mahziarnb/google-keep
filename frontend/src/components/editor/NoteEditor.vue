@@ -9,40 +9,62 @@
 //
 // Saving is lib/noteSession.ts: auto-save while typing, and on leaving
 // either a snapshot, the trash for an emptied note, or nothing for an empty
-// new note. If the last save fails, the editor stays open with the error
-// and a "try again" button, so nothing typed is lost.
+// new note.
+//
+// Failed saves (P5-T12, FR-016, FR-017): on a network or server error the
+// text stays in the editor and is kept on this device (Dialogs mockup,
+// "save error" banner); the editor may be closed and the text is sent
+// after reconnecting. A note changed on another device, or deleted, opens
+// the conflict dialog: load the new version, or save the user's text as a
+// new note. Opened with a draft, the editor shows the draft, not the
+// server's text, and sends it at once.
 //
 // Not here yet: colour, images, labels and archive (P6, P7), the "more"
-// menu with history (P5-T08), offline drafts and the conflict dialog
-// (P5-T12), editing checklist items (P6-T08: shown read-only for now).
+// menu with history (P5-T08), editing checklist items (P6-T08: shown
+// read-only for now).
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon, { type IconName } from '../base/AppIcon.vue'
 import { formatDateTime, formatTime } from '../../lib/date'
 import { noteExtensions } from '../../lib/editorExtensions'
 import { errorMessage } from '../../lib/errors.fa'
+import type { NoteDraft } from '../../lib/drafts'
 import { NOTE_COLOR_BG_CLASS } from '../../lib/notePalette'
 import { setPinned, type Note } from '../../lib/notes'
 import { NoteSession, type CloseResult, type Draft } from '../../lib/noteSession'
 
-const props = defineProps<{
-  /** The note to edit, or null for a new one. */
-  note: Note | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** The note to edit, or null for a new one. */
+    note: Note | null
+    /** The signed-in user, for drafts on this device. */
+    userId?: string | null
+    /** Unsaved changes kept on this device for this note. */
+    draft?: NoteDraft | null
+  }>(),
+  { userId: null, draft: null },
+)
 const emit = defineEmits<{
   /** The note on the server changed (saved, created, pinned). */
   saved: [note: Note]
+  /** Another note changed or left the board (resolving a conflict). */
+  other: [change: { saved: Note } | { removedId: string }]
   /** The editor is done; the board shows the result. */
   closed: [result: Exclude<CloseResult, { kind: 'failed' }>]
 }>()
 
 const TITLE_MAX = 200
 
-const session = new NoteSession(props.note, (note) => emit('saved', note))
+const session = new NoteSession(props.note, (note) => emit('saved', note), undefined, {
+  userId: props.userId,
+  draft: props.draft,
+  onOtherNote: (change) => emit('other', change),
+})
 const current = session.note
 const status = session.status
-const title = ref(props.note?.title ?? '')
+const conflict = session.conflict
+const title = ref(session.initial.title)
 const closing = ref(false)
 const panel = ref<HTMLElement | null>(null)
 const titleField = ref<HTMLTextAreaElement | null>(null)
@@ -54,7 +76,7 @@ const pinLabel = computed(() => (current.value?.is_pinned ? 'برداشتن پی
 const editedAt = computed(() => current.value?.updated_at ?? null)
 
 const editor = useEditor({
-  content: props.note?.content_html ?? '',
+  content: session.initial.html ?? '',
   extensions: noteExtensions('یادداشت بنویسید…'),
   editorProps: {
     attributes: {
@@ -153,12 +175,53 @@ const statusView = computed<{ text: string; icon: IconName | null; tone: string 
     case 'saved':
       return { text: 'ذخیره شد', icon: 'cloud-check', tone: 'text-success' }
     case 'error':
+    case 'conflict':
       return { text: 'خطا در ذخیره', icon: 'alert', tone: 'text-error' }
     default:
       return null
   }
 })
-const errorText = computed(() => (session.errorCode.value ? errorMessage(session.errorCode.value) : ''))
+const errorText = computed(() => {
+  if (session.drafted.value) {
+    return 'خطا در ذخیره. تغییرات روی همین دستگاه نگه داشته شده‌اند و پس از اتصال دوباره ارسال می‌شوند.'
+  }
+  return session.errorCode.value ? errorMessage(session.errorCode.value) : ''
+})
+
+// --- Conflict (FR-017, UC-003) -------------------------------------------------
+
+const resolving = ref(false)
+const conflictError = ref('')
+const conflictDialog = ref<HTMLElement | null>(null)
+
+async function loadNewVersion(): Promise<void> {
+  if (resolving.value) return
+  resolving.value = true
+  const server = await session.loadServerVersion()
+  resolving.value = false
+  if (!server) return
+  title.value = server.title
+  editor.value?.commands.setContent(server.content_html ?? '', { emitUpdate: false })
+  await nextTick()
+  editor.value?.commands.focus('end')
+}
+
+async function saveAsNew(): Promise<void> {
+  if (resolving.value) return
+  resolving.value = true
+  conflictError.value = ''
+  const ok = await session.saveAsNewNote()
+  resolving.value = false
+  if (!ok) conflictError.value = errorMessage(session.errorCode.value)
+  else editor.value?.commands.focus('end')
+}
+
+watch(conflict, async (value) => {
+  if (!value) return
+  conflictError.value = ''
+  await nextTick()
+  conflictDialog.value?.querySelector<HTMLElement>('button')?.focus()
+})
 
 function retry(): void {
   void session.saveNow()
@@ -195,6 +258,14 @@ async function close(): Promise<boolean> {
   return true
 }
 
+/** "Later" in the dialog for a deleted note: its text stays on this device. */
+function closeKeepingDraft(): void {
+  const result = session.closeKeepingDraft()
+  if (result.kind === 'failed') return
+  closed = true
+  emit('closed', result)
+}
+
 /** The body area below the text also puts the cursor in the text. */
 function focusBody(event: MouseEvent): void {
   if (event.target === event.currentTarget) editor.value?.commands.focus('end')
@@ -206,7 +277,8 @@ const FOCUSABLE =
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault()
-    void close()
+    // The conflict needs an answer; Escape does not skip it.
+    if (!conflict.value) void close()
     return
   }
   if (event.key !== 'Tab' || !panel.value) return
@@ -238,6 +310,8 @@ onMounted(async () => {
   window.addEventListener('online', onOnline)
   await nextTick()
   // A new note starts in the title; an existing one at the end of its text.
+  // A draft from an earlier session goes out at once (FR-016 step 3).
+  if (props.draft) void session.saveNow()
   if (props.note === null) titleField.value?.focus()
   else if (!isChecklist.value) editor.value?.commands.focus('end')
   else titleField.value?.focus()
@@ -266,7 +340,7 @@ defineExpose({ close, session })
       role="dialog"
       aria-modal="true"
       aria-label="ویرایش یادداشت"
-      class="flex h-full w-full flex-col md:h-auto md:max-h-full md:max-w-[640px] md:rounded-2xl md:shadow-[0_16px_48px_rgba(28,32,36,.28)]"
+      class="relative flex h-full w-full flex-col md:h-auto md:max-h-full md:max-w-[640px] md:rounded-2xl md:shadow-[0_16px_48px_rgba(28,32,36,.28)]"
       :class="colorClass"
       @keydown="onKeydown"
     >
@@ -292,14 +366,6 @@ defineExpose({ close, session })
           <AppIcon v-if="statusView.icon" :name="statusView.icon" :size="16" />
           {{ statusView.text }}
         </span>
-        <button
-          v-if="status === 'error'"
-          type="button"
-          class="ms-1 rounded-md px-2 py-1 text-xs font-bold text-primary focus-visible:outline-2 focus-visible:outline-primary"
-          @click="retry"
-        >
-          تلاش دوباره
-        </button>
         <span class="w-2" />
         <button
           v-if="current"
@@ -393,6 +459,24 @@ defineExpose({ close, session })
           </button>
         </div>
 
+        <!-- Save error (Dialogs mockup): the text is safe; try again. -->
+        <div
+          v-if="status === 'error'"
+          role="alert"
+          class="mx-4 mt-3 flex items-center gap-3 rounded-card bg-error-bg px-4 py-2.5 text-sm leading-[1.7] text-error"
+        >
+          <AppIcon name="alert" :size="20" class="shrink-0" />
+          <span class="flex-1">{{ errorText }}</span>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-md p-2 font-bold focus-visible:outline-2 focus-visible:outline-error"
+            @click="retry"
+          >
+            <AppIcon name="refresh" :size="16" />
+            تلاش دوباره
+          </button>
+        </div>
+
         <!-- Body. -->
         <div
           class="min-h-40 cursor-text px-5 pt-3 pb-4 text-base leading-[1.9] text-text md:min-h-0 md:pb-1 md:text-[15px]"
@@ -470,14 +554,6 @@ defineExpose({ close, session })
           {{ statusView.text }}
         </span>
         <button
-          v-if="status === 'error'"
-          type="button"
-          class="ms-2 rounded-md px-2 py-1 text-xs font-bold text-primary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
-          @click="retry"
-        >
-          تلاش دوباره
-        </button>
-        <button
           type="button"
           class="ms-3 h-10 rounded-[10px] px-4 text-sm font-bold text-text hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
           :disabled="closing"
@@ -486,7 +562,68 @@ defineExpose({ close, session })
           بستن
         </button>
       </div>
-      <p v-if="status === 'error' && errorText" class="px-5 pb-3 text-xs text-error">{{ errorText }}</p>
+
+      <!-- Conflict (Dialogs mockup, FR-017 / UC-003): over the editor. -->
+      <div
+        v-if="conflict"
+        class="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(28,32,36,.45)] p-4"
+      >
+        <div
+          ref="conflictDialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="conflict-title"
+          aria-describedby="conflict-text"
+          class="w-[480px] max-w-full rounded-2xl border border-border bg-surface p-6 shadow-[0_16px_48px_rgba(28,32,36,.22)]"
+        >
+          <div class="mb-3 flex items-center gap-2.5">
+            <AppIcon name="alert" :size="24" class="shrink-0 text-[#9A5B00]" />
+            <h3 id="conflict-title" class="text-lg font-bold text-text">
+              {{
+                conflict.kind === 'version'
+                  ? 'این یادداشت در دستگاه دیگری تغییر کرده است'
+                  : 'این یادداشت دیگر قابل ویرایش نیست'
+              }}
+            </h3>
+          </div>
+          <p id="conflict-text" class="text-sm leading-[1.85] text-text-secondary">
+            {{
+              conflict.kind === 'version'
+                ? 'نسخه جدیدتری از این یادداشت ذخیره شده است. تغییرات شما هنوز ذخیره نشده‌اند و از بین نرفته‌اند. چه کنیم؟'
+                : 'این یادداشت حذف شده یا به سطل زباله رفته است. تغییرات شما هنوز ذخیره نشده‌اند و از بین نرفته‌اند.'
+            }}
+          </p>
+          <p v-if="conflictError" role="alert" class="mt-3 text-sm text-error">{{ conflictError }}</p>
+          <div class="mt-5 flex flex-wrap justify-end gap-2">
+            <button
+              v-if="conflict.kind === 'version'"
+              type="button"
+              class="h-11 rounded-[10px] border border-border bg-surface px-[18px] text-sm font-bold text-text hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+              :disabled="resolving"
+              @click="loadNewVersion"
+            >
+              بارگذاری نسخه جدید
+            </button>
+            <button
+              v-else
+              type="button"
+              class="h-11 rounded-[10px] border border-border bg-surface px-[18px] text-sm font-bold text-text hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+              :disabled="resolving"
+              @click="closeKeepingDraft"
+            >
+              بعداً
+            </button>
+            <button
+              type="button"
+              class="h-11 rounded-[10px] border border-primary bg-primary px-[18px] text-sm font-bold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+              :disabled="resolving"
+              @click="saveAsNew"
+            >
+              ذخیره تغییرات من به‌عنوان یادداشت جدید
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>

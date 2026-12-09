@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 import { ApiError, apiRequest } from '../lib/api'
 import { toLatinDigits } from '../lib/digits'
+import { clearDrafts } from '../lib/drafts'
 
 // Who is signed in (P3-T12: FR-004, FR-006, NFR-002). The session itself
 // lives only in HttpOnly cookies that JavaScript cannot read; this store
@@ -11,6 +12,8 @@ import { toLatinDigits } from '../lib/digits'
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous'
 
 export interface AuthUser {
+  /** Keys this user's drafts on the device (P5-T12, design document 4.6). */
+  id: string
   name: string
   email: string | null
   phone: string | null
@@ -78,12 +81,14 @@ export const useAuthStore = defineStore('auth', () => {
       // Already signed out (401) is fine; anything else is reported.
       if (!(err instanceof ApiError) || err.status !== 401) throw err
     }
+    // Unsaved drafts must not stay on a shared device (design document 4.6).
+    if (user.value) await clearDrafts(user.value.id)
     setUser(null)
   }
 
   /** The profile page changed the name or a contact (P4-T06). */
-  function updateUser(value: AuthUser): void {
-    if (status.value === 'authenticated') user.value = { ...value }
+  function updateUser(value: Omit<AuthUser, 'id'>): void {
+    if (status.value === 'authenticated' && user.value) user.value = { ...value, id: user.value.id }
   }
 
   /** The session ended elsewhere (refresh failed): forget the user. */

@@ -17,6 +17,8 @@ Login is rate limited in the "login" scope (NFR-011, P3-T10).
 Tokens never appear in a body (NFR-002).
 """
 
+import uuid
+
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -40,6 +42,9 @@ class LoginIn(BaseModel):
 
 
 class LoginUserOut(BaseModel):
+    # The client keys its unsaved-note drafts by this id (P5-T12, design
+    # document 4.6). It is not a secret: it only names the signed-in user.
+    id: uuid.UUID
     name: str
     email: str | None
     phone: str | None
@@ -70,7 +75,7 @@ async def login_endpoint(
 
 
 def _user_out(user: User) -> LoginUserOut:
-    return LoginUserOut(name=user.name, email=user.email, phone=user.phone_e164)
+    return LoginUserOut(id=user.id, name=user.name, email=user.email, phone=user.phone_e164)
 
 
 @router.post("/refresh", status_code=204)

@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setFetch } from '../../lib/api'
+import { memoryDraftStorage, setDraftStorage } from '../../lib/drafts'
 import { useAuthStore } from '../auth'
 
 function json(status: number, body: unknown): Response {
@@ -11,7 +12,7 @@ function json(status: number, body: unknown): Response {
   })
 }
 
-const USER = { name: 'سارا', email: 'sara@example.com', phone: null }
+const USER = { id: 'u1', name: 'سارا', email: 'sara@example.com', phone: null }
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -72,6 +73,20 @@ describe('auth store', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/auth/logout')
     expect(auth.status).toBe('anonymous')
     expect(auth.user).toBeNull()
+  })
+
+  it('test_fr016_logout_removes_this_users_drafts', async () => {
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    const d = { noteId: 'n1', localId: 'l', noteType: 'TEXT', baseVersion: 1, title: 't', html: null, savedAt: '' } as const
+    await store.set('u1:n1', d)
+    await store.set('u2:n1', d)
+    setFetch(async () => new Response(null, { status: 204 }))
+    const auth = useAuthStore()
+    auth.status = 'authenticated'
+    auth.user = USER
+    await auth.logout()
+    expect([...store.data.keys()]).toEqual(['u2:n1'])
   })
 
   it('test_fr006_logout of an already ended session still signs out', async () => {

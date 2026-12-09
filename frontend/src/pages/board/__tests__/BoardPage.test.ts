@@ -1,10 +1,13 @@
-// Notes board (P5-T09, P5-T11): FR-015, FR-021, FR-030, NFR-006, NFR-008.
+// Notes board (P5-T09, P5-T11, P5-T12): FR-015, FR-016, FR-017, FR-021,
+// FR-030, NFR-006, NFR-008.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { setFetch } from '../../../lib/api'
+import { memoryDraftStorage, setDraftStorage, type NoteDraft } from '../../../lib/drafts'
+import { useAuthStore } from '../../../stores/auth'
 import { errorMessage } from '../../../lib/errors.fa'
 import type { Board, Note } from '../../../lib/notes'
 import { safeNoteHtml } from '../../../lib/richText'
@@ -424,5 +427,112 @@ describe('editor on the board (P5-T11)', () => {
     await mountBoard('/?note=missing')
     expect(dialog()).toBeNull()
     expect(router.currentRoute.value.query.note).toBeUndefined()
+  })
+})
+
+describe('drafts on the board (P5-T12)', () => {
+  function signIn(): void {
+    const auth = useAuthStore()
+    auth.status = 'authenticated'
+    auth.user = { id: 'u1', name: 'سارا', email: 'sara@example.com', phone: null }
+  }
+  function draft(overrides: Partial<NoteDraft> = {}): NoteDraft {
+    return {
+      noteId: 'n1',
+      localId: 'l1',
+      noteType: 'TEXT',
+      baseVersion: 1,
+      title: 'تغییر من',
+      html: '<p>آفلاین</p>',
+      savedAt: '2026-12-09T10:00:00Z',
+      ...overrides,
+    }
+  }
+
+  it('test_fr016_board_sends_drafts_when_it_loads', async () => {
+    signIn()
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    await store.set('u1:n1', draft())
+    const a = note({ id: 'n1', title: 'قدیمی', version: 1 })
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      'PATCH /api/notes/n1': (b) => json(200, { ...a, ...(b as object), version: 2 }),
+    })
+    const wrapper = await mountBoard()
+    await flushPromises()
+    expect(server.headers.find((_, i) => server.calls[i]?.route === 'PATCH /api/notes/n1')?.['If-Match']).toBe('"1"')
+    expect(titles(wrapper)).toEqual(['تغییر من'])
+    expect(store.data.size).toBe(0)
+  })
+
+  it('test_uc003_waiting_draft_banner_opens_conflict', async () => {
+    signIn()
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    await store.set('u1:n1', draft())
+    const newer = note({ id: 'n1', title: 'از لپ‌تاپ', version: 2 })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [newer] }),
+      'PATCH /api/notes/n1': () => json(409, { code: 'VERSION_CONFLICT', detail: null, current_version: 2 }),
+      'GET /api/notes/n1': () => json(200, newer),
+    })
+    const wrapper = await mountBoard()
+    await flushPromises()
+    const banner = wrapper.find('[aria-label="تغییرات ذخیره‌نشده"]')
+    expect(banner.text()).toContain('«تغییر من»')
+    expect(titles(wrapper)).toEqual(['از لپ‌تاپ'])
+    await banner.find('button').trigger('click')
+    await flushPromises()
+    expect((document.querySelector('textarea[aria-label="عنوان یادداشت"]') as HTMLTextAreaElement).value).toBe('تغییر من')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('در دستگاه دیگری تغییر کرده است')
+    expect(store.data.size).toBe(1)
+  })
+
+  it('test_fr017_draft_of_deleted_note_can_be_saved_as_new', async () => {
+    signIn()
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    await store.set('u1:gone', draft({ noteId: 'gone' }))
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [] }),
+      'PATCH /api/notes/gone': () => json(404, { code: 'NOTE_NOT_FOUND', detail: null }),
+      'POST /api/notes': (b) => json(201, note({ id: 'again', ...(b as object) })),
+      'POST /api/notes/again/versions/flush': () => json(200, { created: true }),
+    })
+    const wrapper = await mountBoard()
+    await flushPromises()
+    await wrapper.find('[aria-label="تغییرات ذخیره‌نشده"] button').trigger('click')
+    await flushPromises()
+    const saveNew = [...document.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('به‌عنوان یادداشت جدید'),
+    ) as HTMLButtonElement
+    saveNew.click()
+    await flushPromises()
+    expect(server.calls.find((c) => c.route === 'POST /api/notes')?.body).toMatchObject({ title: 'تغییر من' })
+    expect(store.data.size).toBe(0)
+    expect(titles(wrapper)).toEqual(['تغییر من'])
+  })
+
+  it('test_fr016_drafts_sent_again_when_back_online', async () => {
+    signIn()
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    const a = note({ id: 'n1', title: 'قدیمی', version: 1 })
+    let up = false
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      'PATCH /api/notes/n1': (b) =>
+        up ? json(200, { ...a, ...(b as object), version: 2 }) : json(503, { code: 'SERVICE_UNAVAILABLE', detail: null }),
+    })
+    await store.set('u1:n1', draft())
+    const wrapper = await mountBoard()
+    await flushPromises()
+    expect(store.data.size).toBe(1)
+    up = true
+    window.dispatchEvent(new Event('online'))
+    await flushPromises()
+    expect(store.data.size).toBe(0)
+    expect(titles(wrapper)).toEqual(['تغییر من'])
   })
 })

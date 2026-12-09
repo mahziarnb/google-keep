@@ -1,10 +1,18 @@
-// Editing session (P5-T11): FR-015, FR-016, BR-011, BR-016, ADR-013,
-// design document 4.4 and 4.5.
+// Editing session (P5-T11, P5-T12): FR-015, FR-016, FR-017, BR-011,
+// BR-016, ADR-013, design document 4.4 to 4.6.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../api'
+import type { NoteDraft } from '../drafts'
 import type { Note, NoteContent } from '../notes'
-import { NoteSession, SAVE_DELAY_MS, SAVE_MAX_WAIT_MS, hasContent, type SessionApi } from '../noteSession'
+import {
+  NoteSession,
+  SAVE_DELAY_MS,
+  SAVE_MAX_WAIT_MS,
+  hasContent,
+  type SessionApi,
+  type SessionOptions,
+} from '../noteSession'
 
 function note(overrides: Partial<Note> = {}): Note {
   return {
@@ -30,8 +38,18 @@ interface Calls {
   flush: number
 }
 
-function fakeApi(opts: { failSave?: () => boolean; slowSave?: boolean } = {}) {
+interface FakeOptions {
+  failSave?: () => boolean
+  slowSave?: boolean
+  /** Throw this from saveNote instead. */
+  saveError?: () => ApiError | null
+  /** What GET /notes/{id} returns (or throws). */
+  server?: () => Note | ApiError
+}
+
+function fakeApi(opts: FakeOptions = {}) {
   const calls: Calls = { create: [], save: [], trash: [], flush: 0 }
+  const drafts = new Map<string, NoteDraft>()
   let release: (() => void)[] = []
   const api: SessionApi = {
     createNote: vi.fn(async (content: NoteContent) => {
@@ -42,7 +60,21 @@ function fakeApi(opts: { failSave?: () => boolean; slowSave?: boolean } = {}) {
       calls.save.push({ version: n.version, content, firstSave, keepalive })
       if (opts.slowSave) await new Promise<void>((r) => release.push(r))
       if (opts.failSave?.()) throw new ApiError(503, 'SERVICE_UNAVAILABLE', null)
+      const err = opts.saveError?.()
+      if (err) throw err
       return { ...n, ...content, version: n.version + 1 } as Note
+    }),
+    getNote: vi.fn(async () => {
+      const r = opts.server?.() ?? note()
+      if (r instanceof ApiError) throw r
+      return r
+    }),
+    saveDraft: vi.fn(async (userId: string, d: NoteDraft) => {
+      drafts.set(`${userId}:${d.noteId ?? d.localId}`, { ...d })
+      return true
+    }),
+    deleteDraft: vi.fn(async (userId: string, d: Pick<NoteDraft, 'noteId' | 'localId'>) => {
+      drafts.delete(`${userId}:${d.noteId ?? d.localId}`)
     }),
     trashEmptiedNote: vi.fn(async (n: Note, keepalive = false) => {
       calls.trash.push({ version: n.version, keepalive })
@@ -58,8 +90,15 @@ function fakeApi(opts: { failSave?: () => boolean; slowSave?: boolean } = {}) {
     release = []
     r.forEach((f) => f())
   }
-  return { api, calls, releaseAll }
+  return { api, calls, releaseAll, drafts }
 }
+
+function session(n: Note | null, api: SessionApi, options: SessionOptions = {}, saved: Note[] = []) {
+  return new NoteSession(n, (x) => saved.push(x), api, { userId: 'u1', ...options })
+}
+
+const offline = () => new ApiError(0, 'NETWORK_ERROR')
+const conflict = () => new ApiError(409, 'VERSION_CONFLICT')
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -246,5 +285,186 @@ describe('hasContent (BR-011)', () => {
     expect(hasContent({ title: '  ', html: null })).toBe(false)
     expect(hasContent({ title: 'x', html: null })).toBe(true)
     expect(hasContent({ title: '', html: '<p>x</p>' })).toBe(true)
+  })
+})
+
+describe('drafts on this device (P5-T12, FR-016)', () => {
+  it('test_fr016_network_error_keeps_draft_and_allows_closing', async () => {
+    const { api, drafts } = fakeApi({ saveError: offline })
+    const s = session(note(), api)
+    s.change({ title: 'عنوان', html: '<p>آفلاین</p>' })
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
+    expect(s.status.value).toBe('error')
+    expect(s.drafted.value).toBe(true)
+    expect([...drafts.values()]).toMatchObject([
+      { noteId: 'n1', baseVersion: 1, noteType: 'TEXT', title: 'عنوان', html: '<p>آفلاین</p>' },
+    ])
+    expect(await s.close()).toMatchObject({ kind: 'drafted' })
+  })
+
+  it('test_fr016_draft_removed_after_successful_save', async () => {
+    let down = true
+    const { api, drafts } = fakeApi({ saveError: () => (down ? offline() : null) })
+    const s = session(note(), api)
+    s.change({ title: 'عنوان', html: '<p>آفلاین</p>' })
+    await s.saveNow()
+    expect(drafts.size).toBe(1)
+    down = false
+    expect(await s.saveNow()).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(drafts.size).toBe(0)
+  })
+
+  it('test_fr016_new_note_draft_kept_without_id', async () => {
+    const { api, drafts } = fakeApi()
+    api.createNote = vi.fn(async () => {
+      throw offline()
+    })
+    const s = session(null, api)
+    s.change({ title: 'جدید', html: null })
+    await s.saveNow()
+    const [d] = [...drafts.values()]
+    expect(d).toMatchObject({ noteId: null, baseVersion: null, title: 'جدید' })
+    expect(d?.localId).toBeTruthy()
+    expect(await s.close()).toEqual({ kind: 'drafted', note: null })
+  })
+
+  it('test_fr016_client_error_keeps_no_draft', async () => {
+    const { api, drafts } = fakeApi({ saveError: () => new ApiError(422, 'CONTENT_TOO_LONG') })
+    const s = session(note(), api)
+    s.change({ title: 'عنوان', html: '<p>بلند</p>' })
+    await s.saveNow()
+    expect(s.status.value).toBe('error')
+    expect(drafts.size).toBe(0)
+    expect((await s.close()).kind).toBe('failed')
+  })
+
+  it('test_fr016_draft_opens_first_on_its_base_version', async () => {
+    const { api, calls } = fakeApi()
+    const draft: NoteDraft = {
+      noteId: 'n1',
+      localId: 'l1',
+      noteType: 'TEXT',
+      baseVersion: 3,
+      title: 'پیش‌نویس',
+      html: '<p>متن من</p>',
+      savedAt: '2026-12-09T00:00:00Z',
+    }
+    const s = session(note({ version: 3 }), api, { draft })
+    expect(s.initial).toEqual({ title: 'پیش‌نویس', html: '<p>متن من</p>' })
+    await s.saveNow()
+    expect(calls.save[0]).toMatchObject({ version: 3, firstSave: true, content: { content_html: '<p>متن من</p>' } })
+  })
+
+  it('test_fr016_draft_without_changes_is_just_removed', async () => {
+    const { api, calls, drafts } = fakeApi()
+    drafts.set('u1:n1', {} as NoteDraft)
+    const draft = {
+      noteId: 'n1',
+      localId: 'l1',
+      noteType: 'TEXT',
+      baseVersion: 1,
+      title: 'عنوان',
+      html: '<p>متن</p>',
+      savedAt: '',
+    } as const
+    const s = session(note(), api, { draft })
+    expect(await s.saveNow()).toBe(true)
+    expect(calls.save).toHaveLength(0)
+    expect(drafts.size).toBe(0)
+  })
+})
+
+describe('conflicts (P5-T12, FR-017, UC-003)', () => {
+  const newer = () => note({ title: 'از لپ‌تاپ', content_html: '<p>نسخه ۴</p>', version: 4 })
+
+  it('test_fr017_conflict_stops_saving_and_keeps_text', async () => {
+    const { api, calls, drafts } = fakeApi({ saveError: conflict, server: newer })
+    const s = session(note({ version: 3 }), api)
+    s.change({ title: 'از موبایل', html: '<p>تغییر من</p>' })
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
+    expect(s.status.value).toBe('conflict')
+    expect(s.conflict.value).toMatchObject({ kind: 'version', server: { version: 4 } })
+    expect([...drafts.values()][0]).toMatchObject({ baseVersion: 3, html: '<p>تغییر من</p>' })
+    // No automatic retry and no overwrite while the user decides.
+    s.change({ title: 'از موبایل', html: '<p>تغییر من ۲</p>' })
+    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS)
+    expect(calls.save).toHaveLength(1)
+    expect([...drafts.values()][0]?.html).toBe('<p>تغییر من ۲</p>')
+    expect((await s.close()).kind).toBe('failed')
+  })
+
+  it('test_fr017_lost_answer_is_not_a_conflict', async () => {
+    const { api } = fakeApi({
+      saveError: conflict,
+      server: () => note({ title: 'عنوان', content_html: '<p>تکرار</p>', version: 2 }),
+    })
+    const s = session(note(), api)
+    s.change({ title: 'عنوان', html: '<p>تکرار</p>' })
+    expect(await s.saveNow()).toBe(true)
+    expect(s.conflict.value).toBeNull()
+    expect(s.note.value?.version).toBe(2)
+  })
+
+  it('test_fr017_load_new_version_drops_my_changes', async () => {
+    let fail = true
+    const { api, calls, drafts } = fakeApi({ saveError: () => (fail ? conflict() : null), server: newer })
+    const s = session(note({ version: 3 }), api)
+    s.change({ title: 'از موبایل', html: '<p>تغییر من</p>' })
+    await s.saveNow()
+    fail = false
+    const server = await s.loadServerVersion()
+    expect(server?.version).toBe(4)
+    expect(s.conflict.value).toBeNull()
+    expect(drafts.size).toBe(0)
+    s.change({ title: 'از لپ‌تاپ', html: '<p>نسخه ۴ و بیشتر</p>' })
+    await s.saveNow()
+    expect(calls.save.at(-1)).toMatchObject({ version: 4, firstSave: true })
+  })
+
+  it('test_fr017_save_mine_as_new_note', async () => {
+    const { api, calls, drafts } = fakeApi({ saveError: conflict, server: newer })
+    const others: unknown[] = []
+    const saved: Note[] = []
+    const s = session(note({ version: 3 }), api, { onOtherNote: (c) => others.push(c) }, saved)
+    s.change({ title: 'از موبایل', html: '<p>تغییر من</p>' })
+    await s.saveNow()
+    expect(await s.saveAsNewNote()).toBe(true)
+    expect(calls.create).toEqual([{ title: 'از موبایل', content_html: '<p>تغییر من</p>' }])
+    expect(others).toEqual([{ saved: expect.objectContaining({ version: 4 }) }])
+    expect(s.note.value?.id).toBe('new1')
+    expect(s.conflict.value).toBeNull()
+    expect(drafts.size).toBe(0)
+    expect(saved.at(-1)?.id).toBe('new1')
+  })
+
+  it('test_fr017_deleted_note_offers_save_as_new', async () => {
+    const { api, drafts } = fakeApi({ saveError: () => new ApiError(404, 'NOTE_NOT_FOUND') })
+    const others: unknown[] = []
+    const s = session(note(), api, { onOtherNote: (c) => others.push(c) })
+    s.change({ title: 'عنوان', html: '<p>تغییر من</p>' })
+    await s.saveNow()
+    expect(s.conflict.value).toEqual({ kind: 'gone' })
+    expect(others).toEqual([{ removedId: 'n1' }])
+    expect(drafts.size).toBe(1)
+    expect(s.closeKeepingDraft()).toEqual({ kind: 'drafted', note: null })
+  })
+
+  it('test_fr017_trashed_note_offers_save_as_new', async () => {
+    const { api } = fakeApi({ saveError: () => new ApiError(409, 'NOTE_IS_TRASHED') })
+    const s = session(note(), api)
+    s.change({ title: 'عنوان', html: '<p>تغییر من</p>' })
+    await s.saveNow()
+    expect(s.conflict.value).toEqual({ kind: 'gone' })
+    expect(await s.saveAsNewNote()).toBe(true)
+    expect(s.note.value?.id).toBe('new1')
+  })
+
+  it('test_fr017_conflict_with_trashed_server_note_is_gone', async () => {
+    const { api } = fakeApi({ saveError: conflict, server: () => note({ status: 'TRASHED', version: 5 }) })
+    const s = session(note(), api)
+    s.change({ title: 'عنوان', html: '<p>تغییر من</p>' })
+    await s.saveNow()
+    expect(s.conflict.value).toEqual({ kind: 'gone' })
   })
 })

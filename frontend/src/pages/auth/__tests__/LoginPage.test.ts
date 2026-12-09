@@ -9,7 +9,7 @@ import { useAuthStore } from '../../../stores/auth'
 import LoginPage from '../LoginPage.vue'
 
 const Blank = defineComponent({ render: () => h('div') })
-const USER = { name: 'سارا', email: 'sara@example.com', phone: null }
+const USER = { id: 'u1', name: 'سارا', email: 'sara@example.com', phone: null }
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

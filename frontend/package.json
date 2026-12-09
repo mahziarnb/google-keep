@@ -25,6 +25,7 @@
     "@tiptap/extensions": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/vue-3": "^3.35.2",
+    "idb-keyval": "^6.3.0",
     "pinia": "^4.1.0",
     "sortablejs": "^1.14.0",
     "vue": "^3.5.47",

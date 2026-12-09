@@ -89,7 +89,12 @@ async def test_fr004_login_with_mobile(api_client, db_session, contact):
     response = await _login(api_client, contact)
     assert response.status_code == 200, response.text
     assert response.json() == {
-        "user": {"name": "سارا احمدی", "email": None, "phone": "+989123456789"}
+        "user": {
+            "id": str(user_id),
+            "name": "سارا احمدی",
+            "email": None,
+            "phone": "+989123456789",
+        }
     }
     assert len(await _sessions(db_session, user_id)) == 1
 
