@@ -67,6 +67,13 @@ class ItemView:
 
 
 @dataclass(frozen=True)
+class ImageView:
+    id: uuid.UUID
+    mime_type: str
+    size_bytes: int
+
+
+@dataclass(frozen=True)
 class NoteView:
     id: uuid.UUID
     note_type: str
@@ -80,6 +87,17 @@ class NoteView:
     updated_at: datetime
     # Display order: unchecked first, then checked, each by sort_order.
     items: list[ItemView]
+    # Display order (created_at, id), design document 4.7 (P6-T03).
+    images: list[ImageView]
+
+
+@dataclass(frozen=True)
+class StoredImage:
+    """A checked image file already written to storage (P6-T03)."""
+
+    key: str
+    mime_type: str
+    size_bytes: int
 
 
 @dataclass(frozen=True)
@@ -118,7 +136,33 @@ async def _items_by_note(
     return result
 
 
-def _view(note: Note, items: list[ItemView]) -> NoteView:
+async def _images_by_note(
+    session: AsyncSession, note_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[ImageView]]:
+    if not note_ids:
+        return {}
+    rows = await session.execute(
+        select(NoteImage.note_id, NoteImage.id, NoteImage.mime_type, NoteImage.file_size_bytes)
+        .where(NoteImage.note_id.in_(note_ids))
+        .order_by(NoteImage.note_id, NoteImage.created_at.asc(), NoteImage.id.asc())
+    )
+    result: dict[uuid.UUID, list[ImageView]] = {}
+    for r in rows:
+        result.setdefault(r.note_id, []).append(ImageView(r.id, r.mime_type, r.file_size_bytes))
+    return result
+
+
+async def note_view(
+    session: AsyncSession, note: Note, items: list[ItemView] | None = None
+) -> NoteView:
+    """The note with its items (loaded unless given) and images."""
+    if items is None:
+        items = (await _items_by_note(session, [note.id])).get(note.id, [])
+    images = (await _images_by_note(session, [note.id])).get(note.id, [])
+    return _view(note, items, images)
+
+
+def _view(note: Note, items: list[ItemView], images: list[ImageView]) -> NoteView:
     return NoteView(
         id=note.id,
         note_type=note.note_type,
@@ -131,6 +175,7 @@ def _view(note: Note, items: list[ItemView]) -> NoteView:
         created_at=note.created_at,
         updated_at=note.updated_at,
         items=items,
+        images=images,
     )
 
 
@@ -142,11 +187,14 @@ async def create_note(
     title: str,
     content_html: str | None,
     items: list[ItemIn],
+    image: StoredImage | None = None,
 ) -> NoteView:
     """FR-015: a TEXT note (title and/or body) or a CHECKLIST note (title and/or items).
 
     A note never has both a body and items (chk_notes_checklist_no_body), so
-    sending both is 422 BODY_AND_ITEMS.
+    sending both is 422 BODY_AND_ITEMS. `image` is a file already written to
+    storage (design document 4.7: the first image on a new note); a note with
+    only an image is valid (BR-011, FR-025) and always TEXT.
     """
     clean_title = validate_title(title)
     if note_type == "TEXT":
@@ -161,7 +209,11 @@ async def create_note(
             raise AppError(422, "BODY_AND_ITEMS")
         body = None
         clean_items = validate_items(items)
-    if not has_valid_content(clean_title, body[1] if body else None, clean_items):
+    if image is not None and note_type != "TEXT":
+        raise AppError(422, "NOTE_TYPE_MISMATCH")
+    if not has_valid_content(
+        clean_title, body[1] if body else None, clean_items, 1 if image else 0
+    ):
         raise note_empty()
 
     async with transaction(session):
@@ -180,9 +232,18 @@ async def create_note(
             NoteChecklistItem(note_id=note.id, text=i.text, is_checked=i.is_checked, sort_order=n)
             for n, i in enumerate(clean_items)
         )
+        if image is not None:
+            session.add(
+                NoteImage(
+                    note_id=note.id,
+                    file_url=image.key,
+                    mime_type=image.mime_type,
+                    file_size_bytes=image.size_bytes,
+                )
+            )
         await session.flush()
         await session.refresh(note)
-        return _view(note, (await _items_by_note(session, [note.id])).get(note.id, []))
+        return await note_view(session, note)
 
 
 async def get_note(session: AsyncSession, user_id: uuid.UUID, note_id: uuid.UUID) -> NoteView:
@@ -197,7 +258,7 @@ async def get_note(session: AsyncSession, user_id: uuid.UUID, note_id: uuid.UUID
         ).scalar_one_or_none()
         if note is None:
             raise note_not_found()
-        return _view(note, (await _items_by_note(session, [note.id])).get(note.id, []))
+        return await note_view(session, note)
 
 
 async def list_board(session: AsyncSession, user_id: uuid.UUID) -> Board:
@@ -225,7 +286,8 @@ async def list_board(session: AsyncSession, user_id: uuid.UUID) -> Board:
             .all()
         )
         items = await _items_by_note(session, [n.id for n in notes])
-    views = [_view(n, items.get(n.id, [])) for n in notes]
+        images = await _images_by_note(session, [n.id for n in notes])
+    views = [_view(n, items.get(n.id, []), images.get(n.id, [])) for n in notes]
     return Board(
         pinned=[v for v in views if v.is_pinned],
         others=[v for v in views if not v.is_pinned],
@@ -349,7 +411,7 @@ async def update_content(
         )
         format_changed = final_html != note.content_html
         if not (text_changed or format_changed or items_changed):
-            return _view(note, item_rows)
+            return await note_view(session, note, item_rows)
         if text_changed:
             await snapshot_before_save(
                 session,
@@ -371,7 +433,7 @@ async def update_content(
         if items_changed and new_items is not None:
             await _replace_items(session, note.id, item_rows, new_items)
             item_rows = (await _items_by_note(session, [note.id])).get(note.id, [])
-        return _view(updated, item_rows)
+        return await note_view(session, updated, item_rows)
 
 
 def _logical(rows: list[ItemView]) -> list[ItemView]:
@@ -464,7 +526,7 @@ async def finalize_to_trash(
             },
             touch_updated_at=False,
         )
-        return _view(updated, (await _items_by_note(session, [note.id])).get(note.id, []))
+        return await note_view(session, updated)
 
 
 # --- Pin, unpin and manual order (P5-T05: FR-021, FR-030, BR-024) ------------
@@ -492,7 +554,7 @@ async def set_pinned(
         items = (await _items_by_note(session, [note.id])).get(note.id, [])
         if pinned:
             if note.status == "ACTIVE" and note.is_pinned:
-                return _view(note, items)
+                return await note_view(session, note, items)
             values: dict[str, object] = {
                 "status": "ACTIVE",
                 "is_pinned": True,
@@ -500,13 +562,13 @@ async def set_pinned(
             }
         else:
             if not note.is_pinned:
-                return _view(note, items)
+                return await note_view(session, note, items)
             values = {
                 "is_pinned": False,
                 "sort_order": await top_of_section(session, user_id, "OTHERS"),
             }
         updated = await _bump(session, note, expected_version, values, touch_updated_at=False)
-        return _view(updated, items)
+        return await note_view(session, updated, items)
 
 
 async def move_note(
@@ -552,4 +614,4 @@ async def move_note(
             .execution_options(synchronize_session=False)
         )
         await session.refresh(note)
-        return _view(note, (await _items_by_note(session, [note.id])).get(note.id, []))
+        return await note_view(session, note)

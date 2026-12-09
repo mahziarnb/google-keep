@@ -28,7 +28,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import transaction
 from app.domain.notes import ItemIn, NoteType, check_body_length, validate_items
 from app.models import NoteChecklistItem
-from app.services.notes import NoteView, _bump, _check_writable, _items_by_note, _lock_note, _view
+from app.services.notes import (
+    NoteView,
+    _bump,
+    _check_writable,
+    _items_by_note,
+    _lock_note,
+    note_view,
+)
 from app.services.versions import snapshot_now
 
 
@@ -60,7 +67,7 @@ async def convert_note(
         _check_writable(note, expected_version)
         rows = (await _items_by_note(session, [note.id])).get(note.id, [])
         if note.note_type == to_type:
-            return _view(note, rows)
+            return await note_view(session, note, rows)
         shown = [(r.text, r.is_checked) for r in rows]  # display order
 
         if to_type == "CHECKLIST":
@@ -90,4 +97,4 @@ async def convert_note(
                 delete(NoteChecklistItem).where(NoteChecklistItem.note_id == note.id)
             )
         await session.flush()
-        return _view(updated, (await _items_by_note(session, [note.id])).get(note.id, []))
+        return await note_view(session, updated)

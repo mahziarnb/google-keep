@@ -11,6 +11,8 @@ The limit is the file limit plus a small allowance for the multipart
 boundaries and part headers; the endpoint checks the file itself exactly.
 """
 
+import re
+
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -20,8 +22,14 @@ FILE_LIMIT_BYTES = 5 * 1024 * 1024
 MULTIPART_ALLOWANCE = 64 * 1024
 BODY_LIMIT_BYTES = FILE_LIMIT_BYTES + MULTIPART_ALLOWANCE
 
-# (method, path) pairs that accept a file upload.
-UPLOAD_ROUTES = frozenset({("POST", "/api/profile/avatar")})
+# (method, path) pairs that accept a file upload. POST /api/notes also takes
+# JSON; a note body is far below this limit (BR-012: 20,000 characters).
+UPLOAD_ROUTES = frozenset({("POST", "/api/profile/avatar"), ("POST", "/api/notes")})
+_NOTE_IMAGES = re.compile(r"^/api/notes/[0-9A-Fa-f-]{36}/images$")
+
+
+def is_upload(method: str, path: str) -> bool:
+    return (method, path) in UPLOAD_ROUTES or (method == "POST" and bool(_NOTE_IMAGES.match(path)))
 
 
 class _TooLarge(BaseException):  # noqa: N818
@@ -36,7 +44,7 @@ class BodyLimitMiddleware:
         self.limit = limit
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or (scope["method"], scope["path"]) not in UPLOAD_ROUTES:
+        if scope["type"] != "http" or not is_upload(scope["method"], scope["path"]):
             await self.app(scope, receive, send)
             return
 
