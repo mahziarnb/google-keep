@@ -1,0 +1,231 @@
+// Notes board (P5-T09): FR-021, FR-030, NFR-006, NFR-008.
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { setFetch } from '../../../lib/api'
+import type { Board, Note } from '../../../lib/notes'
+import { safeNoteHtml } from '../../../lib/richText'
+import { useUiStore, VIEW_MODE_KEY } from '../../../stores/ui'
+import { fail, fakeServer, json } from '../../auth/__tests__/fakeServer'
+import BoardPage from '../BoardPage.vue'
+
+let seq = 0
+function note(overrides: Partial<Note> = {}): Note {
+  seq += 1
+  return {
+    id: `n${seq}`,
+    note_type: 'TEXT',
+    title: `یادداشت ${seq}`,
+    content_html: '<p>متن</p>',
+    color_code: 'DEFAULT',
+    is_pinned: false,
+    status: 'ACTIVE',
+    version: 1,
+    created_at: '2026-12-09T00:00:00Z',
+    updated_at: '2026-12-09T00:00:00Z',
+    items: [],
+    ...overrides,
+  }
+}
+
+async function mountBoard(): Promise<VueWrapper> {
+  const wrapper = mount(BoardPage, { attachTo: document.body })
+  await flushPromises()
+  return wrapper
+}
+
+function titles(wrapper: VueWrapper, sectionHeading?: string): string[] {
+  let root: Element = wrapper.element
+  if (sectionHeading) {
+    const h = [...wrapper.element.querySelectorAll('h2')].find((x) => x.textContent?.trim() === sectionHeading)
+    if (!h?.parentElement) throw new Error(`no section ${sectionHeading}`)
+    root = h.parentElement
+  }
+  return [...root.querySelectorAll('article h3')].map((x) => x.textContent?.trim() ?? '')
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  localStorage.clear()
+  seq = 0
+})
+afterEach(() => {
+  setFetch((...args) => fetch(...args))
+  document.body.innerHTML = ''
+})
+
+describe('board', () => {
+  it('test_fr021_board_shows_pinned_and_others_in_order', async () => {
+    const board: Board = {
+      pinned: [note({ title: 'پین ۱', is_pinned: true })],
+      others: [note({ title: 'سایر ۱' }), note({ title: 'سایر ۲' })],
+    }
+    fakeServer({ 'GET /api/notes': () => json(200, board) })
+    const wrapper = await mountBoard()
+    expect(titles(wrapper, 'پین‌شده')).toEqual(['پین ۱'])
+    expect(titles(wrapper, 'سایر یادداشت‌ها')).toEqual(['سایر ۱', 'سایر ۲'])
+  })
+
+  it('test_fr021_no_headings_without_pinned_notes', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [note()] }) })
+    const wrapper = await mountBoard()
+    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([])
+    expect(titles(wrapper)).toEqual(['یادداشت 1'])
+  })
+
+  it('test_nfr008_loading_shows_skeletons', async () => {
+    let release: (r: Response) => void = () => {}
+    fakeServer({ 'GET /api/notes': () => new Promise<Response>((r) => (release = r)) as never })
+    const wrapper = mount(BoardPage, { attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true)
+    release(json(200, { pinned: [], others: [] }))
+    await flushPromises()
+    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
+  })
+
+  it('test_nfr008_empty_board', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [] }) })
+    const wrapper = await mountBoard()
+    expect(wrapper.text()).toContain('یادداشت‌هایی که اضافه می‌کنید اینجا نمایش داده می‌شوند')
+  })
+
+  it('test_nfr008_load_error_offers_retry', async () => {
+    let calls = 0
+    fakeServer({
+      'GET /api/notes': () => (++calls === 1 ? fail(503, 'SERVICE_UNAVAILABLE') : json(200, { pinned: [], others: [note()] })),
+    })
+    const wrapper = await mountBoard()
+    expect(wrapper.find('[role="alert"]').text()).toContain('سرویس موقتاً در دسترس نیست')
+    const retry = [...wrapper.element.querySelectorAll('button')].find((b) => b.textContent?.includes('تلاش دوباره'))
+    retry!.click()
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(['یادداشت 1'])
+  })
+
+  it('test_fr021_checklist_card_shows_open_items_and_done_count', async () => {
+    const list = note({
+      note_type: 'CHECKLIST',
+      content_html: null,
+      items: [
+        { id: 'a', text: 'نان', is_checked: false },
+        { id: 'b', text: 'شیر', is_checked: false },
+        { id: 'c', text: 'پنیر', is_checked: true },
+        { id: 'd', text: 'تخم‌مرغ', is_checked: true },
+      ],
+    })
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [list] }) })
+    const wrapper = await mountBoard()
+    expect(wrapper.findAll('li').map((li) => li.text())).toEqual(['نان', 'شیر'])
+    expect(wrapper.text()).toContain('+ ۲ مورد انجام‌شده')
+  })
+
+  it('test_fr021_note_colour_class', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [note({ color_code: 'MINT' })] }) })
+    const wrapper = await mountBoard()
+    expect(wrapper.find('article').classes()).toContain('bg-note-mint')
+  })
+})
+
+describe('pin and unpin', () => {
+  it('test_fr030_pin_moves_card_to_top_of_pinned', async () => {
+    const a = note({ title: 'الف' })
+    const b = note({ title: 'ب', is_pinned: true })
+    const { calls, headers } = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [b], others: [a] }),
+      'POST /api/notes/n1/pin': () => json(200, { ...a, is_pinned: true, version: 2 }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="پین کردن"]').trigger('click')
+    await flushPromises()
+    expect(titles(wrapper, 'پین‌شده')).toEqual(['الف', 'ب'])
+    const pinCall = calls.findIndex((c) => c.route === 'POST /api/notes/n1/pin')
+    expect(headers[pinCall]?.['If-Match']).toBe('"1"')
+  })
+
+  it('test_fr030_unpin_moves_card_to_top_of_others', async () => {
+    const a = note({ title: 'الف', is_pinned: true, version: 4 })
+    const b = note({ title: 'ب' })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [a], others: [b] }),
+      'POST /api/notes/n1/unpin': () => json(200, { ...a, is_pinned: false, version: 5 }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="برداشتن پین"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('h2')).toHaveLength(0)
+    expect(titles(wrapper)).toEqual(['الف', 'ب'])
+  })
+
+  it('test_fr030_conflict_reloads_board_and_tells_user', async () => {
+    const a = note({ title: 'الف' })
+    let loads = 0
+    fakeServer({
+      'GET /api/notes': () => {
+        loads += 1
+        return json(200, loads === 1 ? { pinned: [], others: [a] } : { pinned: [], others: [{ ...a, title: 'تازه', version: 3 }] })
+      },
+      'POST /api/notes/n1/pin': () => json(409, { code: 'VERSION_CONFLICT', detail: { current_version: 3 } }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="پین کردن"]').trigger('click')
+    await flushPromises()
+    expect(loads).toBe(2)
+    expect(titles(wrapper)).toEqual(['تازه'])
+    expect(document.body.textContent).toContain('این یادداشت در دستگاه دیگری تغییر کرده است.')
+  })
+
+  it('test_fr030_mobile_menu_pins', async () => {
+    const a = note({ title: 'الف' })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      'POST /api/notes/n1/pin': () => json(200, { ...a, is_pinned: true, version: 2 }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="گزینه‌های یادداشت"]').trigger('click')
+    await flushPromises()
+    const sheet = document.querySelector('[role="dialog"]')!
+    expect(sheet.textContent).toContain('الف')
+    const pin = [...sheet.querySelectorAll('button')].find((b) => b.textContent?.includes('پین کردن'))!
+    expect(document.activeElement).toBe(pin)
+    pin.click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(titles(wrapper, 'پین‌شده')).toEqual(['الف'])
+  })
+
+  it('test_fr030_mobile_menu_closes_on_escape', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [note()] }) })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="گزینه‌های یادداشت"]').trigger('click')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+})
+
+describe('view mode', () => {
+  it('test_fr021_view_mode_is_kept_in_local_storage', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [note()] }) })
+    const wrapper = await mountBoard()
+    const ui = useUiStore()
+    expect(wrapper.find('.grid').exists()).toBe(true)
+    ui.viewMode = 'list'
+    await flushPromises()
+    expect(localStorage.getItem(VIEW_MODE_KEY)).toBe('list')
+    expect(wrapper.find('.grid').exists()).toBe(false)
+    // A new page load (new store) starts from the saved choice.
+    setActivePinia(createPinia())
+    expect(useUiStore().viewMode).toBe('list')
+  })
+})
+
+describe('rich text rendering', () => {
+  it('test_nfr006_card_html_keeps_only_allowed_tags', () => {
+    expect(safeNoteHtml('<h1>ع</h1><p><b>a</b><i>b</i><u>c</u></p>')).toBe('<h1>ع</h1><p><b>a</b><i>b</i><u>c</u></p>')
+    expect(safeNoteHtml('<p onclick="x()">a<script>alert(1)</script><img src=x onerror=alert(1)></p>')).toBe('<p>a</p>')
+    expect(safeNoteHtml('<p><a href="javascript:x">link</a> &lt;b&gt;</p>')).toBe('<p>link &lt;b&gt;</p>')
+    expect(safeNoteHtml(null)).toBe('')
+  })
+})

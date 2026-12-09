@@ -22,13 +22,13 @@
 | FR-012 | حذف ایمیل یا شماره تلفن از پروفایل | P4-T03، P4-T06 | `test_fr012_*` (P4-T03)<br>تست‌های P4-T06 | برنامه‌ریزی‌شده |
 | FR-013 | لغو درخواست موقت شناسه تماس (Cancel Pending Request) | P4-T02، P4-T06 | `test_fr013_*` (P4-T02)<br>تست‌های P4-T06 | برنامه‌ریزی‌شده |
 | FR-014 | مدیریت تصویر پروفایل (بارگذاری، برش، تغییر و حذف) | P4-T04، P4-T07 | `test_fr014_*` (P4-T04)<br>`test_fr014_*` و `test_br010_*` (P4-T07) | برنامه‌ریزی‌شده |
-| FR-015 | ایجاد، ویرایش یادداشت و تشخیص یادداشت خالی | P5-T01، P5-T02، P5-T07 | `test_fr015_*` (P5-T01)<br>تست‌های P5-T02<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
-| FR-016 | ذخیره خودکار، نمایش وضعیت ذخیره و بازیابی موقت با IndexedDB | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
-| FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T07 | `test_fr017_*` (P5-T02)<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
-| FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T07 | `test_fr018_*` (P5-T03)<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
-| FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
+| FR-015 | ایجاد، ویرایش یادداشت و تشخیص یادداشت خالی | P5-T01، P5-T02، P5-T11 | `test_fr015_*` (P5-T01)<br>تست‌های P5-T02<br>تست‌های P5-T11 | برنامه‌ریزی‌شده |
+| FR-016 | ذخیره خودکار، نمایش وضعیت ذخیره و بازیابی موقت با IndexedDB | P5-T11، P5-T12 | تست‌های P5-T11<br>تست‌های P5-T12 | برنامه‌ریزی‌شده |
+| FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T12 | `test_fr017_*` (P5-T02)<br>تست‌های P5-T12 | برنامه‌ریزی‌شده |
+| FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>تست‌های P5-T11 | برنامه‌ریزی‌شده |
+| FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11 | تست‌های P5-T11 | برنامه‌ریزی‌شده |
 | FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
-| FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T06 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>تست‌های P5-T06 | برنامه‌ریزی‌شده |
+| FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>تست‌های P5-T10 | برنامه‌ریزی‌شده |
 | FR-022 | ثبت، مشاهده و دانلود تاریخچه نسخه‌ها (Version History) | P5-T04، P5-T08 | `test_fr022_*` (P5-T04)<br>تست‌های P5-T08 | برنامه‌ریزی‌شده |
 | FR-023 | ایجاد و مدیریت چک‌لیست تک‌سطحی | P6-T01، P6-T08 | `test_fr023_*` (P6-T01)<br>تست‌های P6-T08 | برنامه‌ریزی‌شده |
 | FR-024 | تبدیل دوطرفه یادداشت متنی و چک‌لیستی | P6-T02، P6-T08 | `test_fr024_*` (P6-T02)<br>تست‌های P6-T08 | برنامه‌ریزی‌شده |
@@ -37,7 +37,7 @@
 | FR-027 | ایجاد، ویرایش نام و حذف برچسب (Label) | P6-T05، P6-T10 | `test_fr027_*` (P6-T05)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
 | FR-028 | تخصیص برچسب، فیلتر و مدیریت برچسب از طریق هشتگ (#) | P6-T06، P6-T10 | `test_fr028_*` (P6-T06)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
 | FR-029 | جست‌وجوی متنی، فیلتر لینک و ترکیب فیلترها | P7-T01، P7-T05 | `test_fr029_*` (P7-T01)<br>تست‌های P7-T05 | برنامه‌ریزی‌شده |
-| FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T06، P7-T02، P7-T06 | `test_fr030_*` (P5-T05)<br>تست‌های P5-T06<br>`test_fr030_archive_*` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
+| FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T09، P7-T02، P7-T06 | `test_fr030_*` (P5-T05)<br>`test_fr030_*` (P5-T09)<br>`test_fr030_archive_*` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-031 | انتقال به سطل زباله، بازیابی با حفظ وضعیت قبلی و حذف دائمی | P7-T03، P7-T06 | `test_fr031_*` (P7-T03)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-032 | حذف خودکار یادداشت‌های سطل زباله پس از ۷ روز | P7-T04 | `test_fr032_*` (P7-T04) | برنامه‌ریزی‌شده |
 | FR-033 | حذف خودکار ثبت‌نام‌ها و درخواست‌های موقت منقضی‌شده پس از ۲۴ ساعت | P4-T01، P7-T04 | `test_fr033_expired_request_is_not_shown` (P4-T01)<br>`test_fr033_*` (P7-T04) | برنامه‌ریزی‌شده |
@@ -51,10 +51,10 @@
 | NFR-003 | اعتبارسنجی و ابطال فوری نشست | P3-T06، P8-T02 | `test_nfr003_expired_session_401` (P3-T06)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 | NFR-004 | امنیت چرخش توکن | P3-T07، P8-T02 | `test_nfr004_concurrent_refresh` (P3-T07)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 | NFR-005 | امنیت آپلود فایل | P4-T04، P6-T03، P8-T02 | `test_nfr005_magic_bytes` (P4-T04)<br>تست‌های P6-T03<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
-| NFR-006 | امنیت محتوای غنی (XSS) | P5-T03، P8-T02 | `test_nfr006_*` (P5-T03)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
+| NFR-006 | امنیت محتوای غنی (XSS) | P5-T03، P5-T09، P8-T02 | `test_nfr006_*` (P5-T03)<br>`test_nfr006_card_html_keeps_only_allowed_tags` (P5-T09)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 | NFR-007 | عملیات اتمیک (Atomicity) | P3-T04، P3-T07، P4-T02، P4-T03، P5-T02 | `test_nfr007_register_atomic` (P3-T04)<br>`test_nfr007_rotation_atomic` (P3-T07)<br>`test_nfr007_contact_replace_atomic` (P4-T02)<br>`test_nfr007_contact_delete_atomic` (P4-T03)<br>`test_nfr007_version_update_atomic` (P5-T02) | برنامه‌ریزی‌شده |
-| NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T06، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>تست‌های P5-T06<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
-| NFR-009 | تاب‌آوری ذخیره خودکار | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
+| NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T09، P5-T10، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>`test_nfr008_*` (P5-T09)<br>تست‌های P5-T10<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
+| NFR-009 | تاب‌آوری ذخیره خودکار | P5-T12 | تست‌های P5-T12 | برنامه‌ریزی‌شده |
 | NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T05<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
 | NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>`test_nfr011_registration_otp_limits`، `test_nfr011_limits_are_configurable` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 
@@ -94,7 +94,7 @@
 | --- | --- | --- | --- | --- |
 | UC-001 | ثبت‌نام نیمه‌تمام، تأیید OTP و بازگشت با کوکی ادامه ثبت‌نام | P3-T03، P3-T04، P3-T13، P8-T01 | `test_uc001_pending_registration` (P3-T03)<br>`test_uc001_flow` (P3-T04)<br>`test_uc001_*` در Vitest و سناریوی دستی `frontend/e2e/UC-001.md` (P3-T13)<br>`e2e/uc001.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-002 | تغییر ایمیل در پروفایل بدون رزرو انحصاری و با تضمین اتمیک | P4-T02، P4-T06، P8-T01 | `test_uc002_email_change_keeps_old_until_verified`، `test_br008_no_reservation_and_atomic_recheck`، `test_fr010_concurrent_verifications_one_wins` (P4-T02)<br>`e2e/uc002.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
-| UC-003 | ویرایش هم‌زمان یادداشت در دو دستگاه و مدیریت خطای تعارض (409) | P5-T02، P5-T07، P8-T01 | `test_uc003_two_devices` (P5-T02)<br>سناریوی E2E UC-003 (P5-T07)<br>`e2e/uc003.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
+| UC-003 | ویرایش هم‌زمان یادداشت در دو دستگاه و مدیریت خطای تعارض (409) | P5-T02، P5-T12، P8-T01 | `test_uc003_two_devices` (P5-T02)<br>سناریوی دستی UC-003 (P5-T12)<br>`e2e/uc003.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-004 | تشخیص استفاده مجدد از Refresh Token مصرف‌شده (Reuse Detection) | P3-T07، P8-T01 | `test_uc004_reuse_detection` (P3-T07)<br>`e2e/uc004.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-005 | تبدیل چک‌لیست به متن، هشتگ مستقل و جست‌وجوی ترکیبی | P6-T02، P6-T06، P7-T01، P8-T01 | `test_uc005_convert` (P6-T02)<br>`test_uc005_hashtag` (P6-T06)<br>تست‌های P7-T01<br>`e2e/uc005.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-006 | پین/Unpin، آرشیو، سطل زباله، بازیابی و دانلود تاریخچه متنی | P5-T04، P5-T05، P7-T02، P7-T03، P7-T06، P8-T01 | `test_uc006_download_txt` (P5-T04)<br>`test_uc006_unpin_to_top` (P5-T05)<br>`test_uc006_archive_unpins` (P7-T02)<br>`test_uc006_restore_archived` (P7-T03)<br>سناریوی E2E UC-006 (P7-T06)<br>`e2e/uc006.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |

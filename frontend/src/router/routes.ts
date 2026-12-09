@@ -18,8 +18,8 @@ declare module 'vue-router' {
 
 const ShellPlaceholder = () => import('../pages/app/ShellPlaceholderPage.vue')
 
-// App pages are placeholders until their phase (P5 board, P7 archive,
-// trash, labels and search).
+// App pages other than the board are placeholders until their phase (P7
+// archive, trash, labels and search).
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -29,7 +29,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'notes',
-        component: ShellPlaceholder,
+        component: () => import('../pages/board/BoardPage.vue'),
         meta: { title: 'یادداشت‌ها', icon: 'note', emptyTitle: 'یادداشت‌هایی که اضافه می‌کنید اینجا نمایش داده می‌شوند' },
       },
       {

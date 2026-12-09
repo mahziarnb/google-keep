@@ -20,10 +20,12 @@ export type IconName =
   | 'menu'
   | 'more'
   | 'pencil'
+  | 'pin'
   | 'user'
   | 'note'
   | 'refresh'
   | 'search'
+  | 'square'
   | 'tag'
   | 'trash'
 
@@ -52,11 +54,13 @@ const PATHS: Record<IconName, string[]> = {
   logout: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4', 'M6 12h10'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   pencil: ['M15.5 4.5l4 4L9 19H5v-4z', 'M13 7l4 4'],
+  pin: ['M9 4h6l-1 6 3 3H7l3-3z', 'M12 13v7'],
   user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M4.5 20a7.5 7.5 0 0 1 15 0'],
   more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
   note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
   refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
   search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'm16 16 4 4'],
+  square: ['M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z'],
   tag: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.1'],
   trash: ['M4.5 6.5h15', 'M9 6.5V4h6v2.5', 'M6.5 6.5l1 13.5h9l1-13.5', 'M10 10.5v6', 'M14 10.5v6'],
 }
