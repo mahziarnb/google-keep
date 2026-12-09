@@ -5,6 +5,7 @@ constraints (title trimmed, item text 1 to 500, plain text <= 20,000) are the
 last line of defence behind them.
 """
 
+import uuid
 from dataclasses import dataclass
 from typing import Literal
 
@@ -32,18 +33,45 @@ def validate_title(raw: str) -> str:
     return title
 
 
+@dataclass(frozen=True)
+class ItemPatch:
+    """One item of a checklist save (P6-T01): id None for a new item."""
+
+    id: uuid.UUID | None
+    text: str
+    is_checked: bool = False
+
+
+def _check_item_limits(texts: list[str]) -> None:
+    if len(texts) > ITEMS_MAX:
+        raise AppError(422, "CHECKLIST_TOO_MANY_ITEMS", {"max": ITEMS_MAX})
+    if any(len(t) > ITEM_MAX for t in texts):
+        raise AppError(422, "CHECKLIST_ITEM_TOO_LONG", {"max": ITEM_MAX})
+    if sum(len(t) for t in texts) > BODY_MAX:
+        raise AppError(422, "CONTENT_TOO_LONG", {"max": BODY_MAX})
+
+
 def validate_items(raw: list[ItemIn]) -> list[ItemIn]:
     """BR-017: drop empty items (BR-011: they are not content), then check the limits.
 
     The order of the list is the display order.
     """
     items = [ItemIn(i.text.strip(), i.is_checked) for i in raw if i.text.strip()]
-    if len(items) > ITEMS_MAX:
-        raise AppError(422, "CHECKLIST_TOO_MANY_ITEMS", {"max": ITEMS_MAX})
-    if any(len(i.text) > ITEM_MAX for i in items):
-        raise AppError(422, "CHECKLIST_ITEM_TOO_LONG", {"max": ITEM_MAX})
-    if sum(len(i.text) for i in items) > BODY_MAX:
-        raise AppError(422, "CONTENT_TOO_LONG", {"max": BODY_MAX})
+    _check_item_limits([i.text for i in items])
+    return items
+
+
+def validate_item_patches(raw: list[ItemPatch]) -> list[ItemPatch]:
+    """FR-023, BR-017: the whole list of a checklist save, in sort order.
+
+    Empty items are dropped and not counted (BR-011); an item id may appear
+    only once.
+    """
+    items = [ItemPatch(i.id, i.text.strip(), i.is_checked) for i in raw if i.text.strip()]
+    ids = [i.id for i in items if i.id is not None]
+    if len(ids) != len(set(ids)):
+        raise AppError(422, "VALIDATION_ERROR")
+    _check_item_limits([i.text for i in items])
     return items
 
 

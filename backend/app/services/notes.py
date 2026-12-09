@@ -34,17 +34,19 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.db import transaction
 from app.domain.notes import (
     ItemIn,
+    ItemPatch,
     NoteType,
     check_body_length,
     has_valid_content,
     note_empty,
+    validate_item_patches,
     validate_items,
     validate_title,
 )
@@ -59,6 +61,9 @@ class ItemView:
     id: uuid.UUID
     text: str
     is_checked: bool
+    # The item's place in the list regardless of its tick (P6-T01): unticking
+    # puts it back here among the unchecked items (design document 4.3).
+    sort_order: int
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,7 @@ async def _items_by_note(
             NoteChecklistItem.id,
             NoteChecklistItem.text,
             NoteChecklistItem.is_checked,
+            NoteChecklistItem.sort_order,
         )
         .where(NoteChecklistItem.note_id.in_(note_ids))
         .order_by(
@@ -108,7 +114,7 @@ async def _items_by_note(
     )
     result: dict[uuid.UUID, list[ItemView]] = {}
     for r in rows:
-        result.setdefault(r.note_id, []).append(ItemView(r.id, r.text, r.is_checked))
+        result.setdefault(r.note_id, []).append(ItemView(r.id, r.text, r.is_checked, r.sort_order))
     return result
 
 
@@ -293,17 +299,27 @@ async def update_content(
     body_given: bool,
     content_html: str | None,
     first_save_in_session: bool,
+    items: list[ItemPatch] | None = None,
 ) -> NoteView:
-    """FR-015 and FR-017: a new title and/or body for the note."""
+    """FR-015, FR-017 and FR-023: a new title, body or checklist for the note.
+
+    `items` (CHECKLIST only; None: unchanged) is the whole list in sort
+    order: adding, editing, ticking, moving and deleting items, "untick all"
+    and "delete ticked items" all arrive as one new list (A-33). Items keep
+    their id; an item without an id is new; an item left out is deleted.
+    """
     new_title = validate_title(title) if title is not None else None
     body = clean_body(content_html) if body_given else None
     if body is not None:
         check_body_length(body[1])
+    new_items = validate_item_patches(items) if items is not None else None
 
     async with transaction(session):
         note = await _lock_note(session, user_id, note_id)
         _check_writable(note, expected_version)
         if body_given and content_html is not None and note.note_type != "TEXT":
+            raise AppError(422, "NOTE_TYPE_MISMATCH")
+        if new_items is not None and note.note_type != "CHECKLIST":
             raise AppError(422, "NOTE_TYPE_MISMATCH")
 
         final_title = note.title if new_title is None else new_title
@@ -317,13 +333,22 @@ async def update_content(
                 select(func.count()).select_from(NoteImage).where(NoteImage.note_id == note.id)
             )
         ).scalar_one()
-        items_now = [ItemIn(i.text, i.is_checked) for i in item_rows]
+        if new_items is not None:
+            known = {i.id for i in item_rows}
+            if any(i.id is not None and i.id not in known for i in new_items):
+                raise AppError(422, "CHECKLIST_ITEM_NOT_FOUND")
+            items_now = [ItemIn(i.text, i.is_checked) for i in new_items]
+        else:
+            items_now = [ItemIn(i.text, i.is_checked) for i in item_rows]
         if not has_valid_content(final_title, final_plain, items_now, int(image_count)):
             raise note_empty()
 
-        text_changed = (final_title, final_plain) != (note.title, note.content_plain_text)
+        items_changed = new_items is not None and _item_rows_change(item_rows, new_items)
+        text_changed = (final_title, final_plain) != (note.title, note.content_plain_text) or (
+            items_changed and _display(item_rows) != _display_patches(new_items or [])
+        )
         format_changed = final_html != note.content_html
-        if not (text_changed or format_changed):
+        if not (text_changed or format_changed or items_changed):
             return _view(note, item_rows)
         if text_changed:
             await snapshot_before_save(
@@ -343,7 +368,75 @@ async def update_content(
             },
             touch_updated_at=True,
         )
+        if items_changed and new_items is not None:
+            await _replace_items(session, note.id, item_rows, new_items)
+            item_rows = (await _items_by_note(session, [note.id])).get(note.id, [])
         return _view(updated, item_rows)
+
+
+def _logical(rows: list[ItemView]) -> list[ItemView]:
+    return sorted(rows, key=lambda r: r.sort_order)
+
+
+def _item_rows_change(rows: list[ItemView], new: list[ItemPatch]) -> bool:
+    """Anything to store: a different list of ids, texts, ticks or order."""
+    old = [(r.id, r.text, r.is_checked) for r in _logical(rows)]
+    return old != [(i.id, i.text, i.is_checked) for i in new]
+
+
+def _display(rows: list[ItemView]) -> list[tuple[str, bool]]:
+    """What a snapshot records: text and tick in display order (design document 2.7)."""
+    ordered = sorted(rows, key=lambda r: (r.is_checked, r.sort_order))
+    return [(r.text, r.is_checked) for r in ordered]
+
+
+def _display_patches(new: list[ItemPatch]) -> list[tuple[str, bool]]:
+    ordered = sorted(enumerate(new), key=lambda p: (p[1].is_checked, p[0]))
+    return [(i.text, i.is_checked) for _, i in ordered]
+
+
+async def _replace_items(
+    session: AsyncSession, note_id: uuid.UUID, rows: list[ItemView], new: list[ItemPatch]
+) -> None:
+    """Store the new list: sort_order 0, 1, 2, ... in list order.
+
+    uq_checklist_note_sort_order is deferred, so renumbering in any order is
+    fine inside the transaction. A row's updated_at changes only with it.
+    """
+    keep = {i.id for i in new if i.id is not None}
+    gone = [r.id for r in rows if r.id not in keep]
+    if gone:
+        await session.execute(
+            delete(NoteChecklistItem).where(
+                NoteChecklistItem.note_id == note_id, NoteChecklistItem.id.in_(gone)
+            )
+        )
+    current = {r.id: r for r in rows}
+    for position, item in enumerate(new):
+        if item.id is None:
+            session.add(
+                NoteChecklistItem(
+                    note_id=note_id,
+                    text=item.text,
+                    is_checked=item.is_checked,
+                    sort_order=position,
+                )
+            )
+            continue
+        row = current[item.id]
+        if (row.text, row.is_checked, row.sort_order) != (item.text, item.is_checked, position):
+            await session.execute(
+                update(NoteChecklistItem)
+                .where(NoteChecklistItem.id == item.id, NoteChecklistItem.note_id == note_id)
+                .values(
+                    text=item.text,
+                    is_checked=item.is_checked,
+                    sort_order=position,
+                    updated_at=func.now(),
+                )
+                .execution_options(synchronize_session=False)
+            )
+    await session.flush()
 
 
 async def finalize_to_trash(

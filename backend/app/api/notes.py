@@ -3,7 +3,8 @@
 POST /api/notes             create a note; 201 with ETag: "1"
 GET  /api/notes             the active board: {pinned: [...], others: [...]}, no paging
 GET  /api/notes/{note_id}   one note, with ETag: "<version>" (design document 4.3)
-PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or
+PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or the
+                            whole checklist (items, P6-T01), or
                             {finalize_empty_to_trash: true} on leaving an
                             emptied note (design document 4.5)
 POST /api/notes/{note_id}/pin     If-Match; top of Pinned (archived: back to ACTIVE)
@@ -30,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.db import get_session
-from app.domain.notes import ItemIn
+from app.domain.notes import ItemIn, ItemPatch
 from app.security.deps import CurrentUser, current_user
 from app.services.notes import (
     NoteView,
@@ -61,12 +62,24 @@ class NoteCreateIn(BaseModel):
     items: list[ItemCreateIn] = Field(default_factory=list)
 
 
+class ItemPatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Left out (or null) for a new item.
+    id: uuid.UUID | None = None
+    text: str
+    is_checked: bool = False
+
+
 class NotePatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str | None = None
     # TEXT only. null removes the body; leaving the field out keeps it.
     content_html: str | None = None
+    # CHECKLIST only (FR-023, A-33): the whole list in sort order, ticked items
+    # included where they belong; leaving the field out keeps the list.
+    items: list[ItemPatchIn] | None = Field(default=None, max_length=1000)
     # The first content save after the editor was opened (BR-016 rule 1).
     first_save_in_session: bool = False
     # Leaving the editor with empty content (design document 4.5); alone.
@@ -93,6 +106,8 @@ class ItemOut(BaseModel):
     id: uuid.UUID
     text: str
     is_checked: bool
+    # Place in the list regardless of the tick; items come in display order.
+    sort_order: int
 
 
 class NoteOut(BaseModel):
@@ -126,7 +141,10 @@ def note_out(view: NoteView) -> NoteOut:
         version=view.version,
         created_at=view.created_at,
         updated_at=view.updated_at,
-        items=[ItemOut(id=i.id, text=i.text, is_checked=i.is_checked) for i in view.items],
+        items=[
+            ItemOut(id=i.id, text=i.text, is_checked=i.is_checked, sort_order=i.sort_order)
+            for i in view.items
+        ],
     )
 
 
@@ -206,10 +224,12 @@ async def edit(
 ) -> NoteOut:
     fields = body.model_fields_set
     if body.finalize_empty_to_trash:
-        if fields & {"title", "content_html", "first_save_in_session"}:
+        if fields & {"title", "content_html", "first_save_in_session", "items"}:
             raise AppError(422, "VALIDATION_ERROR")
         view = await finalize_to_trash(session, user.id, note_id, version)
     else:
+        if "items" in fields and body.items is None:
+            raise AppError(422, "VALIDATION_ERROR")
         view = await update_content(
             session,
             user.id,
@@ -219,6 +239,11 @@ async def edit(
             body_given="content_html" in fields,
             content_html=body.content_html,
             first_save_in_session=body.first_save_in_session,
+            items=(
+                [ItemPatch(i.id, i.text, i.is_checked) for i in body.items]
+                if body.items is not None
+                else None
+            ),
         )
     response.headers["ETag"] = etag(view.version)
     return note_out(view)
