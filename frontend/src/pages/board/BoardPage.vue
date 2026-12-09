@@ -11,18 +11,28 @@
 // list, so a card never leaves Pinned or Others. A mouse drags at once; on
 // touch screens a long press (300 ms) starts the drag, so scrolling the
 // board still works. The empty dashed box shows where the card will land.
-import { computed, onMounted, ref } from 'vue'
+//
+// New notes and editing (P5-T11): the "write a note" box on desktop and the
+// + button on phones open the editor for a new note; a click on a card
+// opens it for that note. The board shows what the editor saved.
+// The open editor is in the address (?note=<id> or ?note=new), so the
+// phone's back button closes it like a page, and a refresh reopens it.
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
 
+import AppIcon from '../../components/base/AppIcon.vue'
 import AppToast from '../../components/base/AppToast.vue'
 import EmptyState from '../../components/base/EmptyState.vue'
 import ErrorBanner from '../../components/base/ErrorBanner.vue'
 import NoteCardSkeleton from '../../components/base/NoteCardSkeleton.vue'
 import CardMenuSheet from '../../components/board/CardMenuSheet.vue'
 import NoteCard from '../../components/board/NoteCard.vue'
+import NoteEditor from '../../components/editor/NoteEditor.vue'
 import { errorMessage } from '../../lib/errors.fa'
 import { mountRtlGrid } from '../../lib/sortableRtlGrid'
 import type { Note } from '../../lib/notes'
+import type { CloseResult } from '../../lib/noteSession'
 import { useBoardStore, type SectionName } from '../../stores/board'
 import { useUiStore } from '../../stores/ui'
 
@@ -32,7 +42,21 @@ const board = useBoardStore()
 const ui = useUiStore()
 
 const menuNote = ref<Note | null>(null)
-const toast = ref<{ id: number; message: string } | null>(null)
+const toast = ref<{ id: number; message: string; tone: 'error' | 'info' } | null>(null)
+/** The note in the editor; `note: null` is a new note. */
+const editing = ref<{ key: number; note: Note | null } | null>(null)
+const editorRef = ref<InstanceType<typeof NoteEditor> | null>(null)
+let editorKey = 0
+const route = useRoute()
+const router = useRouter()
+/** The editor's address entry was added by this page (so Back removes it). */
+let addressPushed = false
+
+/** The note id in the address, 'new', or null. */
+function noteInAddress(): string | null {
+  const value = route.query.note
+  return typeof value === 'string' && value !== '' ? value : null
+}
 let toastId = 0
 
 const isEmpty = computed(() => board.pinned.length === 0 && board.others.length === 0)
@@ -42,16 +66,78 @@ const layoutClass = computed(() =>
     : 'board-cards grid grid-cols-2 items-start gap-2.5 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-4',
 )
 
-onMounted(() => {
-  void board.load()
+onMounted(async () => {
+  await board.load()
+  // A refresh with the editor open: open it again, if the note is here.
+  const wanted = noteInAddress()
+  if (wanted === null) return
+  const note = wanted === 'new' ? null : [...board.pinned, ...board.others].find((n) => n.id === wanted)
+  if (note === undefined) void router.replace({ query: {} })
+  else editing.value = { key: ++editorKey, note }
 })
+
+// Back button (or any change of the address) while the editor is open:
+// close it as the close button would. If the last save failed, the editor
+// stays open and its address comes back.
+watch(
+  () => route.query.note,
+  async () => {
+    if (!editing.value || noteInAddress() !== null) return
+    const current = editing.value
+    const done = (await editorRef.value?.close()) ?? true
+    if (!done && editing.value === current) {
+      addressPushed = true
+      void router.push({ query: { note: editorRef.value?.session.note.value?.id ?? 'new' } })
+    }
+  },
+)
 
 function pinFromMenu(): void {
   if (menuNote.value) void togglePin(menuNote.value)
 }
 
 function showError(code: string | null): void {
-  if (code) toast.value = { id: ++toastId, message: errorMessage(code) }
+  if (code) toast.value = { id: ++toastId, message: errorMessage(code), tone: 'error' }
+}
+
+// A drag ends with a mouse-up on the card, and the browser may follow it
+// with a click: that click must not open the editor.
+let dragging = false
+
+function onDragStart(): void {
+  dragging = true
+}
+
+function onDragEnd(): void {
+  setTimeout(() => {
+    dragging = false
+  }, 0)
+}
+
+function openEditor(note: Note | null): void {
+  if (dragging || editing.value) return
+  editing.value = { key: ++editorKey, note }
+  addressPushed = true
+  void router.push({ query: { note: note?.id ?? 'new' } })
+}
+
+/** Saved from the editor: update the card; a new note gets its id in the address. */
+function onSaved(note: Note): void {
+  board.upsert(note)
+  if (noteInAddress() === 'new') void router.replace({ query: { note: note.id } })
+}
+
+function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void {
+  editing.value = null
+  if (noteInAddress() !== null) {
+    if (addressPushed) router.back()
+    else void router.replace({ query: {} })
+  }
+  addressPushed = false
+  if (result.kind === 'trashed') {
+    board.remove(result.note.id)
+    toast.value = { id: ++toastId, message: 'یادداشت خالی به سطل زباله منتقل شد.', tone: 'info' }
+  }
 }
 
 async function togglePin(note: Note): Promise<void> {
@@ -105,6 +191,15 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
   <section aria-labelledby="board-heading">
     <h1 id="board-heading" class="sr-only">یادداشت‌ها</h1>
 
+    <!-- New note (Board mockup): desktop box; phones use the + button. -->
+    <button
+      type="button"
+      class="mx-auto mb-8 hidden h-[52px] w-full max-w-[600px] items-center rounded-card border border-border bg-surface px-4 text-start text-[15px] text-text-muted shadow-[0_1px_3px_rgba(28,32,36,.08)] hover:shadow-[0_2px_6px_rgba(28,32,36,.12)] focus-visible:outline-2 focus-visible:outline-primary md:flex"
+      @click="openEditor(null)"
+    >
+      یادداشت بنویسید…
+    </button>
+
     <div v-if="board.status === 'loading' || board.status === 'idle'" :class="layoutClass" aria-busy="true">
       <span class="sr-only" role="status">در حال بارگذاری یادداشت‌ها</span>
       <NoteCardSkeleton v-for="i in 6" :key="i" :lines="i % 3 + 1" />
@@ -131,6 +226,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
           group="pinned"
           v-bind="dragOptions"
           @change="onChange('pinned', $event)"
+          @start="onDragStart"
+          @end="onDragEnd"
         >
           <template #item="{ element: note }">
             <NoteCard
@@ -138,6 +235,7 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
               :busy="board.busy.has(note.id)"
               @toggle-pin="togglePin(note)"
               @open-menu="menuNote = note"
+              @open="openEditor(note)"
             />
           </template>
         </draggable>
@@ -155,6 +253,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
           group="others"
           v-bind="dragOptions"
           @change="onChange('others', $event)"
+          @start="onDragStart"
+          @end="onDragEnd"
         >
           <template #item="{ element: note }">
             <NoteCard
@@ -162,6 +262,7 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
               :busy="board.busy.has(note.id)"
               @toggle-pin="togglePin(note)"
               @open-menu="menuNote = note"
+              @open="openEditor(note)"
             />
           </template>
         </draggable>
@@ -175,13 +276,32 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
       @toggle-pin="pinFromMenu"
     />
 
+    <!-- New note on phones (MBoard mockup). -->
+    <button
+      type="button"
+      aria-label="یادداشت جدید"
+      class="fixed bottom-6 left-4 z-30 inline-flex size-15 items-center justify-center rounded-[18px] bg-primary text-white shadow-[0_6px_18px_rgba(15,110,98,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
+      @click="openEditor(null)"
+    >
+      <AppIcon name="plus" :size="28" />
+    </button>
+
+    <NoteEditor
+      v-if="editing"
+      ref="editorRef"
+      :key="editing.key"
+      :note="editing.note"
+      @saved="onSaved"
+      @closed="onEditorClosed"
+    />
+
     <div class="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-center" aria-live="polite">
       <AppToast
         v-if="toast"
         :key="toast.id"
         class="pointer-events-auto"
         :message="toast.message"
-        tone="error"
+        :tone="toast.tone"
         @close="toast = null"
       />
     </div>

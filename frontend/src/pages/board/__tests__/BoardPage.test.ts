@@ -1,7 +1,8 @@
-// Notes board (P5-T09): FR-021, FR-030, NFR-006, NFR-008.
+// Notes board (P5-T09, P5-T11): FR-015, FR-021, FR-030, NFR-006, NFR-008.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { setFetch } from '../../../lib/api'
 import { errorMessage } from '../../../lib/errors.fa'
@@ -30,8 +31,14 @@ function note(overrides: Partial<Note> = {}): Note {
   }
 }
 
-async function mountBoard(): Promise<VueWrapper> {
-  const wrapper = mount(BoardPage, { attachTo: document.body })
+let router: Router
+const mounted: VueWrapper[] = []
+
+async function mountBoard(path = '/'): Promise<VueWrapper> {
+  router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', name: 'notes', component: BoardPage }] })
+  await router.push(path)
+  const wrapper = mount(BoardPage, { attachTo: document.body, global: { plugins: [router] } })
+  mounted.push(wrapper)
   await flushPromises()
   return wrapper
 }
@@ -52,6 +59,7 @@ beforeEach(() => {
   seq = 0
 })
 afterEach(() => {
+  for (const w of mounted.splice(0)) if (w.vm) w.unmount()
   setFetch((...args) => fetch(...args))
   document.body.innerHTML = ''
 })
@@ -78,8 +86,7 @@ describe('board', () => {
   it('test_nfr008_loading_shows_skeletons', async () => {
     let release: (r: Response) => void = () => {}
     fakeServer({ 'GET /api/notes': () => new Promise<Response>((r) => (release = r)) as never })
-    const wrapper = mount(BoardPage, { attachTo: document.body })
-    await flushPromises()
+    const wrapper = await mountBoard()
     expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true)
     release(json(200, { pinned: [], others: [] }))
     await flushPromises()
@@ -314,5 +321,108 @@ describe('drag and drop', () => {
       expect(p.rtlGrid).toBe(true)
       expect(p.filter).toBe('button')
     }
+  })
+})
+
+describe('editor on the board (P5-T11)', () => {
+  const dialog = () => document.querySelector('[aria-label="ویرایش یادداشت"]')
+  const button = (text: string) =>
+    [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement
+
+  it('test_fr015_composer_creates_note_on_top', async () => {
+    const existing = note({ title: 'قدیمی' })
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [existing] }),
+      'POST /api/notes': (b) => json(201, note({ id: 'fresh', ...(b as object) })),
+      'POST /api/notes/fresh/versions/flush': () => json(200, { created: true }),
+    })
+    const wrapper = await mountBoard()
+    button('یادداشت بنویسید…').click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    expect(router.currentRoute.value.query.note).toBe('new')
+    const title = document.querySelector('textarea[aria-label="عنوان یادداشت"]') as HTMLTextAreaElement
+    title.value = 'خرید'
+    title.dispatchEvent(new Event('input'))
+    button('بستن').click()
+    await flushPromises()
+    expect(server.calls.find((c) => c.route === 'POST /api/notes')?.body).toMatchObject({
+      note_type: 'TEXT',
+      title: 'خرید',
+    })
+    expect(dialog()).toBeNull()
+    expect(titles(wrapper)).toEqual(['خرید', 'قدیمی'])
+  })
+
+  it('test_fr015_mobile_new_note_button_opens_editor', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [] }) })
+    await mountBoard()
+    ;(document.querySelector('button[aria-label="یادداشت جدید"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+  })
+
+  it('test_fr016_card_click_opens_editor_and_saves_in_place', async () => {
+    const a = note({ title: 'الف' })
+    const b = note({ title: 'ب' })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a, b] }),
+      [`PATCH /api/notes/${b.id}`]: (body) => json(200, { ...b, ...(body as object), version: 2 }),
+      [`POST /api/notes/${b.id}/versions/flush`]: () => json(200, { created: true }),
+    })
+    const wrapper = await mountBoard()
+    ;(document.querySelectorAll('main article, article')[1] as HTMLElement).click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.note).toBe(b.id)
+    const title = document.querySelector('textarea[aria-label="عنوان یادداشت"]') as HTMLTextAreaElement
+    title.value = 'ب تازه'
+    title.dispatchEvent(new Event('input'))
+    button('بستن').click()
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(['الف', 'ب تازه'])
+  })
+
+  it('test_fr015_emptied_note_leaves_board_with_message', async () => {
+    const a = note({ title: 'الف', content_html: null })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      [`PATCH /api/notes/${a.id}`]: () => json(200, { ...a, status: 'TRASHED', version: 2 }),
+    })
+    const wrapper = await mountBoard()
+    ;(document.querySelector('article') as HTMLElement).click()
+    await flushPromises()
+    const title = document.querySelector('textarea[aria-label="عنوان یادداشت"]') as HTMLTextAreaElement
+    title.value = ''
+    title.dispatchEvent(new Event('input'))
+    button('بستن').click()
+    await flushPromises()
+    expect(titles(wrapper)).toEqual([])
+    expect(document.body.textContent).toContain('یادداشت خالی به سطل زباله منتقل شد.')
+  })
+
+  it('test_fr015_back_button_closes_editor', async () => {
+    const a = note({ title: 'الف' })
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [a] }) })
+    await mountBoard()
+    ;(document.querySelector('article') as HTMLElement).click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    await router.push({ query: {} })
+    await flushPromises()
+    expect(dialog()).toBeNull()
+  })
+
+  it('test_fr015_address_reopens_editor_after_refresh', async () => {
+    const a = note({ title: 'الف' })
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [a] }) })
+    await mountBoard(`/?note=${a.id}`)
+    expect((document.querySelector('textarea[aria-label="عنوان یادداشت"]') as HTMLTextAreaElement).value).toBe('الف')
+  })
+
+  it('test_fr015_unknown_note_in_address_is_ignored', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [] }) })
+    await mountBoard('/?note=missing')
+    expect(dialog()).toBeNull()
+    expect(router.currentRoute.value.query.note).toBeUndefined()
   })
 })

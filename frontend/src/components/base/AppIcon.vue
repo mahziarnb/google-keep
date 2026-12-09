@@ -10,6 +10,7 @@ export type IconName =
   | 'arrow-back'
   | 'check'
   | 'check-square'
+  | 'cloud-check'
   | 'close'
   | 'crop'
   | 'eye'
@@ -21,6 +22,8 @@ export type IconName =
   | 'more'
   | 'pencil'
   | 'pin'
+  | 'plus'
+  | 'redo'
   | 'user'
   | 'note'
   | 'refresh'
@@ -28,6 +31,7 @@ export type IconName =
   | 'square'
   | 'tag'
   | 'trash'
+  | 'undo'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 20 })
 
@@ -38,6 +42,7 @@ const PATHS: Record<IconName, string[]> = {
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'check-square': ['M4 4h16v16H4z', 'm8.5 12 2.5 2.5 4.5-5'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
+  'cloud-check': ['M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z', 'M9.5 13.5l2 2 3.5-4'],
   crop: ['M6 2.5V18h15.5', 'M2.5 6H18v15.5'],
   eye: [
     'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z',
@@ -55,6 +60,9 @@ const PATHS: Record<IconName, string[]> = {
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   pencil: ['M15.5 4.5l4 4L9 19H5v-4z', 'M13 7l4 4'],
   pin: ['M9 4h6l-1 6 3 3H7l3-3z', 'M12 13v7'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  // Undo and redo as drawn for right-to-left (EditorText mockup).
+  redo: ['M9 14L4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'],
   user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M4.5 20a7.5 7.5 0 0 1 15 0'],
   more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
   note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
@@ -62,6 +70,7 @@ const PATHS: Record<IconName, string[]> = {
   search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'm16 16 4 4'],
   square: ['M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z'],
   tag: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.1'],
+  undo: ['M15 14l5-5-5-5', 'M20 9H10a6 6 0 0 0 0 12h3'],
   trash: ['M4.5 6.5h15', 'M9 6.5V4h6v2.5', 'M6.5 6.5l1 13.5h9l1-13.5', 'M10 10.5v6', 'M14 10.5v6'],
 }
 

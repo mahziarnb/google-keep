@@ -103,6 +103,8 @@ export interface RequestOptions {
   form?: FormData
   headers?: Record<string, string>
   signal?: AbortSignal
+  /** Let the request finish after the page is closed (pagehide). */
+  keepalive?: boolean
 }
 
 /** Call the API and return the parsed JSON body (or null for 204). */
@@ -122,6 +124,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
       body,
       credentials: 'include',
       signal: options.signal,
+      keepalive: options.keepalive,
     })
   }
 

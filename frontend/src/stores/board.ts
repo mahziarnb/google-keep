@@ -94,5 +94,23 @@ export const useBoardStore = defineStore('board', () => {
     }
   }
 
-  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin }
+  /**
+   * The editor saved a note (P5-T11). An edit keeps the card where it is
+   * (order is not content); a new note, or a note that changed section
+   * (pin from the editor), goes on top of its section, as on the server.
+   */
+  function upsert(note: Note): void {
+    const list = note.is_pinned ? pinned : others
+    const at = list.value.findIndex((n) => n.id === note.id)
+    if (at >= 0 && note.status === 'ACTIVE') list.value.splice(at, 1, note)
+    else placeOnTop(note)
+  }
+
+  /** The note left the board (moved to the trash from the editor). */
+  function remove(noteId: string): void {
+    pinned.value = pinned.value.filter((n) => n.id !== noteId)
+    others.value = others.value.filter((n) => n.id !== noteId)
+  }
+
+  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove }
 })
