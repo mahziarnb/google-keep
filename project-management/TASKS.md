@@ -63,8 +63,8 @@
 | P5-T12 | پیش‌نویس آفلاین و تعارض (فرانت‌اند) | P5 | بالا | M | `APPROVED` | P5-T11 |
 | P6-T01 | چک‌لیست (API) | P6 | بالا | M | `APPROVED` | P5-T02 |
 | P6-T02 | تبدیل نوع یادداشت (API) | P6 | بالا | S | `APPROVED` | P6-T01 |
-| P6-T03 | تصاویر یادداشت (API) | P6 | بالا | M | `REVIEW REQUIRED` | P5-T02، P1-T08 |
-| P6-T04 | رنگ یادداشت (API) | P6 | متوسط | S | `NOT STARTED` | P5-T02 |
+| P6-T03 | تصاویر یادداشت (API) | P6 | بالا | M | `APPROVED` | P5-T02، P1-T08 |
+| P6-T04 | رنگ یادداشت (API) | P6 | متوسط | S | `REVIEW REQUIRED` | P5-T02 |
 | P6-T05 | برچسب‌ها (API) | P6 | بالا | S | `NOT STARTED` | P3-T06 |
 | P6-T06 | تخصیص برچسب و هشتگ (API) | P6 | بالا | S | `NOT STARTED` | P6-T05، P5-T01 |
 | P6-T07 | کپی یادداشت (API) | P6 | متوسط | S | `NOT STARTED` | P6-T01، P6-T03، P6-T06 |
@@ -1320,7 +1320,7 @@
 
 ### P6-T03: تصاویر یادداشت (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** آپلود با Magic Bytes (JPG، PNG، WebP)، سقف ۵ تصویر، ۵ و ۲۰ مگابایت، اولین تصویر روی یادداشت جدید، ترتیب «اول فایل، بعد تراکنش»، Endpoint احرازشده سرو، حذف.
 - **فاز:** P6، چک‌لیست، تصویر، رنگ و برچسب
 - **اولویت:** بالا | **اندازه:** M
@@ -1342,16 +1342,17 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P6-T02 با دستور مالک محصول.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/notes/{id}/images` (با If-Match)، `GET` و `DELETE /api/notes/{id}/images/{image_id}`، و `POST /api/notes` با multipart برای یادداشت جدید با اولین تصویر (سند طراحی ۴.۷). اعتبارسنجی ۴.۱۰ (Magic Bytes، JPEG/PNG/WebP، ۵ مگابایت با ۴۱۳)، سقف ۵ تصویر و ۲۰ مگابایت کل با ۴۲۲. «اول فایل، بعد تراکنش» و حذف فایل در صورت شکست؛ حذف تصویر «اول ردیف، بعد فایل». افزودن و حذف: `version + 1` و `updated_at`، بدون Snapshot. تصویر فقط به مالک سرو می‌شود (کاربر دیگر ← ۴۰۴). پاسخ یادداشت فیلد `images` دارد. پیام فارسی کدهای جدید در فرانت‌اند. تست‌ها: ۲۲ تست در `test_note_images.py`.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR #40 را Merge کرد (merge `c09393d`، CI سبز).
 
 ### P6-T04: رنگ یادداشت (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** تغییر `color_code` فقط به یکی از ۱۲ مقدار ثابت با افزایش version.
 - **فاز:** P6، چک‌لیست، تصویر، رنگ و برچسب
 - **اولویت:** متوسط | **اندازه:** S
 - **وابستگی‌ها:** P5-T02
 - **نیازمندی‌های مرتبط:** FR-026، BR-019، BR-013
-- **فایل‌های مرتبط:** `backend/app/api/notes.py`
+- **فایل‌های مرتبط:** `backend/app/api/notes.py`، `backend/app/services/notes.py`، `backend/app/domain/notes.py`
 - **معیار پذیرش:**
   - مقدار خارج از پالت ← ۴۲۲
   - تغییر رنگ: `version` یک واحد افزایش و `updated_at` به‌روز می‌شود، Snapshot ساخته نمی‌شود
@@ -1359,9 +1360,12 @@
   - `test_fr026_*`
   - `test_br019_palette`
   - `test_matrix_46_color`
+  - همه در `backend/tests/test_notes_color.py`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P6-T03 با دستور مالک محصول.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/notes/{id}/color` با `{color_code}` و If-Match (شکل API طبق A-35، D-11 گزینه الف، تأییدشده توسط مالک محصول). فقط ۱۲ مقدار BR-019 پذیرفته می‌شود، وگرنه `422 VALIDATION_ERROR` بدون تغییر. تغییر رنگ: `version + 1` و `updated_at`، بدون Snapshot (SRS ۴.۶)؛ همان رنگ فعلی هیچ چیز را تغییر نمی‌دهد. یادداشت آرشیوشده رنگ می‌گیرد و آرشیو می‌ماند؛ یادداشت سطل زباله ← `409 NOTE_IS_TRASHED`؛ یادداشت کاربر دیگر ← ۴۰۴. تست‌ها: ۹ تست در `test_notes_color.py`.
 
 ### P6-T05: برچسب‌ها (API)
 

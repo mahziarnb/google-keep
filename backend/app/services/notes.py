@@ -529,6 +529,30 @@ async def finalize_to_trash(
         return await note_view(session, updated)
 
 
+async def set_color(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    note_id: uuid.UUID,
+    expected_version: int,
+    color_code: str,
+) -> NoteView:
+    """FR-026, BR-019: a palette colour (validated by the caller).
+
+    version + 1 and updated_at (BR-023), no snapshot (SRS 4.6). The colour
+    the note already has changes nothing, not even the version.
+    """
+    async with transaction(session):
+        note = await _lock_note(session, user_id, note_id)
+        _check_writable(note, expected_version)
+        items = (await _items_by_note(session, [note.id])).get(note.id, [])
+        if note.color_code == color_code:
+            return await note_view(session, note, items)
+        updated = await _bump(
+            session, note, expected_version, {"color_code": color_code}, touch_updated_at=True
+        )
+        return await note_view(session, updated, items)
+
+
 # --- Pin, unpin and manual order (P5-T05: FR-021, FR-030, BR-024) ------------
 
 
