@@ -3,7 +3,9 @@
 // backend checks again and is the authority. Error codes match the API's, so
 // errorMessage(code) gives the Persian text.
 
-import { toLatinDigits } from './digits'
+import { toLatinDigits, toPersianDigits } from './digits'
+
+export type ContactType = 'EMAIL' | 'PHONE'
 
 export type Validated = { ok: true; value: string } | { ok: false; code: string }
 
@@ -67,7 +69,18 @@ export function normalizeMobile(raw: string): Validated {
 }
 
 /** One "email or mobile" field: '@' means email, anything else a mobile. */
-export function normalizeContact(raw: string): Validated & { type: 'EMAIL' | 'PHONE' } {
+export function normalizeContact(raw: string): Validated & { type: ContactType } {
   if (raw.includes('@')) return { ...normalizeEmail(raw), type: 'EMAIL' }
   return { ...normalizeMobile(raw), type: 'PHONE' }
+}
+
+/**
+ * A contact as the user knows it: an email as is, a stored +98 mobile as
+ * ۰۹۱۲ ۳۴۵ ۶۷۸۹ (Persian digits, grouped 4-3-4).
+ */
+export function displayContact(type: ContactType, value: string): string {
+  if (type === 'EMAIL') return value
+  const local = value.startsWith('+98') ? '0' + value.slice(3) : value
+  const grouped = local.length === 11 ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : local
+  return toPersianDigits(grouped)
 }

@@ -113,4 +113,16 @@ describe('single-flight refresh', () => {
     })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+
+  it('never refreshes for registration and recovery steps', async () => {
+    const fetchMock = vi.fn(async () => json(401, { code: 'REGISTRATION_TOKEN_INVALID', detail: null }))
+    setFetch(fetchMock)
+    await expect(apiRequest('/auth/register/current')).rejects.toMatchObject({
+      code: 'REGISTRATION_TOKEN_INVALID',
+    })
+    await expect(apiRequest('/auth/password-reset/password', { json: {} })).rejects.toMatchObject({
+      code: 'REGISTRATION_TOKEN_INVALID',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
 })

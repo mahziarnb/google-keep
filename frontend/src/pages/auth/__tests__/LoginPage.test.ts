@@ -55,6 +55,14 @@ afterEach(() => {
 })
 
 describe('LoginPage', () => {
+  it('test_fr003_shows the note left by registration and fills the contact', async () => {
+    useAuthStore().notice = { message: 'حساب شما ساخته شد. اکنون وارد شوید.', contact: '09123456789' }
+    const { wrapper } = await mountAt('/login')
+    expect(wrapper.find('[role="status"]').text()).toBe('حساب شما ساخته شد. اکنون وارد شوید.')
+    expect((wrapper.findAll('input')[0]!.element as HTMLInputElement).value).toBe('09123456789')
+    expect(useAuthStore().notice).toBeNull()
+  })
+
   it('test_fr004_shows the mockup texts and links', async () => {
     const { wrapper } = await mountAt('/login')
     expect(wrapper.find('h1').text()).toBe('ورود به حساب')

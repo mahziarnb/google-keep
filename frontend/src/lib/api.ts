@@ -28,6 +28,14 @@ export class ApiError extends Error {
 
 export const API_BASE = '/api'
 const NO_REFRESH_PATHS = ['/auth/refresh', '/auth/login']
+// Guest flows (registration and password recovery) use their own cookies;
+// their 401s mean "start that step again", never "refresh the session".
+const NO_REFRESH_PREFIXES = ['/auth/register', '/auth/password-reset']
+
+function mayRefresh(path: string): boolean {
+  if (NO_REFRESH_PATHS.includes(path)) return false
+  return !NO_REFRESH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
+}
 
 type FetchFn = typeof fetch
 
@@ -120,7 +128,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
   let response: Response
   try {
     response = await send()
-    if (response.status === 401 && !NO_REFRESH_PATHS.includes(path)) {
+    if (response.status === 401 && mayRefresh(path)) {
       await refreshOnce()
       response = await send()
     }

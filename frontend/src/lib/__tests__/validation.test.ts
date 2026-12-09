@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { errorMessage } from '../errors.fa'
 import {
+  displayContact,
   normalizeContact,
   normalizeEmail,
   normalizeMobile,
@@ -94,6 +95,13 @@ describe('contact field', () => {
       value: '+989123456789',
       type: 'PHONE',
     })
+  })
+})
+
+describe('displayContact', () => {
+  it('shows a stored mobile as a grouped local number in Persian digits', () => {
+    expect(displayContact('PHONE', '+989123456789')).toBe('۰۹۱۲ ۳۴۵ ۶۷۸۹')
+    expect(displayContact('EMAIL', 'sara@example.com')).toBe('sara@example.com')
   })
 })
 
