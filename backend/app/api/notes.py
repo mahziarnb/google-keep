@@ -12,6 +12,7 @@ PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or th
 POST /api/notes/{note_id}/pin     If-Match; top of Pinned (archived: back to ACTIVE)
 POST /api/notes/{note_id}/unpin   If-Match; top of Others
 POST /api/notes/{note_id}/convert  If-Match; {to_type}: TEXT <-> CHECKLIST (FR-024)
+POST /api/notes/{note_id}/color    If-Match; {color_code} from the palette (FR-026)
 POST /api/notes/{note_id}/move    {previous_id}: right after that card, or first
                                   when null; no If-Match (FR-021)
 POST   /api/notes/{note_id}/images             If-Match; multipart field "file"
@@ -40,7 +41,7 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from app.core.body_limit import FILE_LIMIT_BYTES
 from app.core.errors import AppError
 from app.db import get_session
-from app.domain.notes import ItemIn, ItemPatch
+from app.domain.notes import ColorCode, ItemIn, ItemPatch
 from app.security.deps import CurrentUser, current_user
 from app.services.convert import convert_note
 from app.services.note_images import (
@@ -56,6 +57,7 @@ from app.services.notes import (
     get_note,
     list_board,
     move_note,
+    set_color,
     set_pinned,
     update_content,
 )
@@ -107,6 +109,13 @@ class ConvertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     to_type: Literal["TEXT", "CHECKLIST"]
+
+
+class ColorIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # BR-019: anything outside the 12 palette values is 422.
+    color_code: ColorCode
 
 
 class MoveIn(BaseModel):
@@ -349,6 +358,20 @@ async def unpin(
     session: AsyncSession = Depends(get_session),
 ) -> NoteOut:
     return await _pin(note_id, False, response, user, version, session)
+
+
+@router.post("/{note_id}/color")
+async def color(
+    note_id: uuid.UUID,
+    body: ColorIn,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    view = await set_color(session, user.id, note_id, version, body.color_code)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
 
 
 @router.post("/{note_id}/convert")

@@ -18,6 +18,22 @@ BODY_MAX = 20_000  # BR-012 visible characters; BR-017 checklist total
 ITEMS_MAX = 200  # BR-017 valid (non-empty) items
 ITEM_MAX = 500  # BR-017 characters per item, after trimming
 
+# BR-019: the fixed palette, exactly these 12 values (also chk_notes_color_code).
+ColorCode = Literal[
+    "DEFAULT",
+    "CORAL",
+    "PEACH",
+    "SAND",
+    "MINT",
+    "SAGE",
+    "FOG",
+    "STORM",
+    "DUSK",
+    "BLOSSOM",
+    "CLAY",
+    "CHALK",
+]
+
 
 @dataclass(frozen=True)
 class ItemIn:
