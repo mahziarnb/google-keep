@@ -1,0 +1,66 @@
+// The active board (FR-021, FR-030): Pinned and Others, each in display
+// order as the server sent it. Changes go to the server first; the board
+// then shows the server's answer, so it never drifts from what is stored.
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+
+import { ApiError } from '../lib/api'
+import { fetchBoard, setPinned, type Note } from '../lib/notes'
+
+export type BoardStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+export const useBoardStore = defineStore('board', () => {
+  const pinned = ref<Note[]>([])
+  const others = ref<Note[]>([])
+  const status = ref<BoardStatus>('idle')
+  const errorCode = ref<string | null>(null)
+  /** Notes with a pin change on its way, so their buttons wait. */
+  const busy = ref<Set<string>>(new Set())
+
+  async function load(): Promise<void> {
+    status.value = 'loading'
+    errorCode.value = null
+    try {
+      const board = await fetchBoard()
+      pinned.value = board.pinned
+      others.value = board.others
+      status.value = 'ready'
+    } catch (err) {
+      errorCode.value = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
+      status.value = 'error'
+    }
+  }
+
+  /** Put a note the server returned on top of its section (FR-021 step 3). */
+  function placeOnTop(note: Note): void {
+    pinned.value = pinned.value.filter((n) => n.id !== note.id)
+    others.value = others.value.filter((n) => n.id !== note.id)
+    if (note.status !== 'ACTIVE') return
+    if (note.is_pinned) pinned.value.unshift(note)
+    else others.value.unshift(note)
+  }
+
+  /**
+   * Pin or unpin (FR-030). Returns null on success, else the error code.
+   * A version conflict means the note changed elsewhere: the board reloads
+   * so the user sees the current state.
+   */
+  async function togglePin(note: Note): Promise<string | null> {
+    if (busy.value.has(note.id)) return null
+    busy.value.add(note.id)
+    try {
+      placeOnTop(await setPinned(note, !note.is_pinned))
+      return null
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
+      if (code === 'VERSION_CONFLICT' || code === 'NOTE_NOT_FOUND' || code === 'NOTE_IS_TRASHED') {
+        await load()
+      }
+      return code
+    } finally {
+      busy.value.delete(note.id)
+    }
+  }
+
+  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop }
+})
