@@ -6,6 +6,13 @@ GET  /api/notes/{note_id}   one note, with ETag: "<version>" (design document 4.
 PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or
                             {finalize_empty_to_trash: true} on leaving an
                             emptied note (design document 4.5)
+POST /api/notes/{note_id}/pin     If-Match; top of Pinned (archived: back to ACTIVE)
+POST /api/notes/{note_id}/unpin   If-Match; top of Others
+POST /api/notes/{note_id}/move    {previous_id}: right after that card, or first
+                                  when null; no If-Match (FR-021)
+POST /api/notes/{note_id}/versions/flush         snapshot on leaving the editor
+GET  /api/notes/{note_id}/versions               history, newest first
+GET  /api/notes/{note_id}/versions/{version_id}  one snapshot as a .txt file
 
 Every endpoint needs a live session. Another user's note is 404, like a
 missing one (NFR-010).
@@ -17,6 +24,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Response
+from fastapi.responses import Response as RawResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,8 +38,11 @@ from app.services.notes import (
     finalize_to_trash,
     get_note,
     list_board,
+    move_note,
+    set_pinned,
     update_content,
 )
+from app.services.versions import flush_on_exit, list_versions, version_file
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -60,6 +71,22 @@ class NotePatchIn(BaseModel):
     first_save_in_session: bool = False
     # Leaving the editor with empty content (design document 4.5); alone.
     finalize_empty_to_trash: bool = False
+
+
+class MoveIn(BaseModel):
+    # The card that will come right before this one; null: first in the section.
+    previous_id: uuid.UUID | None
+
+
+class VersionOut(BaseModel):
+    id: uuid.UUID
+    note_type: str
+    title: str
+    created_at: datetime
+
+
+class FlushOut(BaseModel):
+    created: bool
 
 
 class ItemOut(BaseModel):
@@ -195,3 +222,91 @@ async def edit(
         )
     response.headers["ETag"] = etag(view.version)
     return note_out(view)
+
+
+async def _pin(
+    note_id: uuid.UUID,
+    pinned: bool,
+    response: Response,
+    user: CurrentUser,
+    version: int,
+    session: AsyncSession,
+) -> NoteOut:
+    view = await set_pinned(session, user.id, note_id, version, pinned=pinned)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.post("/{note_id}/pin")
+async def pin(
+    note_id: uuid.UUID,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    return await _pin(note_id, True, response, user, version, session)
+
+
+@router.post("/{note_id}/unpin")
+async def unpin(
+    note_id: uuid.UUID,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    return await _pin(note_id, False, response, user, version, session)
+
+
+@router.post("/{note_id}/move")
+async def move(
+    note_id: uuid.UUID,
+    body: MoveIn,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    view = await move_note(session, user.id, note_id, body.previous_id)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.post("/{note_id}/versions/flush")
+async def flush(
+    note_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> FlushOut:
+    return FlushOut(created=await flush_on_exit(session, user.id, note_id))
+
+
+@router.get("/{note_id}/versions")
+async def versions(
+    note_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[VersionOut]:
+    entries = await list_versions(session, user.id, note_id)
+    return [
+        VersionOut(id=e.id, note_type=e.note_type, title=e.title, created_at=e.created_at)
+        for e in entries
+    ]
+
+
+@router.get("/{note_id}/versions/{version_id}")
+async def download_version(
+    note_id: uuid.UUID,
+    version_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> RawResponse:
+    file = await version_file(session, user.id, note_id, version_id)
+    return RawResponse(
+        content=file.body,
+        media_type="text/plain; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{file.filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
