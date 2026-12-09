@@ -57,6 +57,10 @@ describe('errors.fa', () => {
       'BODY_AND_ITEMS',
       'CHECKLIST_TOO_MANY_ITEMS',
       'CHECKLIST_ITEM_TOO_LONG',
+      'INVALID_LABEL_NAME',
+      'LABEL_EXISTS',
+      'LABEL_LIMIT_REACHED',
+      'LABEL_NOT_FOUND',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }

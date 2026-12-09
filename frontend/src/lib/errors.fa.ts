@@ -47,6 +47,11 @@ export const ERROR_MESSAGES: Record<string, string> = {
   TOO_MANY_IMAGES: 'هر یادداشت حداکثر ۵ تصویر دارد.',
   IMAGES_TOTAL_TOO_LARGE: 'حجم کل تصاویر یادداشت حداکثر ۲۰ مگابایت است.',
   IMAGE_NOT_FOUND: 'تصویر پیدا نشد.',
+  // Labels (FR-027, BR-020, BR-021)
+  INVALID_LABEL_NAME: 'نام برچسب باید ۱ تا ۵۰ کاراکتر باشد.',
+  LABEL_EXISTS: 'برچسبی با این نام وجود دارد.',
+  LABEL_LIMIT_REACHED: 'حداکثر ۵۰ برچسب می‌توانید بسازید.',
+  LABEL_NOT_FOUND: 'برچسب پیدا نشد.',
   // Account fields (BR-001 to BR-004)
   INVALID_NAME:
     'نام باید ۲ تا ۵۰ حرف باشد و فقط حروف فارسی یا انگلیسی، فاصله، نیم‌فاصله، خط تیره و آپاستروف داشته باشد.',
