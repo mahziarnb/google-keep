@@ -28,7 +28,7 @@
 | FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>تست‌های P5-T11 | برنامه‌ریزی‌شده |
 | FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11 | تست‌های P5-T11 | برنامه‌ریزی‌شده |
 | FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
-| FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>تست‌های P5-T10 | برنامه‌ریزی‌شده |
+| FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>`test_fr021_drag_*`، `test_fr021_failed_move_*`، `test_fr021_card_*` (P5-T10) | برنامه‌ریزی‌شده |
 | FR-022 | ثبت، مشاهده و دانلود تاریخچه نسخه‌ها (Version History) | P5-T04، P5-T08 | `test_fr022_*` (P5-T04)<br>تست‌های P5-T08 | برنامه‌ریزی‌شده |
 | FR-023 | ایجاد و مدیریت چک‌لیست تک‌سطحی | P6-T01، P6-T08 | `test_fr023_*` (P6-T01)<br>تست‌های P6-T08 | برنامه‌ریزی‌شده |
 | FR-024 | تبدیل دوطرفه یادداشت متنی و چک‌لیستی | P6-T02، P6-T08 | `test_fr024_*` (P6-T02)<br>تست‌های P6-T08 | برنامه‌ریزی‌شده |
