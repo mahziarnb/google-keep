@@ -81,6 +81,11 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(null)
   }
 
+  /** The profile page changed the name or a contact (P4-T06). */
+  function updateUser(value: AuthUser): void {
+    if (status.value === 'authenticated') user.value = { ...value }
+  }
+
   /** The session ended elsewhere (refresh failed): forget the user. */
   function markSignedOut(): void {
     setUser(null)
@@ -93,5 +98,5 @@ export const useAuthStore = defineStore('auth', () => {
     return value
   }
 
-  return { status, user, notice, ensureChecked, check, login, logout, markSignedOut, takeNotice }
+  return { status, user, notice, ensureChecked, check, login, logout, updateUser, markSignedOut, takeNotice }
 })

@@ -18,8 +18,8 @@ declare module 'vue-router' {
 
 const ShellPlaceholder = () => import('../pages/app/ShellPlaceholderPage.vue')
 
-// App pages are placeholders until their phase (P4 profile, P5 board,
-// P7 archive, trash, labels and search).
+// App pages are placeholders until their phase (P5 board, P7 archive,
+// trash, labels and search).
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -61,13 +61,14 @@ export const routes: RouteRecordRaw[] = [
         component: ShellPlaceholder,
         meta: { title: 'جست‌وجو', icon: 'search', emptyTitle: 'نتیجه‌ای پیدا نشد' },
       },
-      {
-        path: 'profile',
-        name: 'profile',
-        component: () => import('../pages/app/ProfilePlaceholderPage.vue'),
-        meta: { title: 'پروفایل', icon: 'user' },
-      },
     ],
+  },
+  {
+    // A page of its own with a back arrow, no side menu (Profile mockup).
+    path: '/profile',
+    name: 'profile',
+    component: () => import('../pages/profile/ProfilePage.vue'),
+    meta: { requiresAuth: true, title: 'پروفایل', icon: 'user' },
   },
   {
     path: '/',

@@ -7,12 +7,15 @@ import { computed } from 'vue'
 export type IconName =
   | 'alert'
   | 'archive'
+  | 'arrow-back'
   | 'check'
+  | 'check-square'
   | 'close'
   | 'eye'
   | 'eye-off'
   | 'grid'
   | 'list'
+  | 'logout'
   | 'menu'
   | 'more'
   | 'pencil'
@@ -28,7 +31,9 @@ const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { s
 const PATHS: Record<IconName, string[]> = {
   alert: ['M12 3.5 2.8 19.5h18.4L12 3.5Z', 'M12 10v4.5', 'M12 17.2v.1'],
   archive: ['M3.5 4.5h17v4h-17z', 'M5 8.5v11h14v-11', 'M10 12.5h4'],
+  'arrow-back': ['M5 12h14', 'M13 6l6 6-6 6'],
   check: ['m5 12.5 4.5 4.5L19 7.5'],
+  'check-square': ['M4 4h16v16H4z', 'm8.5 12 2.5 2.5 4.5-5'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
   eye: [
     'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z',
@@ -42,6 +47,7 @@ const PATHS: Record<IconName, string[]> = {
   ],
   grid: ['M4.5 4.5h6v6h-6z', 'M13.5 4.5h6v6h-6z', 'M4.5 13.5h6v6h-6z', 'M13.5 13.5h6v6h-6z'],
   list: ['M4.5 5h15v5h-15z', 'M4.5 14h15v5h-15z'],
+  logout: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4', 'M6 12h10'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   pencil: ['M15.5 4.5l4 4L9 19H5v-4z', 'M13 7l4 4'],
   user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M4.5 20a7.5 7.5 0 0 1 15 0'],
