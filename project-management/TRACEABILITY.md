@@ -24,7 +24,7 @@
 | FR-014 | مدیریت تصویر پروفایل (بارگذاری، برش، تغییر و حذف) | P4-T04، P4-T07 | `test_fr014_*` (P4-T04)<br>`test_fr014_*` و `test_br010_*` (P4-T07) | برنامه‌ریزی‌شده |
 | FR-015 | ایجاد، ویرایش یادداشت و تشخیص یادداشت خالی | P5-T01، P5-T02، P5-T07 | `test_fr015_*` (P5-T01)<br>تست‌های P5-T02<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
 | FR-016 | ذخیره خودکار، نمایش وضعیت ذخیره و بازیابی موقت با IndexedDB | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
-| FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T07 | `test_fr017_version_conflict` (P5-T02)<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
+| FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T07 | `test_fr017_*` (P5-T02)<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
 | FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T07 | `test_fr018_*` (P5-T03)<br>تست‌های P5-T07 | برنامه‌ریزی‌شده |
 | FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
 | FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
@@ -77,14 +77,14 @@
 | BR-013 | کنترل هم‌زمانی (Version) | P5-T02، P5-T05، P6-T01، P6-T02، P6-T03، P6-T04، P6-T06، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_checklist` (P6-T01)<br>`test_matrix_46_convert` (P6-T02)<br>`test_matrix_46_image` (P6-T03)<br>`test_matrix_46_color` (P6-T04)<br>`test_matrix_46_label` (P6-T06)<br>`test_br013_label_no_version` (P6-T06)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
 | BR-014 | محدودیت Rich Text | P5-T03 | `test_br014_*` (P5-T03) | برنامه‌ریزی‌شده |
 | BR-015 | قوانین کپی یادداشت | P6-T07 | `test_br015_*` (P6-T07) | برنامه‌ریزی‌شده |
-| BR-016 | قوانین تاریخچه نسخه‌ها | P5-T04 | `test_br016_*` (P5-T04) | برنامه‌ریزی‌شده |
+| BR-016 | قوانین تاریخچه نسخه‌ها | P5-T02، P5-T04 | `test_br016_*` (P5-T02: Snapshot هنگام ذخیره)<br>`test_br016_*` (P5-T04) | برنامه‌ریزی‌شده |
 | BR-017 | محدودیت و تبدیل چک‌لیست | P6-T01، P6-T02 | `test_br017_limits` (P6-T01)<br>تست‌های P6-T02 | برنامه‌ریزی‌شده |
 | BR-018 | محدودیت تصاویر یادداشت | P6-T03 | `test_br018_*` (P6-T03) | برنامه‌ریزی‌شده |
 | BR-019 | پالت رنگ ثابت (۱۲ مقدار) | P6-T04 | `test_br019_palette` (P6-T04) | برنامه‌ریزی‌شده |
 | BR-020 | سقف و طول برچسب | P6-T05 | `test_br020_*` (P6-T05) | برنامه‌ریزی‌شده |
 | BR-021 | یکتایی برچسب و هشتگ | P6-T05، P6-T06 | `test_br021_normalization` (P6-T05)<br>تست‌های P6-T06 | برنامه‌ریزی‌شده |
 | BR-022 | جست‌وجو و فیلتر لینک | P7-T01 | `test_br022_*` (P7-T01) | برنامه‌ریزی‌شده |
-| BR-023 | ترکیب فیلترها و updated_at | P5-T02، P5-T05، P6-T06، P7-T01، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_label` (P6-T06)<br>`test_br023_*` (P7-T01)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
+| BR-023 | ترکیب فیلترها و updated_at | P5-T02، P5-T05، P6-T06، P7-T01، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` و `test_matrix_46_trash_on_exit` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_label` (P6-T06)<br>`test_br023_*` (P7-T01)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
 | BR-024 | قوانین پین، Unpin و آرشیو | P5-T05، P7-T02 | `test_br024_*` (P5-T05)<br>`test_br024_pin_archived` (P7-T02) | برنامه‌ریزی‌شده |
 | BR-025 | سطل زباله و بازیابی | P7-T03، P7-T04 | `test_br025_*` (P7-T03)<br>تست‌های P7-T04 | برنامه‌ریزی‌شده |
 

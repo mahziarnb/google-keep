@@ -1,4 +1,5 @@
-"""Notes: create, read and the board list (P5-T01: FR-015, BR-011, BR-012, NFR-010).
+"""Notes: create, read, list and edit (P5-T01, P5-T02: FR-015, FR-017, BR-011 to
+BR-013, BR-023, NFR-007, NFR-010).
 
 * Isolation (NFR-010, design document 2.1): every query filters on
   notes.user_id = current user. Another user's note is answered exactly like
@@ -10,13 +11,30 @@
   The client does not even send it (FR-015); the check is the server's guard.
 * Rich text is cleaned before anything is checked or stored (P5-T03); the
   20,000-character limit counts the visible text only (BR-012).
+
+Editing (P5-T02, design document 4.3 and 4.5):
+
+* The note row is locked (FOR UPDATE) and the expected version from If-Match
+  is compared; the UPDATE itself also carries "AND version = :expected", so
+  compare and increment are one atomic statement (NFR-007). A mismatch is
+  409 VERSION_CONFLICT with the current version.
+* A trashed note is read-only: 409 NOTE_IS_TRASHED (FR-031).
+* Title or body text: version + 1, updated_at, and a snapshot of the state
+  before the change when the rules of BR-016 say so. Formatting only:
+  version + 1 and updated_at, no snapshot (SRS 4.6). A save that changes
+  nothing changes nothing, not even the version.
+* A save that would leave the note empty is 422 NOTE_EMPTY, so the database
+  always has the last valid content. On leaving the editor with empty
+  content the client asks finalize_to_trash instead: board mutex, then the
+  note moves to the trash with its last content, version + 1, no
+  updated_at and no snapshot.
 """
 
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -31,8 +49,9 @@ from app.domain.notes import (
     validate_title,
 )
 from app.domain.rich_text import clean_body
-from app.models import Note, NoteChecklistItem
+from app.models import Note, NoteChecklistItem, NoteImage
 from app.services.board import lock_board, top_of_section
+from app.services.versions import snapshot_before_save
 
 
 @dataclass(frozen=True)
@@ -205,3 +224,151 @@ async def list_board(session: AsyncSession, user_id: uuid.UUID) -> Board:
         pinned=[v for v in views if v.is_pinned],
         others=[v for v in views if not v.is_pinned],
     )
+
+
+# --- Editing (P5-T02) ---------------------------------------------------------
+
+
+def version_conflict(current_version: int) -> AppError:
+    return AppError(409, "VERSION_CONFLICT", {"current_version": current_version})
+
+
+async def _lock_note(session: AsyncSession, user_id: uuid.UUID, note_id: uuid.UUID) -> Note:
+    note = (
+        await session.execute(
+            select(Note)
+            .where(Note.id == note_id, Note.user_id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if note is None:
+        raise note_not_found()
+    return note
+
+
+def _check_writable(note: Note, expected_version: int) -> None:
+    if note.status == "TRASHED":
+        raise AppError(409, "NOTE_IS_TRASHED")
+    if note.version != expected_version:
+        raise version_conflict(note.version)
+
+
+async def _bump(
+    session: AsyncSession,
+    note: Note,
+    expected_version: int,
+    values: dict[str, object],
+    *,
+    touch_updated_at: bool,
+) -> Note:
+    """The write itself: compare and increment the version in one statement."""
+    if touch_updated_at:
+        values = {**values, "updated_at": func.now()}
+    updated = (
+        await session.execute(
+            update(Note)
+            .where(
+                Note.id == note.id,
+                Note.user_id == note.user_id,
+                Note.version == expected_version,
+            )
+            .values(**values, version=Note.version + 1)
+            .returning(Note)
+            .execution_options(populate_existing=True, synchronize_session=False)
+        )
+    ).scalar_one_or_none()
+    if updated is None:  # pragma: no cover - the row lock makes this unreachable
+        raise version_conflict(note.version)
+    return updated
+
+
+async def update_content(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    note_id: uuid.UUID,
+    expected_version: int,
+    *,
+    title: str | None,
+    body_given: bool,
+    content_html: str | None,
+    first_save_in_session: bool,
+) -> NoteView:
+    """FR-015 and FR-017: a new title and/or body for the note."""
+    new_title = validate_title(title) if title is not None else None
+    body = clean_body(content_html) if body_given else None
+    if body is not None:
+        check_body_length(body[1])
+
+    async with transaction(session):
+        note = await _lock_note(session, user_id, note_id)
+        _check_writable(note, expected_version)
+        if body_given and content_html is not None and note.note_type != "TEXT":
+            raise AppError(422, "NOTE_TYPE_MISMATCH")
+
+        final_title = note.title if new_title is None else new_title
+        if body_given:
+            final_html, final_plain = body if body is not None else (None, None)
+        else:
+            final_html, final_plain = note.content_html, note.content_plain_text
+        item_rows = (await _items_by_note(session, [note.id])).get(note.id, [])
+        image_count = (
+            await session.execute(
+                select(func.count()).select_from(NoteImage).where(NoteImage.note_id == note.id)
+            )
+        ).scalar_one()
+        items_now = [ItemIn(i.text, i.is_checked) for i in item_rows]
+        if not has_valid_content(final_title, final_plain, items_now, int(image_count)):
+            raise note_empty()
+
+        text_changed = (final_title, final_plain) != (note.title, note.content_plain_text)
+        format_changed = final_html != note.content_html
+        if not (text_changed or format_changed):
+            return _view(note, item_rows)
+        if text_changed:
+            await snapshot_before_save(
+                session,
+                note,
+                [(i.text, i.is_checked) for i in item_rows],
+                first_save_in_session=first_save_in_session,
+            )
+        updated = await _bump(
+            session,
+            note,
+            expected_version,
+            {
+                "title": final_title,
+                "content_html": final_html,
+                "content_plain_text": final_plain,
+            },
+            touch_updated_at=True,
+        )
+        return _view(updated, item_rows)
+
+
+async def finalize_to_trash(
+    session: AsyncSession, user_id: uuid.UUID, note_id: uuid.UUID, expected_version: int
+) -> NoteView:
+    """Design document 4.5: the editor was left with empty content.
+
+    The note keeps its last saved content and goes to the trash; pin is
+    cleared (BR-024). Status changes leave updated_at alone (BR-023) and
+    never snapshot (SRS 4.6).
+    """
+    async with transaction(session):
+        await lock_board(session, user_id)
+        note = await _lock_note(session, user_id, note_id)
+        _check_writable(note, expected_version)
+        updated = await _bump(
+            session,
+            note,
+            expected_version,
+            {
+                "status": "TRASHED",
+                "previous_status": note.status,
+                "is_pinned": False,
+                "trashed_at": func.now(),
+            },
+            touch_updated_at=False,
+        )
+        return _view(updated, (await _items_by_note(session, [note.id])).get(note.id, []))
