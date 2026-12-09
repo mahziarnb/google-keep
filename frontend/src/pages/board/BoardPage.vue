@@ -59,6 +59,8 @@ const editing = ref<{
   draft: NoteDraft | null
   /** A new note: text or checklist (FR-015, Board mockup). */
   newType?: 'TEXT' | 'CHECKLIST'
+  /** A new note with images picked on the board (FR-025). */
+  files?: File[]
 } | null>(null)
 const editorRef = ref<InstanceType<typeof NoteEditor> | null>(null)
 let editorKey = 0
@@ -199,6 +201,18 @@ function showEditor(note: Note | null, draft: NoteDraft | null, newType: 'TEXT' 
   void router.push({ query: { note: note?.id ?? 'new' } })
 }
 
+/** "Note with image" (Board mockup): pick files, then a new note gets them. */
+const imageInput = ref<HTMLInputElement | null>(null)
+
+function onBoardImages(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = ''
+  if (files.length === 0 || editing.value) return
+  showEditor(null, null)
+  editing.value!.files = files
+}
+
 async function openEditor(note: Note | null, newType: 'TEXT' | 'CHECKLIST' = 'TEXT'): Promise<void> {
   if (dragging || editing.value) return
   // Unsaved changes of this note on this device come first (FR-016).
@@ -314,6 +328,24 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
       >
         <AppIcon name="check-square" :size="20" />
       </button>
+      <button
+        type="button"
+        aria-label="یادداشت با تصویر"
+        title="یادداشت با تصویر"
+        class="inline-flex size-10 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary"
+        @click="imageInput?.click()"
+      >
+        <AppIcon name="image" :size="20" />
+      </button>
+      <input
+        ref="imageInput"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        class="hidden"
+        data-testid="board-image-input"
+        @change="onBoardImages"
+      />
     </div>
 
     <!-- Drafts that need the user (FR-016, FR-017). -->
@@ -433,6 +465,7 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
       :user-id="userId"
       :draft="editing.draft"
       :new-type="editing.newType"
+      :files="editing.files"
       @saved="onSaved"
       @other="onOther"
       @closed="onEditorClosed"

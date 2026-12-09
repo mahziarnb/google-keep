@@ -1,6 +1,6 @@
 // Notes API (P5-T01, P5-T05 on the backend). The version doubles as the
 // note's ETag; changes that need it send If-Match (design document 4.3).
-import { apiRequest } from './api'
+import { API_BASE, apiRequest } from './api'
 import type { NoteColor } from './notePalette'
 
 export interface NoteItem {
@@ -25,7 +25,19 @@ export interface Note {
   updated_at: string
   /** Display order: unchecked first, then checked. */
   items: NoteItem[]
+  /** Oldest first (P6-T03, FR-025); the server always sends it. */
+  images?: NoteImage[]
 }
+
+/** One image of a note; the file itself comes from imageUrl(). */
+export interface NoteImage {
+  id: string
+  mime_type: string
+  size_bytes: number
+}
+
+/** The image file, served only to its owner (ADR-003); the session cookie goes with it. */
+export const imageUrl = (noteId: string, imageId: string): string => `${API_BASE}/notes/${noteId}/images/${imageId}`
 
 export interface Board {
   pinned: Note[]
@@ -105,6 +117,26 @@ export const saveNote = (note: Note, content: NoteContent, firstSave: boolean, k
     json: { ...content, first_save_in_session: firstSave },
     keepalive,
   })
+
+/** FR-025: add one image (multipart field "file"); version +1, no snapshot. */
+export const uploadImage = (note: Note, file: File): Promise<Note> => {
+  const form = new FormData()
+  form.append('file', file)
+  return apiRequest<Note>(`/notes/${note.id}/images`, { method: 'POST', headers: ifMatch(note.version), form })
+}
+
+/** FR-025: a new note whose first content is an image (design document 4.7). */
+export const createNoteWithImage = (content: NoteContent, file: File): Promise<Note> => {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('title', content.title)
+  if (content.content_html) form.append('content_html', content.content_html)
+  return apiRequest<Note>('/notes', { method: 'POST', form })
+}
+
+/** FR-025: remove one image; version +1, no snapshot. */
+export const deleteImage = (note: Note, imageId: string): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}/images/${imageId}`, { method: 'DELETE', headers: ifMatch(note.version) })
 
 /**
  * FR-024 (A-34): text to checklist (one unticked item per non-empty line)

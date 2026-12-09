@@ -27,12 +27,20 @@
 // version history (P5-T08, FR-022). Copy and trash come with their own
 // tasks.
 //
-// Not here yet: colour, images, labels and archive (P6-T09, P6-T10, P7).
+// Images (P6-T09, FR-025): at the top, sent one file at a time; each
+// file's failure is shown by its name. Desktop: the footer button picks
+// files. Phones: "+" then "تصویر" asks camera or gallery. A click opens
+// the image full screen.
+//
+// Not here yet: colour, labels and archive (P6-T10, P7).
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon, { type IconName } from '../base/AppIcon.vue'
 import ChecklistEditor from './ChecklistEditor.vue'
+import ImageSourceSheet from './images/ImageSourceSheet.vue'
+import ImageViewer from './images/ImageViewer.vue'
+import NoteImages from './images/NoteImages.vue'
 import { ItemHistory, fromServer, limitError, withIds, type LocalItem } from '../../lib/checklist'
 import { formatDateTime, formatTime } from '../../lib/date'
 import { noteExtensions } from '../../lib/editorExtensions'
@@ -53,8 +61,10 @@ const props = withDefaults(
     draft?: NoteDraft | null
     /** For a new note: text or checklist (FR-015). */
     newType?: 'TEXT' | 'CHECKLIST'
+    /** Images picked before the editor opened ("note with image" on the board). */
+    files?: File[]
   }>(),
-  { userId: null, draft: null, newType: 'TEXT' },
+  { userId: null, draft: null, newType: 'TEXT', files: () => [] },
 )
 const emit = defineEmits<{
   /** The note on the server changed (saved, created, pinned). */
@@ -417,6 +427,59 @@ function convertLocally(to: 'TEXT' | 'CHECKLIST'): void {
 
 const addOpen = ref(false)
 
+// --- Images (FR-025, BR-018) ----------------------------------------------------
+
+const images = computed(() => current.value?.images ?? [])
+const uploading = ref(0)
+const imageBusy = ref(false)
+/** One line per file that was refused: its name and why. */
+const imageErrors = ref<{ name: string; message: string }[]>([])
+const fileInput = ref<HTMLInputElement | null>(null)
+const sourceOpen = ref(false)
+const viewerIndex = ref<number | null>(null)
+
+/** Send the files one by one, each on the version the previous one left. */
+async function addFiles(files: File[]): Promise<void> {
+  sourceOpen.value = false
+  addOpen.value = false
+  if (files.length === 0) return
+  imageErrors.value = []
+  uploading.value += files.length
+  imageBusy.value = true
+  for (const file of files) {
+    const code = await session.addImage(file)
+    uploading.value--
+    if (code) imageErrors.value.push({ name: file.name, message: errorMessage(code) })
+  }
+  imageBusy.value = false
+}
+
+function onFileInput(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = ''
+  void addFiles(files)
+}
+
+function pickImages(): void {
+  addOpen.value = false
+  fileInput.value?.click()
+}
+
+function chooseImageSource(): void {
+  addOpen.value = false
+  sourceOpen.value = true
+}
+
+async function removeImage(imageId: string): Promise<void> {
+  if (imageBusy.value) return
+  imageBusy.value = true
+  imageErrors.value = []
+  const code = await session.removeImage(imageId)
+  imageBusy.value = false
+  if (code) actionError.value = errorMessage(code)
+}
+
 // --- More menu and version history (FR-022) ----------------------------------
 
 const moreOpen = ref(false)
@@ -562,6 +625,7 @@ onMounted(async () => {
   // A new note starts in the title; an existing one at the end of its text.
   // A draft from an earlier session goes out at once (FR-016 step 3).
   if (props.draft) void session.saveNow()
+  if (props.files.length > 0) void addFiles(props.files)
   if (props.note === null) titleField.value?.focus()
   else if (!isChecklist.value) editor.value?.commands.focus('end')
   else titleField.value?.focus()
@@ -632,6 +696,21 @@ defineExpose({ close, session })
       </header>
 
       <div class="min-h-0 flex-1 overflow-y-auto md:flex-initial">
+        <!-- Images (EditorText mockup): edge to edge at the top. -->
+        <NoteImages
+          class="md:rounded-t-2xl"
+          :note-id="current?.id ?? null"
+          :images="images"
+          :uploading="uploading"
+          :busy="imageBusy"
+          @open="viewerIndex = $event"
+          @remove="removeImage"
+        />
+        <ul v-if="imageErrors.length > 0" role="alert" class="mx-5 mt-2 flex flex-col gap-0.5 text-xs text-error">
+          <li v-for="(e, n) in imageErrors" :key="n">
+            <bdi>{{ e.name }}</bdi>: {{ e.message }}
+          </li>
+        </ul>
         <!-- Title (+ desktop pin). -->
         <div class="flex items-start gap-2 px-5 pt-1 pb-1 md:pt-3.5">
           <textarea
@@ -769,7 +848,7 @@ defineExpose({ close, session })
 
       <!-- Mobile bottom bar: add, last edit, undo, redo, more. -->
       <div class="flex items-center border-t border-black/10 px-1.5 pt-1 pb-4 md:hidden">
-        <div v-if="!isChecklist" class="relative" data-add-menu>
+        <div class="relative" data-add-menu>
           <button
             type="button"
             aria-label="افزودن تصویر یا چک‌لیست"
@@ -787,6 +866,18 @@ defineExpose({ close, session })
             class="absolute start-0 bottom-12 z-10 min-w-[200px] rounded-[10px] border border-border bg-surface py-1.5 shadow-[0_8px_24px_rgba(28,32,36,.16)]"
           >
             <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                :disabled="imageBusy || images.length >= 5"
+                class="flex h-11 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:opacity-45"
+                @click="chooseImageSource"
+              >
+                <AppIcon name="image" :size="18" class="text-text-secondary" />
+                تصویر
+              </button>
+            </li>
+            <li v-if="!isChecklist" role="none">
               <button
                 type="button"
                 role="menuitem"
@@ -855,6 +946,16 @@ defineExpose({ close, session })
 
       <!-- Desktop footer: last edit, status, close. -->
       <div class="hidden items-center gap-0.5 px-2.5 pt-1.5 pb-2.5 md:flex">
+          <button
+            type="button"
+            aria-label="افزودن تصویر"
+            title="افزودن تصویر"
+            class="tool-round"
+            :disabled="imageBusy || images.length >= 5"
+            @click="pickImages"
+          >
+            <AppIcon name="image" :size="18" />
+          </button>
           <div v-if="current" class="relative">
             <button
               type="button"
@@ -937,6 +1038,25 @@ defineExpose({ close, session })
       </div>
 
       <VersionHistory v-if="historyOpen && current" :note="current" @close="closeHistory" />
+      <input
+        ref="fileInput"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        class="hidden"
+        data-testid="image-input"
+        @change="onFileInput"
+      />
+      <ImageSourceSheet v-if="sourceOpen" @pick="addFiles" @close="sourceOpen = false" />
+      <ImageViewer
+        v-if="viewerIndex !== null && current && images.length > 0"
+        v-model:index="viewerIndex"
+        :note-id="current.id"
+        :images="images"
+        :busy="imageBusy"
+        @close="viewerIndex = null"
+        @remove="removeImage"
+      />
 
       <!-- Conflict (Dialogs mockup, FR-017 / UC-003): over the editor. -->
       <div

@@ -357,6 +357,37 @@ describe('editor on the board (P5-T11)', () => {
     expect(titles(wrapper)).toEqual(['خرید', 'قدیمی'])
   })
 
+  it('test_fr025_card_shows_first_image', async () => {
+    const withImage = note({
+      images: [
+        { id: 'm1', mime_type: 'image/jpeg', size_bytes: 1 },
+        { id: 'm2', mime_type: 'image/jpeg', size_bytes: 1 },
+      ],
+    })
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [withImage] }) })
+    await mountBoard()
+    const imgs = [...document.querySelectorAll('article img')]
+    expect(imgs.map((i) => i.getAttribute('src'))).toEqual([`/api/notes/${withImage.id}/images/m1`])
+  })
+
+  it('test_fr025_note_with_image_button_creates_note', async () => {
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [] }),
+      'POST /api/notes': () =>
+        json(201, note({ id: 'fresh', title: '', images: [{ id: 'm1', mime_type: 'image/png', size_bytes: 1 }] })),
+    })
+    await mountBoard()
+    expect(document.querySelector('button[aria-label="یادداشت با تصویر"]')).not.toBeNull()
+    const input = document.querySelector('[data-testid="board-image-input"]') as HTMLInputElement
+    const file = new File(['x'], 'photo.png', { type: 'image/png' })
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    input.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    const post = server.calls.find((c) => c.route === 'POST /api/notes')
+    expect((post?.body as FormData).get('file')).toMatchObject({ name: 'photo.png' })
+  })
+
   it('test_fr023_new_checklist_button_creates_checklist', async () => {
     const server = fakeServer({
       'GET /api/notes': () => json(200, { pinned: [], others: [] }),

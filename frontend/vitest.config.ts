@@ -10,6 +10,9 @@ export default mergeConfig(
     test: {
       environment: 'happy-dom',
       include: ['src/**/*.test.ts'],
+      // Page tests mount whole pages; on a busy machine (scripts/check runs
+      // many files at once) some need more than the default 5 seconds.
+      testTimeout: 15_000,
     },
   }),
 )

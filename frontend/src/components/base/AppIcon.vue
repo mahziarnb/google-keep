@@ -6,11 +6,14 @@ import { computed } from 'vue'
 
 export type IconName =
   | 'alert'
+  | 'camera'
   | 'archive'
   | 'arrow-back'
   | 'check'
   | 'check-square'
   | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right'
   | 'cloud-check'
   | 'close'
   | 'crop'
@@ -20,6 +23,7 @@ export type IconName =
   | 'eye-off'
   | 'grid'
   | 'history'
+  | 'image'
   | 'list'
   | 'logout'
   | 'menu'
@@ -42,11 +46,14 @@ const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { s
 
 const PATHS: Record<IconName, string[]> = {
   alert: ['M12 3.5 2.8 19.5h18.4L12 3.5Z', 'M12 10v4.5', 'M12 17.2v.1'],
+  camera: ['M4 8h3l2-2.5h6L17 8h3v11H4z', 'M12 10.5a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z'],
   archive: ['M3.5 4.5h17v4h-17z', 'M5 8.5v11h14v-11', 'M10 12.5h4'],
   'arrow-back': ['M5 12h14', 'M13 6l6 6-6 6'],
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'check-square': ['M4 4h16v16H4z', 'm8.5 12 2.5 2.5 4.5-5'],
   'chevron-down': ['m6 9 6 6 6-6'],
+  'chevron-left': ['m15 6-6 6 6 6'],
+  'chevron-right': ['m9 6 6 6-6 6'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
   'cloud-check': ['M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z', 'M9.5 13.5l2 2 3.5-4'],
   crop: ['M6 2.5V18h15.5', 'M2.5 6H18v15.5'],
@@ -72,6 +79,7 @@ const PATHS: Record<IconName, string[]> = {
   user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M4.5 20a7.5 7.5 0 0 1 15 0'],
   more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
   history: ['M3.5 12a8.5 8.5 0 1 0 2.8-6.3', 'M3.5 4v5h5', 'M12 8v4l3 2'],
+  image: ['M4 5h16v14H4z', 'M9 10.5a1.5 1.5 0 1 0 0-.1', 'm4 17 5-5 4 4 2.5-2.5L20 17'],
   download: ['M12 4v11', 'M7.5 10.5 12 15l4.5-4.5', 'M5 19.5h14'],
   // Six dots: the handle for dragging a checklist item (EditorChecklist mockup).
   drag: ['M9 6v.1', 'M15 6v.1', 'M9 12v.1', 'M15 12v.1', 'M9 18v.1', 'M15 18v.1'],

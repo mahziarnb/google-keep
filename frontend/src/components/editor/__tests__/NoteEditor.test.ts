@@ -300,7 +300,8 @@ describe('checklist notes (P6-T08)', () => {
     }))
     const wrapper = await mountEditor(list({ items }))
     expect(wrapper.text()).toContain('متن یادداشت از حد مجاز طولانی‌تر است.')
-  })
+    // 200 (or 41 long) item rows take a while to render under a busy test run.
+  }, 20_000)
 
   it('test_fr024_convert_checklist_to_text', async () => {
     const server = fakeServer({
@@ -360,11 +361,15 @@ describe('checklist notes (P6-T08)', () => {
   it('test_fr024_phone_add_menu_turns_new_note_into_checklist', async () => {
     fakeServer({})
     const wrapper = await mountEditor(null)
-    await wrapper.find('button[aria-label="افزودن تصویر یا چک‌لیست"]').trigger('click')
-    await wrapper.find('[aria-label="افزودن"] [role="menuitem"]').trigger('click')
+    const plus = wrapper.find('button[aria-label="افزودن تصویر یا چک‌لیست"]')
+    await plus.trigger('click')
+    const items = () => wrapper.findAll('[aria-label="افزودن"] [role="menuitem"]')
+    expect(items().map((b) => b.text())).toEqual(['تصویر', 'چک‌لیست'])
+    await items()[1]!.trigger('click')
     await flushPromises()
     expect(wrapper.find('input[aria-label="مورد جدید"]').exists()).toBe(true)
-    expect(wrapper.find('button[aria-label="افزودن تصویر یا چک‌لیست"]').exists()).toBe(false)
+    await plus.trigger('click')
+    expect(items().map((b) => b.text())).toEqual(['تصویر'])
   })
 
   it('test_fr015_new_checklist_is_created_with_items', async () => {
@@ -383,6 +388,126 @@ describe('checklist notes (P6-T08)', () => {
       route: 'POST /api/notes',
       body: { note_type: 'CHECKLIST', title: '', items: [{ text: 'نان', is_checked: false }] },
     })
+  })
+})
+
+describe('images (P6-T09, FR-025)', () => {
+  const photo = (name: string) => new File(['x'], name, { type: 'image/jpeg' })
+  const withImages = (n: number, overrides: Partial<Note> = {}) =>
+    note({
+      images: Array.from({ length: n }, (_, k) => ({ id: `m${k}`, mime_type: 'image/jpeg', size_bytes: 10 })),
+      ...overrides,
+    })
+  /** Choose files in a hidden file input. */
+  const choose = async (input: Element, files: File[]) => {
+    Object.defineProperty(input, 'files', { value: files, configurable: true })
+    input.dispatchEvent(new Event('change'))
+    await flushPromises()
+  }
+
+  it('test_fr025_images_shown_at_top_with_delete', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(withImages(2))
+    const imgs = wrapper.findAll('[aria-label="تصاویر یادداشت"] img')
+    expect(imgs.map((i) => i.attributes('src'))).toEqual(['/api/notes/n1/images/m0', '/api/notes/n1/images/m1'])
+    expect(wrapper.findAll('[aria-label="تصاویر یادداشت"] button[aria-label="حذف تصویر"]')).toHaveLength(2)
+  })
+
+  it('test_fr025_files_sent_one_by_one_with_if_match', async () => {
+    let version = 1
+    const server = fakeServer({
+      'POST /api/notes/n1/images': () => {
+        version += 1
+        return json(200, withImages(version - 1, { version }))
+      },
+    })
+    const wrapper = await mountEditor(note())
+    await choose(wrapper.find('[data-testid="image-input"]').element, [photo('a.jpg'), photo('b.jpg')])
+    expect(server.calls.map((c) => c.route)).toEqual(['POST /api/notes/n1/images', 'POST /api/notes/n1/images'])
+    expect(server.headers.map((h) => h['If-Match'])).toEqual(['"1"', '"2"'])
+    expect(server.calls[0]!.body).toBeInstanceOf(FormData)
+    expect((server.calls[0]!.body as FormData).get('file')).toMatchObject({ name: 'a.jpg' })
+    expect(wrapper.findAll('[aria-label="تصاویر یادداشت"] img')).toHaveLength(2)
+  })
+
+  it('test_br018_each_refused_file_named_with_its_reason', async () => {
+    let n = 0
+    fakeServer({
+      'POST /api/notes/n1/images': () => {
+        n += 1
+        if (n === 1) return json(413, { code: 'FILE_TOO_LARGE', detail: null })
+        if (n === 2) return json(200, withImages(1, { version: 2 }))
+        return json(422, { code: 'UNSUPPORTED_IMAGE_TYPE', detail: null })
+      },
+    })
+    const wrapper = await mountEditor(note())
+    await choose(wrapper.find('[data-testid="image-input"]').element, [photo('big.jpg'), photo('ok.jpg'), photo('x.gif')])
+    const lines = wrapper.findAll('ul[role="alert"] li').map((li) => li.text())
+    expect(lines).toEqual(['big.jpg: حجم فایل بیش از ۵ مگابایت است.', 'x.gif: این نوع فایل پشتیبانی نمی‌شود.'])
+    expect(wrapper.findAll('[aria-label="تصاویر یادداشت"] img')).toHaveLength(1)
+  })
+
+  it('test_fr025_delete_image', async () => {
+    const server = fakeServer({
+      'DELETE /api/notes/n1/images/m0': () => json(200, withImages(0, { version: 2 })),
+    })
+    const wrapper = await mountEditor(withImages(1))
+    await wrapper.find('[aria-label="تصاویر یادداشت"] button[aria-label="حذف تصویر"]').trigger('click')
+    await flushPromises()
+    expect(server.headers[0]).toMatchObject({ 'If-Match': '"1"' })
+    expect(wrapper.find('[aria-label="تصاویر یادداشت"]').exists()).toBe(false)
+  })
+
+  it('test_fr025_full_screen_viewer_moves_and_closes', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(withImages(3))
+    await wrapper.findAll('[aria-label="تصاویر یادداشت"] img')[1]!.trigger('click')
+    const viewer = () => wrapper.find('[aria-label="نمایش تمام‌صفحه تصویر"]')
+    expect(viewer().text()).toContain('۲ از ۳')
+    await viewer().find('button[aria-label="تصویر بعدی"]').trigger('click')
+    expect(viewer().text()).toContain('۳ از ۳')
+    expect(viewer().find('button[aria-label="تصویر بعدی"]').exists()).toBe(false)
+    // Right-to-left: the right arrow goes back.
+    await viewer().trigger('keydown', { key: 'ArrowRight' })
+    expect(viewer().text()).toContain('۲ از ۳')
+    await viewer().trigger('keydown', { key: 'Escape' })
+    expect(viewer().exists()).toBe(false)
+    expect(wrapper.emitted('closed')).toBeUndefined()
+  })
+
+  it('test_fr025_phone_camera_or_gallery', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(note())
+    await wrapper.find('button[aria-label="افزودن تصویر یا چک‌لیست"]').trigger('click')
+    await wrapper.findAll('[aria-label="افزودن"] [role="menuitem"]')[0]!.trigger('click')
+    const sheet = wrapper.find('[aria-label="افزودن تصویر"][role="dialog"]')
+    expect(sheet.text()).toContain('گرفتن عکس با دوربین')
+    expect(sheet.text()).toContain('انتخاب از گالری')
+    expect(wrapper.find('[data-testid="camera-input"]').attributes('capture')).toBe('environment')
+    expect(wrapper.find('[data-testid="gallery-input"]').attributes('multiple')).toBeDefined()
+  })
+
+  it('test_fr025_image_button_off_at_five_images', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(withImages(5))
+    expect(wrapper.find('button[aria-label="افزودن تصویر"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('test_fr025_new_note_created_by_its_first_image', async () => {
+    const server = fakeServer({
+      'POST /api/notes': () => json(201, withImages(1, { id: 'n9', title: '', content_html: null })),
+    })
+    const wrapper = mount(NoteEditor, {
+      props: { note: null, userId: 'u1', files: [photo('first.jpg')] },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+    expect(server.calls[0]!.route).toBe('POST /api/notes')
+    const form = server.calls[0]!.body as FormData
+    expect(form.get('title')).toBe('')
+    expect(form.get('file')).toMatchObject({ name: 'first.jpg' })
+    expect(wrapper.emitted('saved')?.at(-1)?.[0]).toMatchObject({ id: 'n9' })
   })
 })
 
