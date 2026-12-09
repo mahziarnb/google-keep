@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { useAuthStore } from '../../stores/auth'
-import { documentTitle, guardDecision } from '../guard'
+import { documentTitle, guardDecision, safeRedirect } from '../guard'
 import { routes } from '../routes'
 
 function makeRouter() {
@@ -14,6 +14,8 @@ function makeRouter() {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  // Skip the GET /api/auth/me check: each test says who is signed in.
+  useAuthStore().status = 'authenticated'
 })
 
 describe('routes', () => {
@@ -50,7 +52,7 @@ describe('routes', () => {
   })
 })
 
-describe('route guard (skeleton)', () => {
+describe('route guard', () => {
   it('lets a signed-in user into app pages and keeps them off sign-in pages', async () => {
     const router = makeRouter()
     useAuthStore().status = 'authenticated'
@@ -70,8 +72,17 @@ describe('route guard (skeleton)', () => {
     expect(router.currentRoute.value.name).toBe('register')
   })
 
-  it('treats the visitor as signed in until the auth API exists', async () => {
-    expect(useAuthStore().status).toBe('unknown')
-    expect(await useAuthStore().ensureChecked()).toBe('authenticated')
+})
+
+describe('safeRedirect (after login)', () => {
+  it('keeps a path inside the app', () => {
+    expect(safeRedirect('/archive')).toBe('/archive')
+    expect(safeRedirect('/search?q=x')).toBe('/search?q=x')
+  })
+
+  it('refuses other sites and anything that is not a path', () => {
+    for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', '', undefined, ['/x']]) {
+      expect(safeRedirect(bad)).toBe('/')
+    }
   })
 })

@@ -19,8 +19,8 @@ declare module 'vue-router' {
 const ShellPlaceholder = () => import('../pages/app/ShellPlaceholderPage.vue')
 const AuthPlaceholder = () => import('../pages/auth/AuthPlaceholderPage.vue')
 
-// Pages are placeholders until their phase (P3 auth, P4 profile, P5 board,
-// P7 archive, trash, labels and search).
+// Pages are placeholders until their phase (P3-T13 registration and
+// recovery, P4 profile, P5 board, P7 archive, trash, labels and search).
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -65,8 +65,8 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'profile',
         name: 'profile',
-        component: ShellPlaceholder,
-        meta: { title: 'پروفایل', icon: 'user', emptyTitle: 'صفحه پروفایل به‌زودی اینجا ساخته می‌شود' },
+        component: () => import('../pages/app/ProfilePlaceholderPage.vue'),
+        meta: { title: 'پروفایل', icon: 'user' },
       },
     ],
   },
@@ -75,7 +75,7 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('../layouts/AuthLayout.vue'),
     meta: { guestOnly: true },
     children: [
-      { path: 'login', name: 'login', component: AuthPlaceholder, meta: { title: 'ورود به حساب' } },
+      { path: 'login', name: 'login', component: () => import('../pages/auth/LoginPage.vue'), meta: { title: 'ورود به حساب' } },
       { path: 'register', name: 'register', component: AuthPlaceholder, meta: { title: 'ساخت حساب جدید' } },
       { path: 'recovery', name: 'recovery', component: AuthPlaceholder, meta: { title: 'بازیابی رمز عبور' } },
     ],

@@ -6,7 +6,8 @@
 // the refresh runs inside navigator.locks 'auth-refresh', and the tab that
 // gets the lock first re-checks /api/auth/me in case another tab already
 // refreshed. Never send a refresh token twice: reuse revokes the session.
-// The auth endpoints themselves arrive in phase P3.
+// When the refresh itself fails, the session is over: the handler set with
+// setOnLoginRequired (main.ts) sends the user to the login page.
 
 export interface ApiErrorBody {
   code: string
@@ -32,6 +33,12 @@ type FetchFn = typeof fetch
 
 let fetchImpl: FetchFn = (...args) => fetch(...args)
 let inflight: Promise<void> | null = null
+let onLoginRequired: (() => void) | null = null
+
+/** Called once whenever a refresh fails and the user must log in again. */
+export function setOnLoginRequired(handler: (() => void) | null): void {
+  onLoginRequired = handler
+}
 
 /** For tests: replace fetch. */
 export function setFetch(fn: FetchFn): void {
@@ -56,7 +63,10 @@ export function refreshOnce(): Promise<void> {
       method: 'POST',
       credentials: 'include',
     })
-    if (!r.ok) throw new ApiError(401, 'LOGIN_REQUIRED')
+    if (!r.ok) {
+      onLoginRequired?.()
+      throw new ApiError(401, 'LOGIN_REQUIRED')
+    }
   }).finally(() => {
     inflight = null
   })
