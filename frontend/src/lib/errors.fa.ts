@@ -26,6 +26,12 @@ export const ERROR_MESSAGES: Record<string, string> = {
   NOTE_IS_TRASHED: 'این یادداشت در سطل زباله است و قابل ویرایش نیست.',
   NOTE_EXPIRED: 'این یادداشت برای همیشه حذف شده است.',
   CONTENT_TOO_LONG: 'متن یادداشت از حد مجاز طولانی‌تر است.',
+  NOTE_NOT_FOUND: 'یادداشت پیدا نشد.',
+  NOTE_EMPTY: 'یادداشت خالی ذخیره نمی‌شود.',
+  TITLE_TOO_LONG: 'عنوان حداکثر ۲۰۰ کاراکتر است.',
+  BODY_AND_ITEMS: 'یادداشت نمی‌تواند هم متن و هم چک‌لیست داشته باشد.',
+  CHECKLIST_TOO_MANY_ITEMS: 'چک‌لیست حداکثر ۲۰۰ آیتم دارد.',
+  CHECKLIST_ITEM_TOO_LONG: 'هر آیتم چک‌لیست حداکثر ۵۰۰ کاراکتر است.',
   // Images (design document 4.10)
   FILE_TOO_LARGE: 'حجم فایل بیش از ۵ مگابایت است.',
   UNSUPPORTED_IMAGE_TYPE: 'این نوع فایل پشتیبانی نمی‌شود.',
