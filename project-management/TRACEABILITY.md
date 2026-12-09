@@ -40,7 +40,7 @@
 | FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T06، P7-T02، P7-T06 | `test_fr030_pin_unpin` (P5-T05)<br>تست‌های P5-T06<br>`test_fr030_archive_*` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-031 | انتقال به سطل زباله، بازیابی با حفظ وضعیت قبلی و حذف دائمی | P7-T03، P7-T06 | `test_fr031_*` (P7-T03)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-032 | حذف خودکار یادداشت‌های سطل زباله پس از ۷ روز | P7-T04 | `test_fr032_*` (P7-T04) | برنامه‌ریزی‌شده |
-| FR-033 | حذف خودکار ثبت‌نام‌ها و درخواست‌های موقت منقضی‌شده پس از ۲۴ ساعت | P7-T04 | `test_fr033_*` (P7-T04) | برنامه‌ریزی‌شده |
+| FR-033 | حذف خودکار ثبت‌نام‌ها و درخواست‌های موقت منقضی‌شده پس از ۲۴ ساعت | P4-T01، P7-T04 | `test_fr033_expired_request_is_not_shown` (P4-T01)<br>`test_fr033_*` (P7-T04) | برنامه‌ریزی‌شده |
 
 ## نیازمندی‌های غیرعملکردی (NFR)
 
@@ -69,8 +69,8 @@
 | BR-005 | ثبت‌نام موقت ۲۴ ساعته | P3-T03، P3-T04، P7-T04 | `test_br005_no_extension` (P3-T03)<br>`test_br005_expiry_invalidates_cookie_and_record` (P3-T04)<br>تست‌های P7-T04 | برنامه‌ریزی‌شده |
 | BR-006 | قوانین OTP (MVP و واقعی) | P3-T04، P3-T09 | `test_br006_mock_otp` (P3-T04)<br>`test_fr008_mock_otp_needs_six_digits` (P3-T09) | برنامه‌ریزی‌شده |
 | BR-007 | سیاست نشست و توکن | P3-T02، P3-T05، P3-T07، P3-T08، P3-T09 | تست‌های P3-T02<br>`test_br007_expiry_values` (P3-T05)<br>`test_fr005_rotation`، `test_br007_refresh_never_past_session_end` (P3-T07)<br>`test_fr006_*`، `test_fr007_*` (P3-T08)<br>`test_fr008_full_recovery_revokes_all_sessions` (P3-T09) | برنامه‌ریزی‌شده |
-| BR-008 | درخواست موقت پروفایل | P4-T02 | تست‌های P4-T02 | برنامه‌ریزی‌شده |
-| BR-009 | حفظ حداقل یک شناسه | P4-T03 | `test_br009_keep_one_contact` (P4-T03) | برنامه‌ریزی‌شده |
+| BR-008 | درخواست موقت پروفایل | P4-T02 | `test_br008_*` (P4-T02) | برنامه‌ریزی‌شده |
+| BR-009 | حفظ حداقل یک شناسه | P4-T03 | `test_br009_last_contact_cannot_be_removed` (P4-T03) | برنامه‌ریزی‌شده |
 | BR-010 | محدودیت تصویر پروفایل | P4-T04 | `test_br010_*` (P4-T04) | برنامه‌ریزی‌شده |
 | BR-011 | تشخیص یادداشت خالی | P5-T01، P5-T02، P6-T03 | `test_br011_empty_detection` (P5-T01)<br>تست‌های P5-T02<br>تست‌های P6-T03 | برنامه‌ریزی‌شده |
 | BR-012 | انواع یادداشت و سقف طول | P5-T01، P5-T03 | `test_br012_limits` (P5-T01)<br>تست‌های P5-T03 | برنامه‌ریزی‌شده |
@@ -93,7 +93,7 @@
 | شناسه | عنوان | تسک‌ها | تست‌های برنامه‌ریزی‌شده | وضعیت پوشش |
 | --- | --- | --- | --- | --- |
 | UC-001 | ثبت‌نام نیمه‌تمام، تأیید OTP و بازگشت با کوکی ادامه ثبت‌نام | P3-T03، P3-T04، P3-T13، P8-T01 | `test_uc001_pending_registration` (P3-T03)<br>`test_uc001_flow` (P3-T04)<br>`test_uc001_*` در Vitest و سناریوی دستی `frontend/e2e/UC-001.md` (P3-T13)<br>`e2e/uc001.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
-| UC-002 | تغییر ایمیل در پروفایل بدون رزرو انحصاری و با تضمین اتمیک | P4-T02، P8-T01 | `test_uc002_atomic_confirm` (P4-T02)<br>`e2e/uc002.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
+| UC-002 | تغییر ایمیل در پروفایل بدون رزرو انحصاری و با تضمین اتمیک | P4-T02، P8-T01 | `test_uc002_email_change_keeps_old_until_verified`، `test_br008_no_reservation_and_atomic_recheck`، `test_fr010_concurrent_verifications_one_wins` (P4-T02)<br>`e2e/uc002.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-003 | ویرایش هم‌زمان یادداشت در دو دستگاه و مدیریت خطای تعارض (409) | P5-T02، P5-T07، P8-T01 | `test_uc003_two_devices` (P5-T02)<br>سناریوی E2E UC-003 (P5-T07)<br>`e2e/uc003.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-004 | تشخیص استفاده مجدد از Refresh Token مصرف‌شده (Reuse Detection) | P3-T07، P8-T01 | `test_uc004_reuse_detection` (P3-T07)<br>`e2e/uc004.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-005 | تبدیل چک‌لیست به متن، هشتگ مستقل و جست‌وجوی ترکیبی | P6-T02، P6-T06، P7-T01، P8-T01 | `test_uc005_convert` (P6-T02)<br>`test_uc005_hashtag` (P6-T06)<br>تست‌های P7-T01<br>`e2e/uc005.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
