@@ -18,8 +18,7 @@ declare module 'vue-router' {
 
 const ShellPlaceholder = () => import('../pages/app/ShellPlaceholderPage.vue')
 
-// App pages other than the board are placeholders until their phase (P7
-// archive, trash, labels and search).
+// Archive, trash and search are placeholders until P7.
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -35,7 +34,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'labels/:labelId',
         name: 'label',
-        component: ShellPlaceholder,
+        component: () => import('../pages/labels/LabelPage.vue'),
         meta: { title: 'برچسب', icon: 'tag', emptyTitle: 'یادداشتی با این برچسب وجود ندارد' },
       },
       {

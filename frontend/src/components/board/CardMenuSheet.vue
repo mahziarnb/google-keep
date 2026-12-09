@@ -1,15 +1,18 @@
 <script setup lang="ts">
-// Mobile card menu (MCardMenu mockup): a bottom sheet with the note's title
-// and its actions. In this phase only pin and unpin (FR-030); colour,
-// labels, archive, copy and trash join in P6 and P7. Escape or the backdrop
-// closes it; focus moves into the sheet and back to the ⋮ button after.
+// Mobile card menu (MCardMenu mockup): a bottom sheet with the note's
+// title, the colour palette (FR-026; the sheet stays open so the new colour
+// shows), then pin (FR-030), labels (FR-028) and copy (FR-020). Archive
+// and trash join in P7. Escape or the backdrop closes it; focus moves into
+// the sheet and back to the ⋮ button after.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import AppIcon from '../base/AppIcon.vue'
+import ColorPalette from '../notes/ColorPalette.vue'
+import type { NoteColor } from '../../lib/notePalette'
 import type { Note } from '../../lib/notes'
 
-const props = defineProps<{ note: Note }>()
-const emit = defineEmits<{ close: []; togglePin: [] }>()
+const props = withDefaults(defineProps<{ note: Note; busy?: boolean }>(), { busy: false })
+const emit = defineEmits<{ close: []; togglePin: []; color: [color: NoteColor]; labels: []; copy: [] }>()
 
 const sheet = ref<HTMLElement | null>(null)
 const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
@@ -45,6 +48,16 @@ function pin(): void {
   emit('togglePin')
   emit('close')
 }
+
+function labels(): void {
+  emit('labels')
+  emit('close')
+}
+
+function copy(): void {
+  emit('copy')
+  emit('close')
+}
 </script>
 
 <template>
@@ -62,15 +75,50 @@ function pin(): void {
         <p id="card-menu-title" class="mx-5 mb-2.5 truncate text-[15px] font-bold">
           {{ props.note.title || 'یادداشت بدون عنوان' }}
         </p>
+        <p class="mx-5 mb-2 text-xs text-text-secondary">رنگ پس‌زمینه</p>
+        <ColorPalette
+          class="px-5 pb-3"
+          :value="props.note.color_code"
+          :size="34"
+          :disabled="busy"
+          @pick="emit('color', $event)"
+        />
         <button
+          v-if="props.note.status !== 'ARCHIVED'"
           type="button"
-          class="flex h-13 w-full items-center gap-4 px-6 text-[15px] text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+          class="sheet-item"
           @click="pin"
         >
           <AppIcon name="pin" :size="22" :class="props.note.is_pinned ? 'fill-current' : ''" />
           {{ props.note.is_pinned ? 'برداشتن پین' : 'پین کردن' }}
         </button>
+        <button type="button" class="sheet-item" @click="labels">
+          <AppIcon name="tag" :size="22" />
+          برچسب‌ها
+        </button>
+        <button type="button" class="sheet-item" @click="copy">
+          <AppIcon name="copy" :size="22" />
+          کپی کردن
+        </button>
       </div>
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.sheet-item {
+  display: flex;
+  height: 3.25rem;
+  width: 100%;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: 1.5rem;
+  font-size: 15px;
+  color: var(--color-text);
+}
+.sheet-item:hover,
+.sheet-item:focus-visible {
+  background: var(--color-hover);
+  outline: none;
+}
+</style>

@@ -32,12 +32,19 @@
 // files. Phones: "+" then "تصویر" asks camera or gallery. A click opens
 // the image full screen.
 //
-// Not here yet: colour, labels and archive (P6-T10, P7).
+// Colour and labels (P6-T10): the palette button sets the background
+// (FR-026); the labels button opens the label picker and the chips under
+// the text unlink a label (FR-028). Typing "#" in the text suggests labels
+// (HashtagSuggest). Both wait until the note exists on the server (a few
+// letters typed are saved within a second). Archive arrives in P7.
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon, { type IconName } from '../base/AppIcon.vue'
+import LabelPicker from '../labels/LabelPicker.vue'
+import ColorPalette from '../notes/ColorPalette.vue'
 import ChecklistEditor from './ChecklistEditor.vue'
+import HashtagSuggest from './HashtagSuggest.vue'
 import ImageSourceSheet from './images/ImageSourceSheet.vue'
 import ImageViewer from './images/ImageViewer.vue'
 import NoteImages from './images/NoteImages.vue'
@@ -46,7 +53,9 @@ import { formatDateTime, formatTime } from '../../lib/date'
 import { noteExtensions } from '../../lib/editorExtensions'
 import { errorMessage } from '../../lib/errors.fa'
 import type { NoteDraft } from '../../lib/drafts'
-import { NOTE_COLOR_BG_CLASS } from '../../lib/notePalette'
+import type { Label } from '../../lib/labels'
+import { NOTE_COLOR_BG_CLASS, type NoteColor } from '../../lib/notePalette'
+import { useLabelsStore } from '../../stores/labels'
 import VersionHistory from './VersionHistory.vue'
 import { setPinned, type Note } from '../../lib/notes'
 import { NoteSession, type CloseResult, type Draft } from '../../lib/noteSession'
@@ -119,6 +128,8 @@ const editor = useEditor({
       'aria-multiline': 'true',
       role: 'textbox',
     },
+    // The # suggestions use the arrow keys, Enter and Escape while open.
+    handleKeyDown: (_view, event) => hashtag.value?.onKey(event) ?? false,
   },
   onUpdate: () => report(),
 })
@@ -370,6 +381,66 @@ async function togglePin(): Promise<void> {
   pinBusy.value = false
 }
 
+// --- Colour (FR-026) and labels (FR-028) -------------------------------------
+
+const labelsStore = useLabelsStore()
+const hashtag = ref<InstanceType<typeof HashtagSuggest> | null>(null)
+/** The palette popover of the phone's bottom bar or of the desktop footer. */
+const paletteOpen = ref<'mobile' | 'desktop' | null>(null)
+
+function togglePalette(where: 'mobile' | 'desktop'): void {
+  paletteOpen.value = paletteOpen.value === where ? null : where
+}
+const pickerOpen = ref(false)
+const labelBusy = ref(false)
+const labelError = ref<string | null>(null)
+const noteLabels = computed(() => current.value?.labels ?? [])
+
+async function pickColor(color: NoteColor): Promise<void> {
+  if (actionBusy.value) return
+  actionBusy.value = true
+  actionError.value = ''
+  const code = await session.setColor(color)
+  actionBusy.value = false
+  if (code) actionError.value = errorMessage(code)
+}
+
+function openPicker(): void {
+  closeMenu()
+  paletteOpen.value = null
+  labelError.value = null
+  pickerOpen.value = true
+}
+
+/** Link or unlink; returns false on error (shown in the picker or under the title). */
+async function setLabel(labelId: string, linked: boolean): Promise<boolean> {
+  labelBusy.value = true
+  const code = await session.setLabel(labelId, linked)
+  labelBusy.value = false
+  labelError.value = code
+  if (code && !pickerOpen.value) actionError.value = errorMessage(code)
+  return code === null
+}
+
+/** A new label from the picker or from "#": create it, then link it. */
+async function createAndLink(name: string): Promise<void> {
+  labelBusy.value = true
+  const result = await labelsStore.create(name)
+  labelBusy.value = false
+  if ('code' in result) {
+    labelError.value = result.code
+    if (!pickerOpen.value) actionError.value = errorMessage(result.code)
+    return
+  }
+  await setLabel(result.label.id, true)
+}
+
+function onHashtag(choice: { label: Label | null; name: string }): void {
+  actionError.value = ''
+  if (choice.label) void setLabel(choice.label.id, true)
+  else void createAndLink(choice.name)
+}
+
 // --- Convert (FR-024, A-34) ---------------------------------------------------
 
 const actionBusy = ref(false)
@@ -531,6 +602,7 @@ function toggleMore(event: MouseEvent): void {
 function onPointerDown(event: PointerEvent): void {
   const target = event.target as Node
   if (addOpen.value && !(target as Element).closest?.('[data-add-menu]')) addOpen.value = false
+  if (paletteOpen.value && !(target as Element).closest?.('[data-palette]')) paletteOpen.value = null
   if (!moreOpen.value) return
   const inMenu = [...(panel.value?.querySelectorAll('[role="menu"]') ?? [])].some((m) => m.contains(target))
   if (!inMenu && !moreButton?.contains(target)) moreOpen.value = false
@@ -590,6 +662,7 @@ function onKeydown(event: KeyboardEvent): void {
     // closes first.
     if (moreOpen.value) closeMore()
     else if (addOpen.value) addOpen.value = false
+    else if (paletteOpen.value) paletteOpen.value = null
     else if (!conflict.value) void close()
     return
   }
@@ -819,6 +892,27 @@ defineExpose({ close, session })
             <p v-if="limitText" role="alert" class="mt-2 px-3 text-xs text-error">{{ limitText }}</p>
           </div>
         </div>
+
+        <!-- Labels (EditorText mockup): chips under the text; × unlinks. -->
+        <ul v-if="noteLabels.length" class="flex flex-wrap gap-1.5 px-5 pb-2" aria-label="برچسب‌های یادداشت">
+          <li
+            v-for="label in noteLabels"
+            :key="label.id"
+            class="inline-flex max-w-full items-center gap-1 rounded-full bg-black/[.07] py-1 ps-2.5 pe-1 text-xs text-text-secondary"
+          >
+            <span class="min-w-0 truncate">{{ label.name }}</span>
+            <button
+              type="button"
+              :aria-label="`حذف برچسب ${label.name} از یادداشت`"
+              :title="`حذف برچسب ${label.name} از یادداشت`"
+              :disabled="labelBusy"
+              class="inline-flex size-5 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-primary"
+              @click="setLabel(label.id, false)"
+            >
+              <AppIcon name="close" :size="12" />
+            </button>
+          </li>
+        </ul>
       </div>
 
       <!-- Mobile formatting bar (MEditor): above the bottom bar. -->
@@ -891,6 +985,38 @@ defineExpose({ close, session })
             </li>
           </ul>
         </div>
+        <div class="relative" data-palette>
+          <button
+            type="button"
+            aria-label="رنگ"
+            title="رنگ پس‌زمینه"
+            aria-haspopup="true"
+            :aria-expanded="paletteOpen === 'mobile'"
+            class="tool-round size-11"
+            :class="paletteOpen === 'mobile' ? 'bg-primary-soft text-primary-dark' : ''"
+            :disabled="!current || actionBusy"
+            @click="togglePalette('mobile')"
+          >
+            <AppIcon name="palette" :size="22" />
+          </button>
+          <div
+            v-if="paletteOpen === 'mobile' && current"
+            class="absolute bottom-full start-0 z-20 mb-1 w-[248px] rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+          >
+            <p class="mb-2 text-xs text-text-secondary">رنگ پس‌زمینه</p>
+            <ColorPalette :value="current.color_code" :disabled="actionBusy" @pick="pickColor" />
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="برچسب"
+          title="برچسب‌ها"
+          class="tool-round size-11"
+          :disabled="!current"
+          @click="openPicker"
+        >
+          <AppIcon name="tag" :size="22" />
+        </button>
         <span class="flex-1 text-center text-xs text-text-muted">
           <template v-if="editedAt">ویرایش: {{ formatTime(editedAt) }}</template>
         </span>
@@ -946,6 +1072,28 @@ defineExpose({ close, session })
 
       <!-- Desktop footer: last edit, status, close. -->
       <div class="hidden items-center gap-0.5 px-2.5 pt-1.5 pb-2.5 md:flex">
+        <div class="relative" data-palette>
+          <button
+            type="button"
+            aria-label="رنگ پس‌زمینه"
+            title="رنگ پس‌زمینه"
+            aria-haspopup="true"
+            :aria-expanded="paletteOpen === 'desktop'"
+            class="tool-round"
+            :class="paletteOpen === 'desktop' ? 'bg-primary-soft text-primary-dark' : ''"
+            :disabled="!current || actionBusy"
+            @click="togglePalette('desktop')"
+          >
+            <AppIcon name="palette" :size="18" />
+          </button>
+          <div
+            v-if="paletteOpen === 'desktop' && current"
+            class="absolute bottom-full start-0 z-20 mb-1 w-[248px] rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+          >
+            <p class="mb-2 text-xs text-text-secondary">رنگ پس‌زمینه</p>
+            <ColorPalette :value="current.color_code" :disabled="actionBusy" @pick="pickColor" />
+          </div>
+        </div>
           <button
             type="button"
             aria-label="افزودن تصویر"
@@ -956,6 +1104,16 @@ defineExpose({ close, session })
           >
             <AppIcon name="image" :size="18" />
           </button>
+        <button
+          type="button"
+          aria-label="برچسب‌ها"
+          title="برچسب‌ها"
+          class="tool-round"
+          :disabled="!current"
+          @click="openPicker"
+        >
+          <AppIcon name="tag" :size="18" />
+        </button>
           <div v-if="current" class="relative">
             <button
               type="button"
@@ -1048,6 +1206,16 @@ defineExpose({ close, session })
         @change="onFileInput"
       />
       <ImageSourceSheet v-if="sourceOpen" @pick="addFiles" @close="sourceOpen = false" />
+      <LabelPicker
+        v-if="pickerOpen && current"
+        :selected="noteLabels"
+        :busy="labelBusy"
+        :error="labelError"
+        @toggle="setLabel"
+        @create="createAndLink"
+        @close="pickerOpen = false"
+      />
+      <HashtagSuggest v-if="!isChecklist" ref="hashtag" :editor="editor" @choose="onHashtag" />
       <ImageViewer
         v-if="viewerIndex !== null && current && images.length > 0"
         v-model:index="viewerIndex"

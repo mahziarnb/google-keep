@@ -5,7 +5,8 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import { ApiError } from '../lib/api'
-import { fetchBoard, moveNote, setPinned, type Note } from '../lib/notes'
+import { copyNote, fetchBoard, moveNote, setColor, setNoteLabel, setPinned, type Note } from '../lib/notes'
+import type { NoteColor } from '../lib/notePalette'
 
 export type BoardStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type SectionName = 'pinned' | 'others'
@@ -106,11 +107,64 @@ export const useBoardStore = defineStore('board', () => {
     else placeOnTop(note)
   }
 
+  /**
+   * A change from a card (colour, label). Returns null on success, else the
+   * error code. The card keeps its place: order is not content.
+   */
+  async function change(note: Note, action: () => Promise<Note>): Promise<string | null> {
+    if (busy.value.has(note.id)) return null
+    busy.value.add(note.id)
+    try {
+      upsert(await action())
+      return null
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
+      if (RELOAD_ON.has(code)) await load()
+      return code
+    } finally {
+      busy.value.delete(note.id)
+    }
+  }
+
+  /** FR-026: palette colour (A-35). */
+  function color(note: Note, colorCode: NoteColor): Promise<string | null> {
+    if (note.color_code === colorCode) return Promise.resolve(null)
+    return change(note, () => setColor(note, colorCode))
+  }
+
+  /** FR-028: link or unlink a label (A-36). */
+  function label(note: Note, labelId: string, linked: boolean): Promise<string | null> {
+    return change(note, () => setNoteLabel(note.id, labelId, linked))
+  }
+
+  /** FR-020: the copy goes on top of Others, unpinned (P6-T07). */
+  async function copy(note: Note): Promise<string | null> {
+    try {
+      placeOnTop(await copyNote(note.id))
+      return null
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
+      if (RELOAD_ON.has(code)) await load()
+      return code
+    }
+  }
+
+  /** A label was renamed (name) or deleted (null): update the cards' chips. */
+  function relabel(labelId: string, name: string | null): void {
+    const fix = (n: Note): Note => {
+      if (!n.labels?.some((l) => l.id === labelId)) return n
+      const labels = name === null ? n.labels.filter((l) => l.id !== labelId) : n.labels.map((l) => (l.id === labelId ? { id: l.id, name } : l))
+      return { ...n, labels }
+    }
+    pinned.value = pinned.value.map(fix)
+    others.value = others.value.map(fix)
+  }
+
   /** The note left the board (moved to the trash from the editor). */
   function remove(noteId: string): void {
     pinned.value = pinned.value.filter((n) => n.id !== noteId)
     others.value = others.value.filter((n) => n.id !== noteId)
   }
 
-  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove }
+  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove, color, label, copy, relabel }
 })

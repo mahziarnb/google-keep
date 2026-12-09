@@ -45,6 +45,7 @@ import {
   type LocalItem,
 } from './checklist'
 import { deleteDraft, saveDraft, type NoteDraft } from './drafts'
+import type { NoteColor } from './notePalette'
 import {
   convertNote,
   createNote,
@@ -53,6 +54,8 @@ import {
   flushVersions,
   getNote,
   saveNote,
+  setColor,
+  setNoteLabel,
   trashEmptiedNote,
   uploadImage,
   type ItemContent,
@@ -97,6 +100,8 @@ export interface SessionApi {
   uploadImage: typeof uploadImage
   createNoteWithImage: typeof createNoteWithImage
   deleteImage: typeof deleteImage
+  setColor: typeof setColor
+  setNoteLabel: typeof setNoteLabel
   saveDraft: typeof saveDraft
   deleteDraft: typeof deleteDraft
 }
@@ -111,6 +116,8 @@ const realApi: SessionApi = {
   uploadImage,
   createNoteWithImage,
   deleteImage,
+  setColor,
+  setNoteLabel,
   saveDraft,
   deleteDraft,
 }
@@ -578,6 +585,25 @@ export class NoteSession {
   /** FR-025: remove one image of the saved note. */
   removeImage(imageId: string): Promise<string | null> {
     return this.apply((n) => this.api.deleteImage(n, imageId))
+  }
+
+  /**
+   * FR-026: palette colour (A-35). Unsaved changes go first, then the
+   * colour; the note gets the server's new version. Returns null on
+   * success, else the error code.
+   */
+  setColor(color: NoteColor): Promise<string | null> {
+    if (this.note.value?.color_code === color) return Promise.resolve(null)
+    return this.apply((n) => this.api.setColor(n, color))
+  }
+
+  /**
+   * FR-028: link or unlink a label (A-36). Links do not change the
+   * version, so a save in progress is not disturbed. Returns null on
+   * success, else the error code.
+   */
+  setLabel(labelId: string, linked: boolean): Promise<string | null> {
+    return this.apply((n) => this.api.setNoteLabel(n.id, labelId, linked))
   }
 
   /** Leave the editor (FR-015 alternative flows, BR-016 rule 3). */

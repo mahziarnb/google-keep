@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import AppLayout from '../../../layouts/AppLayout.vue'
+import { fakeServer, json } from '../../../pages/auth/__tests__/fakeServer'
 import { useUiStore } from '../../../stores/ui'
 import AppDrawer from '../AppDrawer.vue'
 import AppSidebar from '../AppSidebar.vue'
@@ -20,6 +21,7 @@ function makeRouter(): Router {
         component: Blank,
         children: [
           { path: '', name: 'notes', component: Blank },
+          { path: 'labels/:labelId', name: 'label', component: Blank },
           { path: 'archive', name: 'archive', component: Blank },
           { path: 'trash', name: 'trash', component: Blank },
           { path: 'search', name: 'search', component: Blank },
@@ -49,6 +51,24 @@ async function mountAt(component: unknown, path: string, props: Record<string, u
 }
 
 describe('AppSidebar', () => {
+  it('test_fr028_lists_labels_between_notes_and_archive', async () => {
+    fakeServer({
+      'GET /api/labels': () =>
+        json(200, [
+          { id: 'l1', name: 'کار', created_at: '', updated_at: '' },
+          { id: 'l2', name: 'سفر', created_at: '', updated_at: '' },
+        ]),
+    })
+    const { wrapper } = await mountAt(AppSidebar, '/labels/l2')
+    await flushPromises()
+    expect(wrapper.findAll('a').map((a) => a.text())).toEqual(['یادداشت‌ها', 'کار', 'سفر', 'آرشیو', 'سطل زباله'])
+    expect(wrapper.find('a[aria-current="page"]').text()).toBe('سفر')
+    // "Edit labels" opens the dialog hosted by the layout.
+    await wrapper.findAll('button').find((b) => b.text() === 'ویرایش برچسب‌ها')!.trigger('click')
+    expect(useUiStore().labelsDialogOpen).toBe(true)
+    wrapper.unmount()
+  })
+
   it('lists the menu items in order', async () => {
     const { wrapper } = await mountAt(AppSidebar, '/')
     expect(wrapper.findAll('a').map((a) => a.text())).toEqual(['یادداشت‌ها', 'آرشیو', 'سطل زباله'])

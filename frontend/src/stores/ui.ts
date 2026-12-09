@@ -28,10 +28,12 @@ export const useUiStore = defineStore('ui', () => {
   const sidebarCollapsed = ref(false)
   /** Tablet and mobile (< 1024px): the hamburger opens the drawer. */
   const drawerOpen = ref(false)
+  /** The "edit labels" dialog (FR-027), opened from the side menu. */
+  const labelsDialogOpen = ref(false)
 
   function toggleView(): void {
     viewMode.value = viewMode.value === 'grid' ? 'list' : 'grid'
   }
 
-  return { viewMode, sidebarCollapsed, drawerOpen, toggleView }
+  return { viewMode, sidebarCollapsed, drawerOpen, labelsDialogOpen, toggleView }
 })

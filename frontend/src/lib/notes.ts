@@ -27,6 +27,14 @@ export interface Note {
   items: NoteItem[]
   /** Oldest first (P6-T03, FR-025); the server always sends it. */
   images?: NoteImage[]
+  /** Linked labels (P6-T06, FR-028); the server always sends it. */
+  labels?: NoteLabel[]
+}
+
+/** A label linked to a note. */
+export interface NoteLabel {
+  id: string
+  name: string
 }
 
 /** One image of a note; the file itself comes from imageUrl(). */
@@ -184,3 +192,21 @@ export async function downloadVersion(noteId: string, versionId: string): Promis
   const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'note-version.txt'
   return { blob: await response.blob(), filename }
 }
+
+/** FR-026: one of the 12 palette colours (A-35). Version + 1, no snapshot. */
+export const setColor = (note: Note, color: NoteColor): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}/color`, {
+    method: 'POST',
+    headers: ifMatch(note.version),
+    json: { color_code: color },
+  })
+
+/** FR-020: an independent copy at the top of Others (P6-T07). */
+export const copyNote = (noteId: string): Promise<Note> => apiRequest<Note>(`/notes/${noteId}/copy`, { method: 'POST' })
+
+/**
+ * FR-028: link or unlink a label (A-36). No If-Match: links are independent
+ * of the version, so the answer keeps the note's version.
+ */
+export const setNoteLabel = (noteId: string, labelId: string, linked: boolean): Promise<Note> =>
+  apiRequest<Note>(`/notes/${noteId}/labels/${labelId}`, { method: linked ? 'PUT' : 'DELETE' })

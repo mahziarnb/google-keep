@@ -27,15 +27,15 @@
 | FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T12 | `test_fr017_*` (P5-T02)<br>`test_fr017_*` (P5-T12) | برنامه‌ریزی‌شده |
 | FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>`test_fr018_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
 | FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11، P6-T08 | `test_fr019_*`، `test_a31_*` (P5-T11)<br>`test_fr019_*` چک‌لیست در `checklist.test.ts` و `NoteEditor.test.ts` (P6-T08) | برنامه‌ریزی‌شده |
-| FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T07)؛ رابط کاربری برنامه‌ریزی‌شده |
+| FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>`test_fr020_copy_from_card_menu_goes_on_top` (P6-T10) | پیاده‌سازی شد |
 | FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>`test_fr021_drag_*`، `test_fr021_failed_move_*`، `test_fr021_card_*` (P5-T10) | برنامه‌ریزی‌شده |
 | FR-022 | ثبت، مشاهده و دانلود تاریخچه نسخه‌ها (Version History) | P5-T04، P5-T08 | `test_fr022_*` (P5-T04)<br>`test_fr022_*` (P5-T08) | برنامه‌ریزی‌شده |
 | FR-023 | ایجاد و مدیریت چک‌لیست تک‌سطحی | P6-T01، P6-T08 | `test_fr023_*`، `test_br017_limits`، `test_matrix_46_checklist*` (P6-T01)<br>`test_fr023_*` در `checklist.test.ts`، `ChecklistEditor.test.ts`، `NoteEditor.test.ts` و `BoardPage.test.ts` (P6-T08) | پیاده‌سازی شد (P6-T01، P6-T08) |
 | FR-024 | تبدیل دوطرفه یادداشت متنی و چک‌لیستی | P6-T02، P6-T08 | `test_fr024_*`، `test_br017_convert_limits`، `test_matrix_46_convert*` (P6-T02)<br>`test_fr024_*` در `noteSession.test.ts` و `NoteEditor.test.ts` (P6-T08) | پیاده‌سازی شد (P6-T02، P6-T08) |
 | FR-025 | افزودن، مشاهده تمام‌صفحه و حذف تصاویر یادداشت | P6-T03، P6-T09 | `test_fr025_*`، `test_matrix_46_image`، `test_nfr010_image_idor` (P6-T03)<br>`test_fr025_*` در `noteSession.test.ts`، `NoteEditor.test.ts` و `BoardPage.test.ts` (P6-T09)<br>آزمون دستی دوربین روی گوشی واقعی (D-08، در P8-T03، A-37) | پیاده‌سازی شد (P6-T03، P6-T09)؛ آزمون دوربین در P8-T03 |
-| FR-026 | تغییر رنگ پس‌زمینه یادداشت (پالت ثابت ۱۲ رنگ) | P6-T04، P6-T10 | `test_fr026_*` (P6-T04)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T04)؛ رابط کاربری برنامه‌ریزی‌شده |
-| FR-027 | ایجاد، ویرایش نام و حذف برچسب (Label) | P6-T05، P6-T10 | `test_fr027_*` (P6-T05)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T05)؛ رابط کاربری برنامه‌ریزی‌شده |
-| FR-028 | تخصیص برچسب، فیلتر و مدیریت برچسب از طریق هشتگ (#) | P6-T06، P6-T10 | `test_fr028_*` (P6-T06)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T06)؛ رابط کاربری برنامه‌ریزی‌شده |
+| FR-026 | تغییر رنگ پس‌زمینه یادداشت (پالت ثابت ۱۲ رنگ) | P6-T04، P6-T10 | `test_fr026_*` (P6-T04)<br>`test_fr026_*` در `noteSession.test.ts`، `NoteEditor.test.ts` و `BoardPage.test.ts` (P6-T10) | پیاده‌سازی شد |
+| FR-027 | ایجاد، ویرایش نام و حذف برچسب (Label) | P6-T05، P6-T10 | `test_fr027_*` (P6-T05)<br>`test_fr027_*` در `labels.test.ts` و `LabelPage.test.ts` (P6-T10) | پیاده‌سازی شد |
+| FR-028 | تخصیص برچسب، فیلتر و مدیریت برچسب از طریق هشتگ (#) | P6-T06، P6-T10 | `test_fr028_*` (P6-T06)<br>`test_fr028_*` در `noteSession.test.ts`، `NoteEditor.test.ts`، `BoardPage.test.ts`، `labels.test.ts`، `LabelPage.test.ts` و `shell.test.ts` (P6-T10) | پیاده‌سازی شد؛ فیلتر ترکیبی جست‌وجو در P7-T01 |
 | FR-029 | جست‌وجوی متنی، فیلتر لینک و ترکیب فیلترها | P7-T01، P7-T05 | `test_fr029_*` (P7-T01)<br>تست‌های P7-T05 | برنامه‌ریزی‌شده |
 | FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T09، P7-T02، P7-T06 | `test_fr030_*` (P5-T05)<br>`test_fr030_*` (P5-T09)<br>`test_fr030_archive_*` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-031 | انتقال به سطل زباله، بازیابی با حفظ وضعیت قبلی و حذف دائمی | P7-T03، P7-T06 | `test_fr031_*` (P7-T03)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
@@ -81,8 +81,8 @@
 | BR-017 | محدودیت و تبدیل چک‌لیست | P6-T01، P6-T02، P6-T08 | `test_br017_limits` (P6-T01)<br>تست‌های P6-T02<br>`test_br017_*` در `checklist.test.ts`، `ChecklistEditor.test.ts` و `NoteEditor.test.ts` (P6-T08) | برنامه‌ریزی‌شده |
 | BR-018 | محدودیت تصاویر یادداشت | P6-T03، P6-T09 | `test_br018_*` (P6-T03)<br>`test_br018_*` در `noteSession.test.ts` و `NoteEditor.test.ts` (P6-T09) | پیاده‌سازی شد |
 | BR-019 | پالت رنگ ثابت (۱۲ مقدار) | P6-T04 | `test_br019_palette` (P6-T04) | پیاده‌سازی شد |
-| BR-020 | سقف و طول برچسب | P6-T05 | `test_br020_*` (P6-T05) | پیاده‌سازی شد |
-| BR-021 | یکتایی برچسب و هشتگ | P6-T05، P6-T06 | `test_br021_*` (P6-T05)<br>تست‌های P6-T06 | یکتایی پیاده‌سازی شد (P6-T05)؛ هشتگ برنامه‌ریزی‌شده |
+| BR-020 | سقف و طول برچسب | P6-T05، P6-T10 | `test_br020_*` (P6-T05)<br>`test_br020_limit_error` (P6-T10) | پیاده‌سازی شد |
+| BR-021 | یکتایی برچسب و هشتگ | P6-T05، P6-T06، P6-T10 | `test_br021_*` (P6-T05)<br>تست‌های P6-T06<br>`test_br021_same_name_error_under_field`، `test_fr028_hashtag_*` (P6-T10) | پیاده‌سازی شد |
 | BR-022 | جست‌وجو و فیلتر لینک | P7-T01 | `test_br022_*` (P7-T01) | برنامه‌ریزی‌شده |
 | BR-023 | ترکیب فیلترها و updated_at | P5-T02، P5-T05، P6-T06، P7-T01، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` و `test_matrix_46_trash_on_exit` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_label` (P6-T06)<br>`test_br023_*` (P7-T01)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
 | BR-024 | قوانین پین، Unpin و آرشیو | P5-T05، P7-T02 | `test_br024_*` (P5-T05)<br>`test_br024_pin_archived` (P7-T02) | برنامه‌ریزی‌شده |

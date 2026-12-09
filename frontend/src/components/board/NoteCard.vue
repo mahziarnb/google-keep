@@ -3,19 +3,60 @@
 // the text or of the open checklist items, and "+ N done". Desktop: the pin
 // button shows on hover or keyboard focus. Mobile: the ⋮ button opens the
 // card menu (MCardMenu). The first image, if any, sits edge to edge at
-// the top (P6-T09, FR-025). Labels and the other card actions arrive with
-// their phases (P6, P7). A click (or Enter) on the card opens the
-// editor (P5-T11).
-import { computed } from 'vue'
+// the top (P6-T09, FR-025). Linked labels show as chips under the text;
+// in the label view an archived note also shows «آرشیو» (LabelView mockup).
+// Desktop actions bar (Board mockup), on hover or keyboard focus: colour
+// (palette), labels, and more (copy). Archive and trash join in P7.
+// A click (or Enter) on the card opens the editor (P5-T11).
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 import AppIcon from '../base/AppIcon.vue'
+import ColorPalette from '../notes/ColorPalette.vue'
 import { toPersianDigits } from '../../lib/digits'
-import { NOTE_COLOR_BG_CLASS } from '../../lib/notePalette'
+import { NOTE_COLOR_BG_CLASS, type NoteColor } from '../../lib/notePalette'
 import { imageUrl, type Note } from '../../lib/notes'
 import { safeNoteHtml } from '../../lib/richText'
 
 const props = withDefaults(defineProps<{ note: Note; busy?: boolean }>(), { busy: false })
-const emit = defineEmits<{ togglePin: []; openMenu: []; open: [] }>()
+const emit = defineEmits<{
+  togglePin: []
+  openMenu: []
+  open: []
+  color: [color: NoteColor]
+  labels: []
+  copy: []
+}>()
+
+/** The colour popover or the "more" menu of the actions bar. */
+const popup = ref<'color' | 'more' | null>(null)
+const root = ref<HTMLElement | null>(null)
+
+function onOutside(event: Event): void {
+  if (root.value && !root.value.contains(event.target as Node)) closePopup()
+}
+function onEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closePopup()
+}
+function openPopup(which: 'color' | 'more'): void {
+  if (popup.value === which) return closePopup()
+  popup.value = which
+  document.addEventListener('pointerdown', onOutside, true)
+  document.addEventListener('keydown', onEscape)
+}
+function closePopup(): void {
+  popup.value = null
+  document.removeEventListener('pointerdown', onOutside, true)
+  document.removeEventListener('keydown', onEscape)
+}
+onBeforeUnmount(closePopup)
+
+function pickColor(color: NoteColor): void {
+  emit('color', color)
+}
+function copy(): void {
+  closePopup()
+  emit('copy')
+}
 
 /** Open items shown on the card; the rest only count. */
 const MAX_OPEN_ITEMS = 6
@@ -28,14 +69,17 @@ const doneCount = computed(() => props.note.items.length - openItems.value.lengt
 const pinLabel = computed(() => (props.note.is_pinned ? 'برداشتن پین' : 'پین کردن'))
 const cover = computed(() => props.note.images?.[0] ?? null)
 const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 'bg-note-default')
+const labels = computed(() => props.note.labels ?? [])
+const archived = computed(() => props.note.status === 'ARCHIVED')
 </script>
 
 <template>
   <article
+    ref="root"
     tabindex="0"
     :aria-label="note.title || 'یادداشت بدون عنوان'"
     class="group relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-card border px-3.5 pt-3 pb-2.5 transition-shadow md:px-4 md:pt-3.5 md:hover:shadow-[0_6px_18px_rgba(28,32,36,.14)] md:focus-within:shadow-[0_6px_18px_rgba(28,32,36,.14)]"
-    :class="[colorClass, note.color_code === 'DEFAULT' ? 'border-border' : 'border-black/[.06]']"
+    :class="[colorClass, note.color_code === 'DEFAULT' ? 'border-border' : 'border-black/[.06]', popup ? 'z-20' : '']"
     @click="emit('open')"
     @keydown.enter.self="emit('open')"
   >
@@ -80,8 +124,88 @@ const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 
       </p>
     </template>
 
+    <!-- Labels (Board, LabelView mockups). -->
+    <ul v-if="labels.length || archived" class="mt-2 flex flex-wrap gap-1.5" aria-label="برچسب‌ها">
+      <li
+        v-for="label in labels"
+        :key="label.id"
+        class="max-w-full truncate rounded-full bg-black/[.07] px-2.5 py-[5px] text-xs leading-none text-text-secondary"
+      >
+        {{ label.name }}
+      </li>
+      <li
+        v-if="archived"
+        class="inline-flex items-center gap-1 rounded-full bg-black/[.07] px-2.5 py-[5px] text-xs leading-none text-text-secondary"
+      >
+        <AppIcon name="archive" :size="12" />
+        آرشیو
+      </li>
+    </ul>
+
+    <!-- Desktop actions (Board mockup): on hover or keyboard focus; the space is kept so cards do not jump. -->
+    <div
+      class="relative -ms-1.5 mt-1.5 hidden items-center gap-0.5 transition-opacity md:flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+      :class="popup ? 'md:opacity-100' : ''"
+      @click.stop
+      @keydown.enter.stop
+    >
+      <button
+        type="button"
+        aria-label="رنگ پس‌زمینه"
+        title="رنگ پس‌زمینه"
+        aria-haspopup="true"
+        :aria-expanded="popup === 'color'"
+        :disabled="busy"
+        class="card-tool"
+        @click="openPopup('color')"
+      >
+        <AppIcon name="palette" :size="18" />
+      </button>
+      <button type="button" aria-label="برچسب‌ها" title="برچسب‌ها" :disabled="busy" class="card-tool" @click="emit('labels')">
+        <AppIcon name="tag" :size="18" />
+      </button>
+      <button
+        type="button"
+        aria-label="گزینه‌های بیشتر"
+        title="گزینه‌های بیشتر"
+        aria-haspopup="menu"
+        :aria-expanded="popup === 'more'"
+        class="card-tool"
+        @click="openPopup('more')"
+      >
+        <AppIcon name="more" :size="18" />
+      </button>
+
+      <div
+        v-if="popup === 'color'"
+        class="absolute top-full start-0 z-30 mt-1 w-[248px] cursor-default rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+      >
+        <p class="mb-2 text-xs text-text-secondary">رنگ پس‌زمینه</p>
+        <ColorPalette :value="note.color_code" :disabled="busy" @pick="pickColor" />
+      </div>
+      <ul
+        v-if="popup === 'more'"
+        role="menu"
+        aria-label="گزینه‌های بیشتر"
+        class="absolute top-full start-0 z-30 mt-1 min-w-44 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+      >
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+            @click="copy"
+          >
+            <AppIcon name="copy" :size="18" class="text-text-secondary" />
+            کپی کردن
+          </button>
+        </li>
+      </ul>
+    </div>
+
     <!-- Desktop pin button (Board mockup: top left, on hover). -->
     <button
+      v-if="!archived"
       type="button"
       :aria-label="pinLabel"
       :title="pinLabel"
@@ -107,6 +231,24 @@ const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 
 </template>
 
 <style scoped>
+.card-tool {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--color-text-secondary);
+}
+.card-tool:hover {
+  background: rgb(0 0 0 / 0.05);
+}
+.card-tool:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+.card-tool:disabled {
+  opacity: 0.4;
+}
 .note-html :deep(p) {
   min-height: 1lh;
 }

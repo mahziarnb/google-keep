@@ -102,6 +102,15 @@ function fakeApi(opts: FakeOptions = {}) {
       calls.images.push(`delete:${imageId}:${n.version}`)
       return { ...n, images: (n.images ?? []).filter((i) => i.id !== imageId), version: n.version + 1 } as Note
     }),
+    setColor: vi.fn(async (n: Note, color: Note['color_code']) => {
+      calls.images.push(`color:${color}:${n.version}`)
+      return { ...n, color_code: color, version: n.version + 1 } as Note
+    }),
+    setNoteLabel: vi.fn(async (noteId: string, labelId: string, linked: boolean) => {
+      calls.images.push(`label:${labelId}:${linked}`)
+      // Links leave the version as it is (A-36).
+      return note({ id: noteId, version: 2, labels: linked ? [{ id: labelId, name: labelId }] : [] })
+    }),
     convertNote: vi.fn(async (n: Note, to: 'TEXT' | 'CHECKLIST') => {
       calls.convert.push(to)
       if (to === 'CHECKLIST') {
@@ -670,5 +679,39 @@ describe('images (P6-T09, FR-025)', () => {
     const s = session(note(), api)
     expect(await s.addImage(photo())).toBe('FILE_TOO_LARGE')
     expect(s.note.value?.version).toBe(1)
+  })
+})
+
+describe('colour and labels (P6-T10)', () => {
+  it('test_fr026_color_sent_after_pending_text', async () => {
+    const { api, calls } = fakeApi()
+    const saved: Note[] = []
+    const s = session(note(), api, {}, saved)
+    s.change({ title: 'سفر', html: '<p>متن</p>' })
+    expect(await s.setColor('MINT')).toBeNull()
+    // The text goes first (version 1 -> 2), then the colour on version 2.
+    expect(calls.save).toHaveLength(1)
+    expect(calls.images).toEqual(['color:MINT:2'])
+    expect(s.note.value).toMatchObject({ color_code: 'MINT', version: 3 })
+    expect(saved.at(-1)?.color_code).toBe('MINT')
+  })
+
+  it('test_fr026_same_color_sends_nothing', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(note({ color_code: 'SAND' }), api)
+    expect(await s.setColor('SAND')).toBeNull()
+    expect(calls.images).toEqual([])
+  })
+
+  it('test_fr028_label_linked_after_pending_text', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(note(), api)
+    s.change({ title: 'کار', html: '<p>#کار</p>' })
+    expect(await s.setLabel('l1', true)).toBeNull()
+    expect(calls.save).toHaveLength(1)
+    expect(calls.images).toEqual(['label:l1:true'])
+    expect(s.note.value?.labels).toEqual([{ id: 'l1', name: 'l1' }])
+    // The version is the saved one: linking does not change it.
+    expect(s.note.value?.version).toBe(2)
   })
 })

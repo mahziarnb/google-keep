@@ -6,6 +6,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 
+import LabelsDialog from '../components/labels/LabelsDialog.vue'
 import AppDrawer from '../components/shell/AppDrawer.vue'
 import AppSidebar from '../components/shell/AppSidebar.vue'
 import AppTopBar from '../components/shell/AppTopBar.vue'
@@ -44,5 +45,6 @@ watch(() => route.fullPath, () => (ui.drawerOpen = false))
       </main>
     </div>
     <AppDrawer :open="ui.drawerOpen" @close="ui.drawerOpen = false" />
+    <LabelsDialog v-if="ui.labelsDialogOpen" @close="ui.labelsDialogOpen = false" />
   </div>
 </template>

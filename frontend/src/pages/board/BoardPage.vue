@@ -23,6 +23,10 @@
 // back and when the editor closes. A draft that needs the user (the note
 // changed elsewhere or was deleted) is listed in a banner above the
 // notes; opening it shows the user's text and the conflict dialog.
+//
+// Card actions (P6-T10): colour (FR-026), labels (FR-028, the label
+// picker) and copy (FR-020), from the card's desktop bar or the phone's
+// card menu.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
@@ -35,7 +39,9 @@ import NoteCardSkeleton from '../../components/base/NoteCardSkeleton.vue'
 import CardMenuSheet from '../../components/board/CardMenuSheet.vue'
 import NoteCard from '../../components/board/NoteCard.vue'
 import NoteEditor from '../../components/editor/NoteEditor.vue'
+import LabelPicker from '../../components/labels/LabelPicker.vue'
 import { errorMessage } from '../../lib/errors.fa'
+import type { NoteColor } from '../../lib/notePalette'
 import { mountRtlGrid } from '../../lib/sortableRtlGrid'
 import type { Note } from '../../lib/notes'
 import { findDraft, type NoteDraft } from '../../lib/drafts'
@@ -43,6 +49,7 @@ import { syncDrafts } from '../../lib/draftSync'
 import type { CloseResult } from '../../lib/noteSession'
 import { useAuthStore } from '../../stores/auth'
 import { useBoardStore, type SectionName } from '../../stores/board'
+import { useLabelsStore } from '../../stores/labels'
 import { useUiStore } from '../../stores/ui'
 
 mountRtlGrid()
@@ -50,7 +57,17 @@ mountRtlGrid()
 const board = useBoardStore()
 const ui = useUiStore()
 
-const menuNote = ref<Note | null>(null)
+const labelsStore = useLabelsStore()
+const findNote = (id: string | null): Note | null =>
+  id === null ? null : ([...board.pinned, ...board.others].find((n) => n.id === id) ?? null)
+/** The phone's card menu follows the note, so a new colour shows at once. */
+const menuNoteId = ref<string | null>(null)
+const menuNote = computed(() => findNote(menuNoteId.value))
+/** The note whose labels are being picked (FR-028). */
+const pickerNoteId = ref<string | null>(null)
+const pickerNote = computed(() => findNote(pickerNoteId.value))
+const pickerError = ref<string | null>(null)
+const pickerBusy = ref(false)
 const toast = ref<{ id: number; message: string; tone: 'error' | 'info' } | null>(null)
 /** The note in the editor; `note: null` is a new note. */
 const editing = ref<{
@@ -179,6 +196,35 @@ function pinFromMenu(): void {
 
 function showError(code: string | null): void {
   if (code) toast.value = { id: ++toastId, message: errorMessage(code), tone: 'error' }
+}
+
+async function colorNote(note: Note, color: NoteColor): Promise<void> {
+  showError(await board.color(note, color))
+}
+
+async function copyNote(note: Note): Promise<void> {
+  showError(await board.copy(note))
+}
+
+function openPicker(note: Note): void {
+  pickerError.value = null
+  pickerNoteId.value = note.id
+}
+
+async function toggleLabel(labelId: string, linked: boolean): Promise<void> {
+  const note = pickerNote.value
+  if (!note) return
+  pickerBusy.value = true
+  pickerError.value = await board.label(note, labelId, linked)
+  pickerBusy.value = false
+}
+
+async function createAndLink(name: string): Promise<void> {
+  pickerBusy.value = true
+  const result = await labelsStore.create(name)
+  pickerBusy.value = false
+  if ('code' in result) pickerError.value = result.code
+  else await toggleLabel(result.label.id, true)
 }
 
 // A drag ends with a mouse-up on the card, and the browser may follow it
@@ -405,8 +451,11 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
               :note="note"
               :busy="board.busy.has(note.id)"
               @toggle-pin="togglePin(note)"
-              @open-menu="menuNote = note"
+              @open-menu="menuNoteId = note.id"
               @open="openEditor(note)"
+              @color="colorNote(note, $event)"
+              @labels="openPicker(note)"
+              @copy="copyNote(note)"
             />
           </template>
         </draggable>
@@ -432,8 +481,11 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
               :note="note"
               :busy="board.busy.has(note.id)"
               @toggle-pin="togglePin(note)"
-              @open-menu="menuNote = note"
+              @open-menu="menuNoteId = note.id"
               @open="openEditor(note)"
+              @color="colorNote(note, $event)"
+              @labels="openPicker(note)"
+              @copy="copyNote(note)"
             />
           </template>
         </draggable>
@@ -443,8 +495,22 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
     <CardMenuSheet
       v-if="menuNote"
       :note="menuNote"
-      @close="menuNote = null"
+      :busy="board.busy.has(menuNote.id)"
+      @close="menuNoteId = null"
       @toggle-pin="pinFromMenu"
+      @color="colorNote(menuNote, $event)"
+      @labels="openPicker(menuNote)"
+      @copy="copyNote(menuNote)"
+    />
+
+    <LabelPicker
+      v-if="pickerNote"
+      :selected="pickerNote.labels ?? []"
+      :busy="pickerBusy || board.busy.has(pickerNote.id)"
+      :error="pickerError"
+      @toggle="toggleLabel"
+      @create="createAndLink"
+      @close="pickerNoteId = null"
     />
 
     <!-- New note on phones (MBoard mockup). -->

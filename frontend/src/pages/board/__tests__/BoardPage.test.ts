@@ -199,7 +199,8 @@ describe('pin and unpin', () => {
     const sheet = document.querySelector('[role="dialog"]')!
     expect(sheet.textContent).toContain('الف')
     const pin = [...sheet.querySelectorAll('button')].find((b) => b.textContent?.includes('پین کردن'))!
-    expect(document.activeElement).toBe(pin)
+    // Focus starts on the sheet's first control: the palette (P6-T10).
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('پیش‌فرض')
     pin.click()
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')).toBeNull()
@@ -589,5 +590,71 @@ describe('drafts on the board (P5-T12)', () => {
     await flushPromises()
     expect(store.data.size).toBe(0)
     expect(titles(wrapper)).toEqual(['تغییر من'])
+  })
+})
+
+describe('card colour, labels and copy (P6-T10)', () => {
+  const article = (title: string) =>
+    [...document.querySelectorAll('article')].find((a) => a.querySelector('h3')?.textContent?.trim() === title) as HTMLElement
+  const button = (root: ParentNode, label: string) => root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement
+
+  it('test_fr026_card_palette_sets_color', async () => {
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [note({ id: 'a', title: 'الف' })] }),
+      'POST /api/notes/a/color': () => json(200, note({ id: 'a', title: 'الف', color_code: 'CORAL', version: 2 })),
+    })
+    await mountBoard()
+    button(article('الف'), 'رنگ پس‌زمینه').click()
+    await flushPromises()
+    button(article('الف'), 'مرجانی').click()
+    await flushPromises()
+    expect(server.calls.find((c) => c.route === 'POST /api/notes/a/color')?.body).toEqual({ color_code: 'CORAL' })
+    expect(article('الف').classList).toContain('bg-note-coral')
+  })
+
+  it('test_fr020_copy_from_card_menu_goes_on_top', async () => {
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [note({ id: 'a', title: 'الف' }), note({ id: 'b', title: 'ب' })] }),
+      'POST /api/notes/b/copy': () => json(201, note({ id: 'c', title: 'ب' })),
+    })
+    const wrapper = await mountBoard()
+    button(article('ب'), 'گزینه‌های بیشتر').click()
+    await flushPromises()
+    const copy = [...document.querySelectorAll('[role="menuitem"]')].find((m) => m.textContent?.includes('کپی کردن')) as HTMLElement
+    copy.click()
+    await flushPromises()
+    expect(server.calls.map((c) => c.route)).toContain('POST /api/notes/b/copy')
+    expect(titles(wrapper)).toEqual(['ب', 'الف', 'ب'])
+  })
+
+  it('test_fr028_card_label_picker_links_label', async () => {
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [note({ id: 'a', title: 'الف' })] }),
+      'GET /api/labels': () => json(200, [{ id: 'l1', name: 'کار', created_at: '', updated_at: '' }]),
+      'PUT /api/notes/a/labels/l1': () => json(200, note({ id: 'a', title: 'الف', labels: [{ id: 'l1', name: 'کار' }] })),
+    })
+    await mountBoard()
+    button(article('الف'), 'برچسب‌ها').click()
+    await flushPromises()
+    const box = document.querySelector('[role="dialog"] input[type="checkbox"]') as HTMLInputElement
+    box.checked = true
+    box.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(server.calls.map((c) => c.route)).toContain('PUT /api/notes/a/labels/l1')
+    expect(article('الف').querySelector('[aria-label="برچسب‌ها"]')?.textContent).toContain('کار')
+  })
+
+  it('test_fr026_phone_card_menu_has_palette_labels_and_copy', async () => {
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [note({ id: 'a', title: 'الف' })] }) })
+    await mountBoard()
+    button(article('الف'), 'گزینه‌های یادداشت').click()
+    await flushPromises()
+    const sheet = document.querySelector('[role="dialog"][aria-labelledby="card-menu-title"]') as HTMLElement
+    expect(sheet.querySelectorAll('[role="group"][aria-label="رنگ پس‌زمینه"] button')).toHaveLength(12)
+    expect([...sheet.querySelectorAll('button')].map((b) => b.textContent?.trim()).filter(Boolean)).toEqual([
+      'پین کردن',
+      'برچسب‌ها',
+      'کپی کردن',
+    ])
   })
 })

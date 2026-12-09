@@ -1,8 +1,9 @@
 // Note editor (P5-T11, P5-T12): FR-015, FR-016, FR-017, FR-018, FR-019,
 // FR-030, A-31, UC-003.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { setFetch } from '../../../lib/api'
 import { memoryDraftStorage, setDraftStorage, type NoteDraft } from '../../../lib/drafts'
@@ -57,6 +58,11 @@ function tiptap(wrapper: VueWrapper): any {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (body(wrapper) as any).editor
 }
+
+beforeEach(() => {
+  // Labels come from a store (P6-T10).
+  setActivePinia(createPinia())
+})
 
 afterEach(() => {
   // Unmount first, so no auto-save timer of this test runs in the next one.
@@ -644,5 +650,117 @@ describe('more menu (P5-T08)', () => {
     fakeServer({})
     const wrapper = await mountEditor(null)
     expect(wrapper.find('button[aria-label="گزینه‌های بیشتر"]').exists()).toBe(false)
+  })
+})
+
+describe('colour and labels (P6-T10)', () => {
+  const label = (id: string, name: string) => ({ id, name, created_at: '2026-12-10T00:00:00Z', updated_at: '2026-12-10T00:00:00Z' })
+  const suggestions = () => document.querySelector('[role="listbox"][aria-label="پیشنهاد برچسب"]')
+  const optionTexts = () => [...(suggestions()?.querySelectorAll('[role="option"]') ?? [])].map((o) => o.textContent?.trim())
+  /** Type at the end of the text, as the user would. */
+  async function typeAtEnd(wrapper: VueWrapper, text: string): Promise<void> {
+    tiptap(wrapper).chain().focus('end').insertContent(text).run()
+    await flushPromises()
+  }
+
+  it('test_fr026_editor_palette_sets_color', async () => {
+    const server = fakeServer({
+      'POST /api/notes/n1/color': (b) => json(200, note({ color_code: (b as { color_code: Note['color_code'] }).color_code, version: 2 })),
+    })
+    const wrapper = await mountEditor(note())
+    await wrapper.find('button[aria-label="رنگ پس‌زمینه"]').trigger('click')
+    const swatches = wrapper.findAll('[role="group"][aria-label="رنگ پس‌زمینه"] button')
+    expect(swatches).toHaveLength(12)
+    await swatches.find((b) => b.attributes('aria-label') === 'نعنایی')!.trigger('click')
+    await flushPromises()
+    const call = server.calls.findIndex((c) => c.route === 'POST /api/notes/n1/color')
+    expect(server.calls[call]?.body).toEqual({ color_code: 'MINT' })
+    expect(server.headers[call]?.['If-Match']).toBe('"1"')
+    expect(wrapper.find('[aria-label="ویرایش یادداشت"]').classes()).toContain('bg-note-mint')
+  })
+
+  it('test_fr026_palette_waits_for_new_note', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(null)
+    expect(wrapper.find('button[aria-label="رنگ پس‌زمینه"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('button[aria-label="برچسب‌ها"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('test_fr028_editor_chip_unlinks_label', async () => {
+    const server = fakeServer({ 'DELETE /api/notes/n1/labels/l1': () => json(200, note({ labels: [] })) })
+    const wrapper = await mountEditor(note({ labels: [{ id: 'l1', name: 'کار' }] }))
+    expect(wrapper.find('[aria-label="برچسب‌های یادداشت"]').text()).toContain('کار')
+    await wrapper.find('button[aria-label="حذف برچسب کار از یادداشت"]').trigger('click')
+    await flushPromises()
+    expect(server.calls.map((c) => c.route)).toContain('DELETE /api/notes/n1/labels/l1')
+    // No If-Match: links are independent of the version (A-36).
+    expect(server.headers.at(-1)?.['If-Match']).toBeUndefined()
+    expect(wrapper.find('[aria-label="برچسب‌های یادداشت"]').exists()).toBe(false)
+  })
+
+  it('test_fr028_editor_label_picker_links_label', async () => {
+    const server = fakeServer({
+      'GET /api/labels': () => json(200, [label('l1', 'کار'), label('l2', 'ایده')]),
+      'PUT /api/notes/n1/labels/l2': () => json(200, note({ labels: [{ id: 'l2', name: 'ایده' }] })),
+    })
+    const wrapper = await mountEditor(note())
+    await wrapper.find('button[aria-label="برچسب‌ها"]').trigger('click')
+    await flushPromises()
+    const picker = document.querySelector('[role="dialog"][aria-labelledby]') as HTMLElement
+    expect(picker.textContent).toContain('برچسب‌گذاری یادداشت')
+    const boxes = [...picker.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    expect(boxes.map((b) => b.closest('label')?.textContent?.trim())).toEqual(['کار', 'ایده'])
+    boxes[1]!.checked = true
+    boxes[1]!.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(server.calls.map((c) => c.route)).toContain('PUT /api/notes/n1/labels/l2')
+    expect(wrapper.find('[aria-label="برچسب‌های یادداشت"]').text()).toContain('ایده')
+  })
+
+  it('test_fr028_hashtag_suggests_and_links_label', async () => {
+    const server = fakeServer({
+      'GET /api/labels': () => json(200, [label('l1', 'کار'), label('l2', 'سفر')]),
+      'PATCH /api/notes/n1': (b) => json(200, note({ ...(b as Partial<Note>), version: 2 })),
+      'PUT /api/notes/n1/labels/l1': () => json(200, note({ version: 2, labels: [{ id: 'l1', name: 'کار' }] })),
+    })
+    const wrapper = await mountEditor(note({ content_html: '<p>متن</p>' }))
+    await typeAtEnd(wrapper, ' #کا')
+    expect(optionTexts()).toEqual(['کار', 'ایجاد برچسب «کا»'])
+    ;(suggestions()!.querySelector('[role="option"]') as HTMLElement).click()
+    await flushPromises()
+    // The full name replaces what was typed; the text stays in the note.
+    expect(tiptap(wrapper).getText()).toBe('متن #کار ')
+    expect(server.calls.map((c) => c.route)).toContain('PUT /api/notes/n1/labels/l1')
+    expect(suggestions()).toBeNull()
+  })
+
+  it('test_fr028_hashtag_creates_new_label', async () => {
+    const server = fakeServer({
+      'GET /api/labels': () => json(200, []),
+      'POST /api/labels': (b) => json(201, label('l9', (b as { name: string }).name)),
+      'PATCH /api/notes/n1': (b) => json(200, note({ ...(b as Partial<Note>), version: 2 })),
+      'PUT /api/notes/n1/labels/l9': () => json(200, note({ version: 2, labels: [{ id: 'l9', name: 'سفر' }] })),
+    })
+    const wrapper = await mountEditor(note({ content_html: '<p>متن</p>' }))
+    await typeAtEnd(wrapper, ' #سفر')
+    expect(optionTexts()).toEqual(['ایجاد برچسب «سفر»'])
+    ;(suggestions()!.querySelector('[role="option"]') as HTMLElement).click()
+    await flushPromises()
+    expect(server.calls.find((c) => c.route === 'POST /api/labels')?.body).toEqual({ name: 'سفر' })
+    expect(server.calls.map((c) => c.route)).toContain('PUT /api/notes/n1/labels/l9')
+    expect(wrapper.find('[aria-label="برچسب‌های یادداشت"]').text()).toContain('سفر')
+  })
+
+  it('test_fr028_hashtag_without_choosing_is_plain_text', async () => {
+    const server = fakeServer({
+      'GET /api/labels': () => json(200, [label('l1', 'کار')]),
+      'PATCH /api/notes/n1': (b) => json(200, note({ ...(b as Partial<Note>), version: 2 })),
+    })
+    const wrapper = await mountEditor(note({ content_html: '<p>متن</p>' }))
+    await typeAtEnd(wrapper, ' #کار')
+    expect(suggestions()).not.toBeNull()
+    await typeAtEnd(wrapper, ' ادامه')
+    expect(suggestions()).toBeNull()
+    expect(server.calls.some((c) => c.route.includes('/labels/'))).toBe(false)
   })
 })
