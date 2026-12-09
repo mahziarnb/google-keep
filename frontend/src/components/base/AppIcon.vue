@@ -11,6 +11,7 @@ export type IconName =
   | 'check'
   | 'check-square'
   | 'close'
+  | 'crop'
   | 'eye'
   | 'eye-off'
   | 'grid'
@@ -35,6 +36,7 @@ const PATHS: Record<IconName, string[]> = {
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'check-square': ['M4 4h16v16H4z', 'm8.5 12 2.5 2.5 4.5-5'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
+  crop: ['M6 2.5V18h15.5', 'M2.5 6H18v15.5'],
   eye: [
     'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z',
     'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',

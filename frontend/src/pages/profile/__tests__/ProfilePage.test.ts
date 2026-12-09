@@ -106,7 +106,7 @@ describe('ProfilePage', () => {
         json(200, profile({ pending_email: { value: 'sara.m@example.com', expires_at: IN_23H() } })),
     })
     wrapper = (await mountPage()).wrapper
-    expect(wrapper.find('input').element.value).toBe('سارا محمدی')
+    expect(wrapper.find<HTMLInputElement>('input[autocomplete="name"]').element.value).toBe('سارا محمدی')
     expect(wrapper.find('[data-contact="EMAIL"]').text()).toContain('sara@example.com')
     expect(wrapper.find('[data-contact="PHONE"]').text()).toContain('۰۹۱۲ ۳۴۵ ۶۷۸۹')
     const pending = wrapper.find('[data-pending="EMAIL"]')
@@ -133,7 +133,7 @@ describe('ProfilePage', () => {
     })
     wrapper = (await mountPage()).wrapper
     expect(button(wrapper, 'ذخیره نام').disabled).toBe(true)
-    await wrapper.find('input').setValue('  سارا احمدی ')
+    await wrapper.find<HTMLInputElement>('input[autocomplete="name"]').setValue('  سارا احمدی ')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(server.calls[1]!.body).toEqual({ name: 'سارا احمدی' })
@@ -144,7 +144,7 @@ describe('ProfilePage', () => {
   it('test_br001_invalid name is refused before sending', async () => {
     const server = fakeServer({ 'GET /api/profile': () => json(200, profile()) })
     wrapper = (await mountPage()).wrapper
-    await wrapper.find('input').setValue('S')
+    await wrapper.find<HTMLInputElement>('input[autocomplete="name"]').setValue('S')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(server.calls).toHaveLength(1)

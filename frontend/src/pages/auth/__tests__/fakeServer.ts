@@ -20,7 +20,9 @@ export function fakeServer(routes: Record<string, Handler>) {
   const calls: { route: string; body: unknown }[] = []
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const route = `${init?.method ?? 'GET'} ${String(input)}`
-    const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined
+    // JSON bodies are parsed; an upload (FormData) is passed as it is.
+    const raw = init?.body
+    const body = raw instanceof FormData ? raw : raw ? (JSON.parse(String(raw)) as unknown) : undefined
     calls.push({ route, body })
     const handler = routes[route]
     if (!handler) throw new Error(`unexpected request ${route}`)
