@@ -27,6 +27,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   NOTE_EXPIRED: 'این یادداشت برای همیشه حذف شده است.',
   CONTENT_TOO_LONG: 'متن یادداشت از حد مجاز طولانی‌تر است.',
   NOTE_NOT_FOUND: 'یادداشت پیدا نشد.',
+  NOTE_TYPE_MISMATCH: 'این تغییر برای این نوع یادداشت ممکن نیست.',
   NOTE_EMPTY: 'یادداشت خالی ذخیره نمی‌شود.',
   TITLE_TOO_LONG: 'عنوان حداکثر ۲۰۰ کاراکتر است.',
   BODY_AND_ITEMS: 'یادداشت نمی‌تواند هم متن و هم چک‌لیست داشته باشد.',

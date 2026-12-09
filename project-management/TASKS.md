@@ -49,9 +49,9 @@
 | P4-T05 | صفحه پروفایل و دیالوگ‌ها (فرانت‌اند) — تقسیم‌شده به P4-T06 و P4-T07 | P4 | بالا | L | `CANCELLED` | P4-T03، P4-T04، P3-T13 |
 | P4-T06 | صفحه پروفایل، نام و شناسه‌های تماس (فرانت‌اند) | P4 | بالا | M | `APPROVED` | P4-T03، P3-T13 |
 | P4-T07 | تصویر پروفایل و تغییر رمز (فرانت‌اند) | P4 | بالا | M | `APPROVED` | P4-T04، P4-T06 |
-| P5-T01 | ایجاد، خواندن و فهرست یادداشت‌ها (API) | P5 | بالا | M | `REVIEW REQUIRED` | P3-T06 |
-| P5-T02 | ویرایش با Optimistic Locking و ماتریس ۴.۶ | P5 | بالا | M | `NOT STARTED` | P5-T01 |
-| P5-T03 | پاک‌سازی Rich Text | P5 | بالا | S | `REVIEW REQUIRED` | P5-T01 |
+| P5-T01 | ایجاد، خواندن و فهرست یادداشت‌ها (API) | P5 | بالا | M | `APPROVED` | P3-T06 |
+| P5-T02 | ویرایش با Optimistic Locking و ماتریس ۴.۶ | P5 | بالا | M | `REVIEW REQUIRED` | P5-T01 |
+| P5-T03 | پاک‌سازی Rich Text | P5 | بالا | S | `APPROVED` | P5-T01 |
 | P5-T04 | تاریخچه نسخه‌ها (API) | P5 | متوسط | M | `NOT STARTED` | P5-T02 |
 | P5-T05 | ترتیب دستی، پین و برداشتن پین (API) | P5 | بالا | S | `NOT STARTED` | P5-T02 |
 | P5-T06 | بورد یادداشت‌ها (فرانت‌اند) | P5 | بالا | L | `NOT STARTED` | P5-T05، P1-T11 |
@@ -979,7 +979,7 @@
 
 ### P5-T01: ایجاد، خواندن و فهرست یادداشت‌ها (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** ساخت یادداشت با تشخیص یادداشت خالی، خواندن تکی با `ETag`، فهرست بورد (پین‌شده و سایر) بدون صفحه‌بندی، ایزوله‌سازی بر اساس `user_id`، Mutex بورد.
 - **فاز:** P5، هسته یادداشت و Optimistic Locking
 - **اولویت:** بالا | **اندازه:** M
@@ -999,16 +999,17 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با دستور مالک محصول پس از عبور از G4؛ همراه P5-T03 در یک batch، تا متن یادداشت هیچ‌وقت بدون پاک‌سازی ذخیره نشود.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/notes` (یادداشت متنی یا چک‌لیستی، نسخه ۱، بالای Others زیر Mutex بورد، ۲۰۱ با `ETag`)، `GET /api/notes/{id}` با `ETag` (یادداشت سطل زباله هم قابل مشاهده است) و `GET /api/notes` (Pinned و Others بدون صفحه‌بندی). یادداشت خالی ← `422 NOTE_EMPTY`؛ عنوان بیش از ۲۰۰ ← `TITLE_TOO_LONG`؛ متن بیش از ۲۰٬۰۰۰ کاراکتر قابل مشاهده ← `CONTENT_TOO_LONG`؛ سقف‌های چک‌لیست BR-017 هنگام ساخت؛ متن و آیتم با هم ← `BODY_AND_ITEMS`؛ یادداشت کاربر دیگر ← `404 NOTE_NOT_FOUND`. بازشماری بخش نزدیک سقف `sort_order` (سند طراحی ۴.۲) هم پیاده شد. ساخت یادداشت فقط‌تصویری به P6-T03 می‌ماند. تست‌ها: `tests/test_notes.py` (۲۳ تست، شامل ساخت هم‌زمان).
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — با PR شماره ۳۰ Merge شد (کامیت Merge `b5c3f0d`، batch همراه P5-T03).
 
 ### P5-T02: ویرایش با Optimistic Locking و ماتریس ۴.۶
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** PATCH با `If-Match`، افزایش `version` و `updated_at` دقیقاً طبق ماتریس بخش ۴.۶ SRS، ۴۰۹ با پاسخ استاندارد، خالی شدن یادداشت و انتقال به سطل زباله هنگام خروج (سند طراحی ۴.۵).
 - **فاز:** P5، هسته یادداشت و Optimistic Locking
 - **اولویت:** بالا | **اندازه:** M
 - **وابستگی‌ها:** P5-T01
 - **نیازمندی‌های مرتبط:** FR-015، FR-017، BR-011، BR-013، BR-023، NFR-007، UC-003
-- **فایل‌های مرتبط:** `backend/app/services/notes.py`
+- **فایل‌های مرتبط:** `backend/app/services/notes.py`، `backend/app/services/versions.py`، `backend/app/api/notes.py`
 - **معیار پذیرش:**
   - ویرایش هم‌زمان دوم ← `409 VERSION_CONFLICT`
   - مقایسه و افزایش `version` در یک دستور اتمیک انجام می‌شود
@@ -1022,11 +1023,13 @@
   - `test_uc003_two_devices`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge شدن P5-T01 و P5-T03.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `PATCH /api/notes/{id}` با `If-Match`: نبود هدر ← `428 PRECONDITION_REQUIRED`، فرمت نامعتبر ← `400 INVALID_IF_MATCH_HEADER`، نسخه مغایر ← `409 VERSION_CONFLICT` با `current_version` در `detail` (قالب یکسان ADR-013). ردیف قفل می‌شود و خود `UPDATE` هم شرط `version = :expected` دارد، پس مقایسه و افزایش در یک دستور اتمیک است. عنوان و متن: `version` و `updated_at` و Snapshot حالت پیش از تغییر طبق قواعد ۱ و ۲ سند طراحی ۴.۴ (اولین ذخیره جلسه، ۵ دقیقه، بدون تکرار، سقف ۳۰)؛ قالب‌بندی تنها: بدون Snapshot؛ ذخیره بدون تغییر نسخه را بالا نمی‌برد. ذخیره‌ای که یادداشت را خالی کند ← `422 NOTE_EMPTY`؛ `finalize_empty_to_trash` زیر Mutex بورد یادداشت را با آخرین محتوا به سطل زباله می‌برد (`version + 1`، بدون `updated_at` و Snapshot). یادداشت سطل زباله ← `409 NOTE_IS_TRASHED`. `flush`، فهرست و دانلود تاریخچه به P5-T04 می‌ماند. تست‌ها: `tests/test_notes_edit.py` (۲۵ تست، شامل ۵ ذخیره هم‌زمان).
 
 ### P5-T03: پاک‌سازی Rich Text
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** پاک‌سازی `content_html` با `nh3` و فهرست مجاز ADR-011، ساخت `content_plain_text` و شمارش ۲۰٬۰۰۰ کاراکتر قابل مشاهده.
 - **فاز:** P5، هسته یادداشت و Optimistic Locking
 - **اولویت:** بالا | **اندازه:** S
@@ -1045,6 +1048,7 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — همراه P5-T01 در یک batch.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `nh3` فقط `b`، `i`، `u`، `h1`، `h2` و `p` را بدون هیچ Attribute نگه می‌دارد (ADR-011، A-31)؛ اسکریپت و استایل با محتوا حذف می‌شوند، تگ‌های دیگر (از جمله لینک، `strong`، `em` و `br`) حذف و متنشان حفظ می‌شود. متن ساده با یک خط برای هر بلوک ساخته و برای سقف ۲۰٬۰۰۰ شمرده می‌شود؛ متن فقط‌فاصله بدنه حساب نمی‌شود. تست‌ها: `tests/test_rich_text.py` (۱۵ تست).
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — با PR شماره ۳۰ Merge شد (کامیت Merge `b5c3f0d`، batch همراه P5-T01).
 
 ### P5-T04: تاریخچه نسخه‌ها (API)
 

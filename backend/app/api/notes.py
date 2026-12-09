@@ -3,23 +3,35 @@
 POST /api/notes             create a note; 201 with ETag: "1"
 GET  /api/notes             the active board: {pinned: [...], others: [...]}, no paging
 GET  /api/notes/{note_id}   one note, with ETag: "<version>" (design document 4.3)
+PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or
+                            {finalize_empty_to_trash: true} on leaving an
+                            emptied note (design document 4.5)
 
 Every endpoint needs a live session. Another user's note is 404, like a
 missing one (NFR-010).
 """
 
+import re
 import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Header, Response
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError
 from app.db import get_session
 from app.domain.notes import ItemIn
 from app.security.deps import CurrentUser, current_user
-from app.services.notes import NoteView, create_note, get_note, list_board
+from app.services.notes import (
+    NoteView,
+    create_note,
+    finalize_to_trash,
+    get_note,
+    list_board,
+    update_content,
+)
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -36,6 +48,18 @@ class NoteCreateIn(BaseModel):
     content_html: str | None = None
     # CHECKLIST only, in display order; empty items are dropped (BR-011).
     items: list[ItemCreateIn] = Field(default_factory=list)
+
+
+class NotePatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = None
+    # TEXT only. null removes the body; leaving the field out keeps it.
+    content_html: str | None = None
+    # The first content save after the editor was opened (BR-016 rule 1).
+    first_save_in_session: bool = False
+    # Leaving the editor with empty content (design document 4.5); alone.
+    finalize_empty_to_trash: bool = False
 
 
 class ItemOut(BaseModel):
@@ -84,6 +108,23 @@ def etag(version: int) -> str:
     return f'"{version}"'
 
 
+_IF_MATCH = re.compile(r'^"?([1-9][0-9]{0,9})"?$')
+
+
+def expected_version(if_match: str | None = Header(default=None, alias="If-Match")) -> int:
+    """The version the client edited (design document 4.3).
+
+    Missing: 428 PRECONDITION_REQUIRED. Not a positive number ("*", a list,
+    text): 400 INVALID_IF_MATCH_HEADER.
+    """
+    if if_match is None:
+        raise AppError(428, "PRECONDITION_REQUIRED")
+    match = _IF_MATCH.match(if_match.strip())
+    if match is None or int(match.group(1)) > 2_147_483_647:
+        raise AppError(400, "INVALID_IF_MATCH_HEADER")
+    return int(match.group(1))
+
+
 @router.post("", status_code=201)
 async def create(
     body: NoteCreateIn,
@@ -123,5 +164,34 @@ async def read(
     session: AsyncSession = Depends(get_session),
 ) -> NoteOut:
     view = await get_note(session, user.id, note_id)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.patch("/{note_id}")
+async def edit(
+    note_id: uuid.UUID,
+    body: NotePatchIn,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    fields = body.model_fields_set
+    if body.finalize_empty_to_trash:
+        if fields & {"title", "content_html", "first_save_in_session"}:
+            raise AppError(422, "VALIDATION_ERROR")
+        view = await finalize_to_trash(session, user.id, note_id, version)
+    else:
+        view = await update_content(
+            session,
+            user.id,
+            note_id,
+            version,
+            title=body.title,
+            body_given="content_html" in fields,
+            content_html=body.content_html,
+            first_save_in_session=body.first_save_in_session,
+        )
     response.headers["ETag"] = etag(view.version)
     return note_out(view)
