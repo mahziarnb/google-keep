@@ -6,6 +6,9 @@ POST  /api/auth/register/{registration_id}/otp  mock OTP; sets the continuation 
 GET   /api/auth/register/current                the registration the cookie points to
 POST  /api/auth/register/password               set the password; creates the account
 
+Every POST and PATCH here is rate limited (NFR-011, P3-T10): the
+"register" scope for start, edit and password, the "otp" scope for the OTP.
+
 Tokens never appear in a body; the continuation token after the OTP step is
 only an HttpOnly cookie on /api/auth/register (NFR-002), valid until the
 registration's fixed 24-hour deadline (BR-005).
@@ -15,12 +18,13 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, error_response
+from app.core.ratelimit import RateLimiter, client_ip, get_rate_limiter, limit_contact
 from app.db import get_session
 from app.security.cookies import REGISTRATION_COOKIE, clear_cookie, set_expiring_cookie
 from app.services.registration import (
@@ -28,6 +32,7 @@ from app.services.registration import (
     complete_registration,
     edit_registration,
     find_by_continuation_token,
+    registration_contact,
     start_registration,
     verify_otp,
 )
@@ -81,10 +86,13 @@ def _out(result: RegistrationResult) -> RegistrationOut:
 @router.post("", response_model=RegistrationOut)
 async def start(
     body: StartRegistrationIn,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
+    limiter: RateLimiter = Depends(get_rate_limiter),
     registration_token: str | None = Cookie(default=None, alias=REGISTRATION_COOKIE.name),
 ) -> RegistrationOut:
+    limiter.hit("register", ip=client_ip(request), contact=limit_contact(body.contact))
     result = await start_registration(session, body.name, body.contact, registration_token)
     # 201 for a new registration, 200 when an existing one continues.
     response.status_code = 201 if result.created else 200
@@ -95,9 +103,12 @@ async def start(
 async def edit(
     registration_id: uuid.UUID,
     body: EditRegistrationIn,
+    request: Request,
     session: AsyncSession = Depends(get_session),
+    limiter: RateLimiter = Depends(get_rate_limiter),
     registration_token: str | None = Cookie(default=None, alias=REGISTRATION_COOKIE.name),
 ) -> RegistrationOut:
+    limiter.hit("register", ip=client_ip(request), contact=limit_contact(body.contact))
     result = await edit_registration(
         session, registration_id, body.name, body.contact, registration_token
     )
@@ -126,9 +137,13 @@ def _error_without_cookie(exc: AppError) -> JSONResponse:
 async def verify(
     registration_id: uuid.UUID,
     body: VerifyOtpIn,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
+    limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> RegistrationOut:
+    contact = await registration_contact(session, registration_id)
+    limiter.hit("otp", ip=client_ip(request), contact=contact)
     verified = await verify_otp(session, registration_id, body.code)
     registration = verified.registration
     set_expiring_cookie(
@@ -153,10 +168,13 @@ async def current(
 @router.post("/password", status_code=201, response_model=AccountCreatedOut)
 async def set_password(
     body: SetPasswordIn,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
+    limiter: RateLimiter = Depends(get_rate_limiter),
     registration_token: str | None = Cookie(default=None, alias=REGISTRATION_COOKIE.name),
 ) -> AccountCreatedOut | JSONResponse:
+    limiter.hit("register", ip=client_ip(request))
     try:
         user = await complete_registration(session, registration_token, body.password)
     except AppError as exc:

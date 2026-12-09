@@ -210,6 +210,19 @@ _OTP_CODE = re.compile(r"^[0-9]{6}$")
 _USERS_CONTACT_CONSTRAINTS = ("users_email_key", "users_phone_e164_key")
 
 
+async def registration_contact(session: AsyncSession, registration_id: uuid.UUID) -> str | None:
+    """ "TYPE:value" of a live registration, for the OTP rate-limit bucket."""
+    async with transaction(session):
+        row = (
+            await session.execute(
+                select(PendingRegistration.contact_type, PendingRegistration.contact_value).where(
+                    PendingRegistration.id == registration_id, _not_expired()
+                )
+            )
+        ).one_or_none()
+    return f"{row.contact_type}:{row.contact_value}" if row is not None else None
+
+
 def check_mock_otp(raw_code: str) -> None:
     """BR-006 (MVP): any 6-digit code is accepted; nothing is sent or stored."""
     if not _OTP_CODE.match(normalize_digits(raw_code)):

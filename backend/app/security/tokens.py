@@ -7,6 +7,9 @@ that the session is not revoked or expired (ADR-006, P3-T06).
 Opaque tokens (refresh, registration continuation): random strings that the
 browser keeps in a cookie; the database stores only their SHA-256 hex digest
 (CHAR(64) columns), so a database leak does not reveal usable tokens.
+
+Password reset token: a 10-minute HS256 JWT whose key is derived from the
+user's current password hash and contact, so it needs no table (P3-T09).
 """
 
 import hashlib
@@ -92,3 +95,94 @@ def new_opaque_token() -> str:
 def token_hash(token: str) -> str:
     """SHA-256 hex digest (64 characters), the only form stored in the database."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+# --- Password reset token (P3-T09: FR-008, design document 3.1) ----------
+
+RESET_TOKEN_TTL = timedelta(minutes=10)
+RESET_TOKEN_TYPE = "reset"
+_RESET_KEY_LABEL = b"barg/password-reset/v1"
+
+
+@dataclass(frozen=True)
+class ResetClaims:
+    user_id: uuid.UUID
+    contact_value: str
+
+
+def _reset_key(secret: str, user_id: uuid.UUID, password_hash: str, contact_value: str) -> bytes:
+    """HMAC-SHA256(SERVER_RESET_SECRET, user_id || password_hash || contact_value).
+
+    The key depends on the current password hash and contact, so a token
+    stops working once the password or the contact changes: it can be used
+    only once (design document 3.1).
+    """
+    message = b"\n".join(
+        (_RESET_KEY_LABEL, str(user_id).encode(), password_hash.encode(), contact_value.encode())
+    )
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).digest()
+
+
+def create_reset_token(
+    secret: str,
+    user_id: uuid.UUID,
+    password_hash: str,
+    contact_value: str,
+    now: datetime | None = None,
+) -> str:
+    issued = now or datetime.now(UTC)
+    payload = {
+        "typ": RESET_TOKEN_TYPE,
+        "sub": str(user_id),
+        # Needed to rebuild the key; the cookie is HttpOnly and only sent to
+        # the reset path.
+        "cv": contact_value,
+        "iat": int(issued.timestamp()),
+        "exp": int((issued + RESET_TOKEN_TTL).timestamp()),
+    }
+    key = _reset_key(secret, user_id, password_hash, contact_value)
+    return jwt.encode(payload, key, algorithm=ALGORITHM)
+
+
+def read_reset_claims(token: str) -> ResetClaims:
+    """Who the token claims to be for, WITHOUT checking it.
+
+    Only used to find the user whose hash rebuilds the key; nothing may be
+    trusted before `verify_reset_token` succeeds.
+    """
+    try:
+        payload = jwt.decode(token, options={"verify_signature": False})
+        if payload.get("typ") != RESET_TOKEN_TYPE:
+            raise InvalidTokenError("wrong token type")
+        return ResetClaims(uuid.UUID(payload["sub"]), str(payload["cv"]))
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError) as exc:
+        raise InvalidTokenError(str(exc)) from exc
+
+
+def verify_reset_token(
+    secret: str,
+    token: str,
+    user_id: uuid.UUID,
+    password_hash: str,
+    contact_value: str,
+    now: datetime | None = None,
+) -> None:
+    """Raise InvalidTokenError unless the token is valid for this user now."""
+    key = _reset_key(secret, user_id, password_hash, contact_value)
+    try:
+        payload = jwt.decode(
+            token,
+            key,
+            algorithms=[ALGORITHM],
+            options={
+                "require": ["typ", "sub", "cv", "iat", "exp"],
+                "verify_exp": False,
+                "verify_iat": False,
+            },
+        )
+    except jwt.PyJWTError as exc:
+        raise InvalidTokenError(str(exc)) from exc
+    if payload["typ"] != RESET_TOKEN_TYPE or payload["sub"] != str(user_id):
+        raise InvalidTokenError("wrong token")
+    if datetime.fromtimestamp(int(payload["exp"]), UTC) <= (now or datetime.now(UTC)):
+        raise InvalidTokenError("expired")

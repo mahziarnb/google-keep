@@ -31,6 +31,11 @@ describe('errors.fa', () => {
       'REGISTRATION_TOKEN_INVALID',
       'CONTACT_TAKEN',
       'INVALID_CREDENTIALS',
+      'WRONG_PASSWORD',
+      'RESET_TOKEN_INVALID',
+      'UNAUTHORIZED',
+      'LOGIN_REQUIRED',
+      'REFRESH_EXPIRED',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }

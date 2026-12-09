@@ -34,11 +34,11 @@
 | P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `APPROVED` | P3-T01 |
 | P3-T04 | تأیید Mock OTP و تعیین رمز (API) | P3 | بالا | M | `APPROVED` | P3-T03، P3-T02 |
 | P3-T05 | ورود و ساخت نشست (API) | P3 | بالا | M | `APPROVED` | P3-T04 |
-| P3-T06 | اعتبارسنجی نشست در هر درخواست | P3 | بالا | S | `REVIEW REQUIRED` | P3-T05 |
-| P3-T07 | چرخش Refresh Token و تشخیص استفاده مجدد | P3 | بالا | M | `REVIEW REQUIRED` | P3-T06 |
-| P3-T08 | خروج و تغییر رمز (API) | P3 | بالا | S | `NOT STARTED` | P3-T07 |
-| P3-T09 | بازیابی رمز عبور (API) | P3 | بالا | S | `NOT STARTED` | P3-T07 |
-| P3-T10 | اعمال Rate Limit روی Endpointهای حساس | P3 | بالا | S | `NOT STARTED` | P1-T07، P3-T09 |
+| P3-T06 | اعتبارسنجی نشست در هر درخواست | P3 | بالا | S | `APPROVED` | P3-T05 |
+| P3-T07 | چرخش Refresh Token و تشخیص استفاده مجدد | P3 | بالا | M | `APPROVED` | P3-T06 |
+| P3-T08 | خروج و تغییر رمز (API) | P3 | بالا | S | `REVIEW REQUIRED` | P3-T07 |
+| P3-T09 | بازیابی رمز عبور (API) | P3 | بالا | S | `REVIEW REQUIRED` | P3-T07 |
+| P3-T10 | اعمال Rate Limit روی Endpointهای حساس | P3 | بالا | S | `REVIEW REQUIRED` | P1-T07، P3-T09 |
 | P3-T11 | صفحات احراز هویت (فرانت‌اند) | P3 | بالا | L | `NOT STARTED` | P3-T10، P1-T11 |
 | P4-T01 | مشاهده پروفایل و ویرایش نام (API) | P4 | بالا | S | `NOT STARTED` | P3-T06 |
 | P4-T02 | درخواست تغییر ایمیل و موبایل (API) | P4 | بالا | M | `NOT STARTED` | P4-T01 |
@@ -629,7 +629,7 @@
 
 ### P3-T06: اعتبارسنجی نشست در هر درخواست
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Dependency احراز هویت: بررسی امضا، نوع و انقضای JWT و استعلام نشست از دیتابیس (باطل، منقضی، مالکیت و ACTIVE بودن حساب).
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -646,10 +646,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P3-T05؛ در batch `batch/P3-sessions` همراه با P3-T07 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/security/deps.py`: Dependency `current_user` برای همه Endpointهای محافظت‌شده. کوکی `access_token` باید JWT معتبر HS256 از نوع `access` و منقضی‌نشده باشد؛ سپس در هر درخواست از دیتابیس بررسی می‌شود که نشست وجود دارد، مال همان کاربر توکن است، باطل نشده، از سقف ۳۰ روز نگذشته و حساب ACTIVE است (ADR-006، بدون اتکا به Worker). هر شکست ← `401 UNAUTHORIZED` (کلاینت یک‌بار تمدید را امتحان می‌کند). `GET /api/auth/me` (نام، ایمیل و موبایل) که سند طراحی ۳.۱ برای Probe کلاینت پیش از تمدید نام برده، اولین Endpoint محافظت‌شده است. تست‌ها در `tests/test_auth_sessions.py`: `test_fr005_revoked_session_401`، `test_nfr003_expired_session_401`، `test_nfr010_session_of_another_user_401` و `test_fr005_*` برای توکن ناموجود، خراب، با کلید دیگر، منقضی، نشست ناشناخته و چند دستگاه.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۲۲ (batch `batch/P3-sessions`، کامیت Merge `05fe491`)؛ CI روی `main` سبز.
 
 ### P3-T07: چرخش Refresh Token و تشخیص استفاده مجدد
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** تمدید اتمیک طبق سند طراحی ۳.۱، انقضای متحرک بدون عبور از سقف ۳۰ روز، ابطال کل نشست در استفاده مجدد، مدیریت درخواست‌های هم‌زمان.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** M
@@ -672,10 +673,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P3-T05؛ در batch `batch/P3-sessions` همراه با P3-T06 (A-25).
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/auth/refresh` در `app/api/auth_session.py` و `refresh_session` در `app/services/auth_session.py`، دقیقاً به ترتیب سند طراحی ۳.۱: ۱) فقط `session_id` توکن پیدا می‌شود؛ ۲) ردیف `user_sessions` با `FOR UPDATE` قفل می‌شود و نشست باطل، منقضی (بعد از ۳۰ روز) یا حساب غیر ACTIVE ← `401 LOGIN_REQUIRED`؛ ۳) پس از قفل، توکن دوباره با `FOR UPDATE` خوانده می‌شود: مصرف‌شده یا باطل ← استفاده مجدد (UC-004): کل نشست و همه توکن‌های فعالش باطل و Commit می‌شوند، سپس `401 LOGIN_REQUIRED`؛ مصرف‌نشده ولی منقضی ← `401 REFRESH_EXPIRED` بدون ابطال نشست؛ معتبر ← `rotated_at` توکن قبلی، درج توکن جدید با `expires_at = min(now + 7 days, absolute_expires_at)`، به‌روزرسانی `last_used_at` و Access Token جدید، همه در یک تراکنش؛ پاسخ `204` با کوکی‌های تازه. در هر شکست هر دو کوکی پاک می‌شوند. دو تمدید هم‌زمان با یک توکن پشت سر هم اجرا می‌شوند: اولی چرخش می‌دهد و دومی استفاده مجدد حساب می‌شود (سیاست سخت‌گیرانه بدون مهلت، سند طراحی ۳.۱)؛ هرگز بیش از یک توکن فعال ساخته نمی‌شود. تست‌ها: `test_fr005_rotation`، `test_uc004_reuse_detection`، `test_nfr004_concurrent_refresh` (درخواست هم‌زمان واقعی)، `test_nfr007_rotation_atomic`، `test_fr005_absolute_30d`، `test_br007_refresh_never_past_session_end` و تست‌های توکن منقضی، ناموجود و نشست باطل. `scripts/check` سه بار پشت سر هم سبز: ۳۱۳ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۲۲ (batch `batch/P3-sessions`، کامیت Merge `05fe491`)؛ CI روی `main` سبز.
 
 ### P3-T08: خروج و تغییر رمز (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** خروج فقط نشست جاری؛ تغییر رمز با ابطال سایر نشست‌ها و صدور دوباره توکن‌های نشست فعلی.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -690,11 +692,13 @@
   - `test_fr007_*`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن batch `batch/P3-sessions`؛ در batch `batch/P3-account-security` همراه با P3-T09 و P3-T10 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — در `app/api/auth_session.py` و `app/services/auth_session.py`. `POST /api/auth/logout` (نیازمند نشست معتبر): فقط نشست جاری و توکن فعالش باطل و Commit می‌شوند، سپس هر دو کوکی پاک می‌شوند؛ پاسخ `204`؛ نشست‌های دستگاه‌های دیگر دست نمی‌خورند. `POST /api/auth/password` با `{current_password, new_password}`: رمز فعلی اشتباه ← `422 WRONG_PASSWORD`؛ رمز جدید طبق BR-002 (`422 INVALID_PASSWORD`)؛ هش در Thread جدا؛ سپس در یک تراکنش طبق سند طراحی ۳.۱ و ترتیب قفل ۴.۱: `users FOR NO KEY UPDATE` (با بررسی اینکه هش در این فاصله عوض نشده)، قفل نشست‌های فعال به ترتیب `session_id`، ذخیره هش جدید، ابطال همه نشست‌های دیگر و توکن‌هایشان، و چرخش Refresh Token نشست جاری؛ پاسخ `204` با کوکی‌های تازه. تست‌ها در `tests/test_auth_logout_password.py`: `test_fr006_*` (۴ تست) و `test_fr007_*` (۶ تست). `scripts/check` سبز: ۳۴۲ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
 
 ### P3-T09: بازیابی رمز عبور (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** شناسه تأییدشده، Mock OTP، کوکی Reset، تعیین رمز جدید و ابطال همه نشست‌ها.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -708,11 +712,13 @@
   - `test_fr008_*`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن batch `batch/P3-sessions`؛ در batch `batch/P3-account-security` همراه با P3-T08 و P3-T10 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/api/auth_recovery.py` و `app/services/password_reset.py`، بدون جدول (سند طراحی ۳.۱). پاسخ‌ها وجود حساب را لو نمی‌دهند (تصمیم مالک محصول A-27): `POST /api/auth/password-reset` با `{contact}` فقط شناسه را نرمال می‌کند و برای هر شناسه خوش‌فرم یک پاسخ یکسان می‌دهد. `POST /api/auth/password-reset/otp` با `{contact, code}`: Mock OTP شش‌رقمی (`422 INVALID_OTP`)، سپس برای حساب ACTIVE توکن HS256 ده‌دقیقه‌ای با کلید `HMAC-SHA256(SERVER_RESET_SECRET, user_id ‖ password_hash ‖ contact_value)` در کوکی `reset_token` (مسیر `/api/auth/password-reset`)؛ برای شناسه ناموجود یا تأییدنشده (از جمله شناسه‌ای که فقط ثبت‌نام موقت دارد) توکنی با همان شکل، همان کوکی و همان پاسخ، ولی امضاشده با کلید تصادفی دورریخته که هرگز پذیرفته نمی‌شود؛ پس هیچ مجوز ادامه‌ای صادر نمی‌شود (FR-008). `POST /api/auth/password-reset/password` با `{password}`: بررسی توکن (نامعتبر، منقضی یا جعلی ← `401 RESET_TOKEN_INVALID` و پاک شدن کوکی)، BR-002، هش بیرون از تراکنش، سپس `users FOR NO KEY UPDATE` با بررسی ثابت ماندن هش و شناسه (یک‌بارمصرف بودن توکن)، ذخیره هش و ابطال همه نشست‌ها؛ پاسخ `200` با `next` برابر `login`، پاک شدن کوکی Reset، و پاک شدن کوکی‌های Auth فقط اگر مال همان کاربر باشند. تست‌ها در `tests/test_auth_recovery.py`: `test_fr008_*` (۱۳ تست، شامل `test_fr008_unknown_contact_same_answer_no_permission` که یکسان بودن Status، بدنه و کوکی را برای شناسه موجود و ناموجود بررسی می‌کند). `scripts/check` سبز: ۳۴۲ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
 
 ### P3-T10: اعمال Rate Limit روی Endpointهای حساس
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** اتصال Rate Limiter به ثبت‌نام، ورود، درخواست و تأیید OTP و بازیابی رمز با Bucketهای جدول سند طراحی ۳.۳.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -727,7 +733,9 @@
   - `test_nfr011_recovery_limits`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن batch `batch/P3-sessions`؛ در batch `batch/P3-account-security` همراه با P3-T08 و P3-T09 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — Rate Limiter درون‌حافظه‌ای P1-T07 به Endpointها وصل شد، با Bucketهای جدول سند طراحی ۳.۳: ورود (`login`: IP، IP+شناسه، شناسه)؛ شروع، ویرایش و تعیین رمز ثبت‌نام (`register`)؛ تأیید OTP ثبت‌نام و بازیابی (`otp`)؛ شروع و تعیین رمز بازیابی (`recovery`). شناسه پیش از شمارش نرمال می‌شود؛ شناسه با شکل نادرست فقط در Bucket IP شمرده می‌شود. عبور از آستانه ← `429 RATE_LIMITED` با `Retry-After`. تست‌ها در `tests/test_auth_ratelimits.py`: `test_nfr011_login_limits`، `test_nfr011_login_ip_limit`، `test_nfr011_register_limits`، `test_nfr011_registration_otp_limits`، `test_nfr011_recovery_limits` و `test_nfr011_limits_are_configurable`. `scripts/check` سبز: ۳۴۲ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
 
 ### P3-T11: صفحات احراز هویت (فرانت‌اند)
 
