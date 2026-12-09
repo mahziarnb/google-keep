@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Layout for sign-in pages (Auth, MLogin mockups): one centered card on the
-// page background. The forms arrive with P3-T11.
+// page background (P3-T12, P3-T13).
 import { RouterView } from 'vue-router'
 </script>
 

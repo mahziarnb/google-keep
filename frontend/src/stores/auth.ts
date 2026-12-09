@@ -1,21 +1,83 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-// Auth state for the route guard (skeleton, P1-T11). Phase P3 (P3-T11)
-// replaces `ensureChecked` with a real GET /api/auth/me through the API
-// client; until the auth API exists, the app treats the visitor as signed
-// in so the shell can be reviewed.
+import { ApiError, apiRequest } from '../lib/api'
+import { toLatinDigits } from '../lib/digits'
+
+// Who is signed in (P3-T12: FR-004, FR-006, NFR-002). The session itself
+// lives only in HttpOnly cookies that JavaScript cannot read; this store
+// only keeps the answer of GET /api/auth/me. Nothing is written to
+// localStorage or sessionStorage.
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous'
+
+export interface AuthUser {
+  name: string
+  email: string | null
+  phone: string | null
+}
+
+interface UserResponse {
+  user: AuthUser
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const status = ref<AuthStatus>('unknown')
+  const user = ref<AuthUser | null>(null)
+  let checking: Promise<AuthStatus> | null = null
 
-  async function ensureChecked(): Promise<AuthStatus> {
-    if (status.value === 'unknown') {
-      status.value = 'authenticated' // TODO(P3-T11): ask the server
+  function setUser(value: AuthUser | null): void {
+    user.value = value
+    status.value = value ? 'authenticated' : 'anonymous'
+  }
+
+  /** Ask the server once whether this browser has a live session. */
+  async function check(): Promise<AuthStatus> {
+    try {
+      // A 401 here makes the API client try one refresh first.
+      const body = await apiRequest<UserResponse>('/auth/me')
+      setUser(body.user)
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err
+      // No session, or the server cannot be reached: treat as signed out.
+      // The login page shows any real error when the user tries again.
+      setUser(null)
     }
     return status.value
   }
 
-  return { status, ensureChecked }
+  /** For the route guard: check on the first navigation only. */
+  function ensureChecked(): Promise<AuthStatus> {
+    if (status.value !== 'unknown') return Promise.resolve(status.value)
+    checking ??= check().finally(() => {
+      checking = null
+    })
+    return checking
+  }
+
+  /** FR-004. Throws ApiError (e.g. INVALID_CREDENTIALS) for the form to show. */
+  async function login(contact: string, password: string): Promise<void> {
+    const body = await apiRequest<UserResponse>('/auth/login', {
+      // Persian digits in a mobile number become Latin before sending (ADR-013).
+      json: { contact: toLatinDigits(contact.trim()), password },
+    })
+    setUser(body.user)
+  }
+
+  /** FR-006: end this device's session only; the cookies are cleared by the server. */
+  async function logout(): Promise<void> {
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' })
+    } catch (err) {
+      // Already signed out (401) is fine; anything else is reported.
+      if (!(err instanceof ApiError) || err.status !== 401) throw err
+    }
+    setUser(null)
+  }
+
+  /** The session ended elsewhere (refresh failed): forget the user. */
+  function markSignedOut(): void {
+    setUser(null)
+  }
+
+  return { status, user, ensureChecked, check, login, logout, markSignedOut }
 })

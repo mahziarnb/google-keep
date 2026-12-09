@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, apiRequest, refreshOnce, setFetch } from '../api'
+import { ApiError, apiRequest, refreshOnce, setFetch, setOnLoginRequired } from '../api'
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -11,6 +11,7 @@ function json(status: number, body: unknown): Response {
 
 afterEach(() => {
   setFetch((...args) => fetch(...args))
+  setOnLoginRequired(null)
   vi.restoreAllMocks()
 })
 
@@ -91,6 +92,17 @@ describe('single-flight refresh', () => {
         : json(401, { code: 'UNAUTHORIZED', detail: null }),
     )
     await expect(apiRequest('/notes')).rejects.toMatchObject({ code: 'LOGIN_REQUIRED' })
+  })
+
+  it('test_nfr002_calls the login-required handler once when the refresh fails', async () => {
+    const handler = vi.fn()
+    setOnLoginRequired(handler)
+    setFetch(async () => json(401, { code: 'LOGIN_REQUIRED', detail: null }))
+    await Promise.all([
+      apiRequest('/a').catch(() => null),
+      apiRequest('/b').catch(() => null),
+    ])
+    expect(handler).toHaveBeenCalledTimes(1)
   })
 
   it('never refreshes for the refresh or login calls themselves', async () => {
