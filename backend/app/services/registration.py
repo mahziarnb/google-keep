@@ -1,4 +1,7 @@
-"""Pending registrations: start and edit before OTP (P3-T03: FR-001, FR-002, BR-005).
+"""Pending registrations: start, edit, mock OTP and the final password step.
+
+P3-T03: FR-001, FR-002 (start and edit before OTP).
+P3-T04: FR-003, BR-006, NFR-007 (mock OTP, continuation token, account creation).
 
 A pending registration lives exactly 24 hours from creation (BR-005): the
 database sets expires_at = created_at + 24 h and nothing here ever changes
@@ -6,6 +9,7 @@ it. Expired rows count as absent everywhere (FR-033 "check on lookup"); the
 worker deletes them later.
 """
 
+import re
 import uuid
 from dataclasses import dataclass
 from typing import Literal
@@ -14,11 +18,18 @@ from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.digits import normalize_digits
 from app.core.errors import AppError
 from app.db import transaction
-from app.domain.validation import ContactType, normalize_contact, validate_name
+from app.domain.validation import (
+    ContactType,
+    normalize_contact,
+    validate_name,
+    validate_password,
+)
 from app.models import PendingRegistration, User
-from app.security.tokens import token_hash
+from app.security.passwords import hash_password_async
+from app.security.tokens import new_opaque_token, token_hash
 
 NextStep = Literal["otp", "password"]
 
@@ -188,3 +199,140 @@ async def _check_contact_free(
     )
     if other is not None:
         raise AppError(409, "CONTACT_TAKEN", {"contact_type": contact_type})
+
+
+# --- P3-T04: mock OTP and the password step (FR-003) ---------------------
+
+_OTP_CODE = re.compile(r"^[0-9]{6}$")
+
+# Unique constraints of `users` that the final INSERT can hit when another
+# account took the same contact in the meantime (design document 3.4).
+_USERS_CONTACT_CONSTRAINTS = ("users_email_key", "users_phone_e164_key")
+
+
+def check_mock_otp(raw_code: str) -> None:
+    """BR-006 (MVP): any 6-digit code is accepted; nothing is sent or stored."""
+    if not _OTP_CODE.match(normalize_digits(raw_code)):
+        raise AppError(422, "INVALID_OTP", {"field": "code"})
+
+
+@dataclass(frozen=True)
+class VerifiedRegistration:
+    registration: PendingRegistration
+    # The plain continuation token; only its SHA-256 is stored.
+    continuation_token: str
+
+
+async def verify_otp(
+    session: AsyncSession, registration_id: uuid.UUID, raw_code: str
+) -> VerifiedRegistration:
+    """FR-003 steps 1-2: mark the registration OTP_VERIFIED and issue a token.
+
+    Verifying again (for example after the cookie was lost) issues a new
+    token and overwrites the hash, so older cookies stop working. The 24-hour
+    deadline never changes (BR-005).
+    """
+    check_mock_otp(raw_code)
+    token = new_opaque_token()
+    async with transaction(session):
+        registration = await session.scalar(
+            select(PendingRegistration)
+            .where(PendingRegistration.id == registration_id, _not_expired())
+            .with_for_update()
+        )
+        if registration is None:
+            raise AppError(404, "REGISTRATION_NOT_FOUND")
+        if registration.otp_verified_at is None:
+            # Database time, like every other timestamp of the row. Read before
+            # the row changes: the CHECK constraint needs all three together.
+            registration.otp_verified_at = await session.scalar(select(func.now()))
+        registration.status = "OTP_VERIFIED"
+        registration.continuation_token_hash = token_hash(token)
+        await session.flush()
+        await session.refresh(registration)
+        return VerifiedRegistration(registration, token)
+
+
+def _by_continuation_token(token: str) -> ColumnElement[bool]:
+    return (
+        (PendingRegistration.continuation_token_hash == token_hash(token))
+        & (PendingRegistration.status == "OTP_VERIFIED")
+        & _not_expired()
+    )
+
+
+async def find_by_continuation_token(
+    session: AsyncSession, token: str | None
+) -> PendingRegistration:
+    """FR-003 step 3: the registration a valid continuation cookie points to.
+
+    A missing, unknown, replaced or expired token means the OTP step must be
+    done again (FR-003 alternative flow).
+    """
+    if not token:
+        raise AppError(401, "REGISTRATION_TOKEN_INVALID")
+    async with transaction(session):
+        registration = await session.scalar(
+            select(PendingRegistration).where(_by_continuation_token(token))
+        )
+    if registration is None:
+        raise AppError(401, "REGISTRATION_TOKEN_INVALID")
+    return registration
+
+
+async def complete_registration(
+    session: AsyncSession, token: str | None, raw_password: str
+) -> User:
+    """FR-003 step 4: create the ACTIVE account and remove the pending row.
+
+    The account INSERT and the DELETE of the pending row are one transaction
+    (NFR-007): if either fails, no account exists and the pending row stays.
+    """
+    # Cheap checks first, so a lost cookie sends the user back to OTP even
+    # before the password is looked at.
+    await find_by_continuation_token(session, token)
+    password = validate_password(raw_password)
+    # Slow on purpose; done in a thread and outside any transaction.
+    password_hash = await hash_password_async(password)
+    assert token is not None
+
+    try:
+        async with transaction(session):
+            # Lock the row: of two concurrent requests with the same cookie,
+            # the second waits and then finds the row gone.
+            registration = await session.scalar(
+                select(PendingRegistration).where(_by_continuation_token(token)).with_for_update()
+            )
+            if registration is None:
+                raise AppError(401, "REGISTRATION_TOKEN_INVALID")
+            is_email = registration.contact_type == "EMAIL"
+            user = User(
+                name=registration.name,
+                email=registration.contact_value if is_email else None,
+                phone_e164=None if is_email else registration.contact_value,
+                password_hash=password_hash,
+            )
+            session.add(user)
+            # The INSERT relies on the UNIQUE constraints of `users` for the
+            # atomic re-check of the contact (FR-003 step 4).
+            await session.flush()
+            await session.delete(registration)
+            await session.flush()
+            await session.refresh(user)
+            return user
+    except IntegrityError as exc:
+        if not any(name in str(exc) for name in _USERS_CONTACT_CONSTRAINTS):
+            raise
+        await _drop_registration(session, token)
+        raise AppError(409, "CONTACT_TAKEN") from exc
+
+
+async def _drop_registration(session: AsyncSession, token: str) -> None:
+    """Design document 3.4: the contact became an account meanwhile; the
+    pending registration can never finish, so it is deleted."""
+    async with transaction(session):
+        await session.execute(
+            delete(PendingRegistration).where(
+                PendingRegistration.continuation_token_hash == token_hash(token)
+            )
+        )
