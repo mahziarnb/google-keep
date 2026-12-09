@@ -98,6 +98,15 @@ async def snapshot_before_save(
     return await _insert_unless_same(session, note, items, last)
 
 
+async def snapshot_now(session: AsyncSession, note: Note, items: list[tuple[str, bool]]) -> bool:
+    """The note's current state, unless it equals the last snapshot (FR-024, A-34).
+
+    Converting the note type always records the state before the change,
+    so the text and ticks the conversion drops can still be downloaded.
+    """
+    return await _insert_unless_same(session, note, items, await _last(session, note.id))
+
+
 async def _keep_newest(session: AsyncSession, note_id: uuid.UUID) -> None:
     """BR-016: at most 30 snapshots per note; the oldest go first."""
     newest = (
