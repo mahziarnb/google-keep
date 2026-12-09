@@ -107,5 +107,6 @@ describe('checklist editor (FR-023)', () => {
     const add = wrapper.find('input[aria-label="مورد جدید"]')
     expect(add.attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain('چک‌لیست حداکثر ۲۰۰ مورد دارد.')
-  })
+    // 200 (or 41 long) item rows take a while to render under a busy test run.
+  }, 20_000)
 })

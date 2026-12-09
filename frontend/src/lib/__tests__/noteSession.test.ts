@@ -37,6 +37,7 @@ interface Calls {
   trash: { version: number; keepalive: boolean }[]
   flush: number
   convert: string[]
+  images: string[]
 }
 
 interface FakeOptions {
@@ -44,12 +45,14 @@ interface FakeOptions {
   slowSave?: boolean
   /** Throw this from saveNote instead. */
   saveError?: () => ApiError | null
+  /** Throw this from the image calls. */
+  imageError?: () => ApiError | null
   /** What GET /notes/{id} returns (or throws). */
   server?: () => Note | ApiError
 }
 
 function fakeApi(opts: FakeOptions = {}) {
-  const calls: Calls = { create: [], save: [], trash: [], flush: 0, convert: [] }
+  const calls: Calls = { create: [], save: [], trash: [], flush: 0, convert: [], images: [] }
   const drafts = new Map<string, NoteDraft>()
   let release: (() => void)[] = []
   let itemSeq = 0
@@ -76,6 +79,28 @@ function fakeApi(opts: FakeOptions = {}) {
       if (err) throw err
       const items = stored(content)
       return { ...n, ...content, ...(items ? { items } : {}), version: n.version + 1 } as Note
+    }),
+    uploadImage: vi.fn(async (n: Note, file: File) => {
+      calls.images.push(`upload:${file.name}:${n.version}`)
+      const err = opts.imageError?.()
+      if (err) throw err
+      const images = [...(n.images ?? []), { id: `img${calls.images.length}`, mime_type: file.type, size_bytes: file.size }]
+      return { ...n, images, version: n.version + 1 } as Note
+    }),
+    createNoteWithImage: vi.fn(async (content: NoteContent, file: File) => {
+      calls.images.push(`create:${file.name}:${content.title}`)
+      const err = opts.imageError?.()
+      if (err) throw err
+      return note({
+        id: 'new1',
+        title: content.title,
+        content_html: content.content_html ?? null,
+        images: [{ id: 'img0', mime_type: file.type, size_bytes: file.size }],
+      })
+    }),
+    deleteImage: vi.fn(async (n: Note, imageId: string) => {
+      calls.images.push(`delete:${imageId}:${n.version}`)
+      return { ...n, images: (n.images ?? []).filter((i) => i.id !== imageId), version: n.version + 1 } as Note
     }),
     convertNote: vi.fn(async (n: Note, to: 'TEXT' | 'CHECKLIST') => {
       calls.convert.push(to)
@@ -592,5 +617,58 @@ describe('checklists (P6-T08, A-33, A-34)', () => {
     ])
     expect(await s.convert('TEXT')).toBeNull()
     expect(s.initial).toEqual({ title: 'خرید', html: '<p>نان</p><p>شیر</p><p>پنیر</p>' })
+  })
+})
+
+describe('images (P6-T09, FR-025)', () => {
+  const photo = (name = 'a.jpg') => new File(['x'], name, { type: 'image/jpeg' })
+
+  it('test_fr025_image_saved_after_pending_text', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(note(), api)
+    s.change({ title: 'سفر', html: '<p>متن</p>' })
+    expect(await s.addImage(photo())).toBeNull()
+    // The text goes first (version 1 -> 2), then the image on version 2.
+    expect(calls.save).toHaveLength(1)
+    expect(calls.images).toEqual(['upload:a.jpg:2'])
+    expect(s.note.value?.images).toHaveLength(1)
+    expect(s.note.value?.version).toBe(3)
+  })
+
+  it('test_fr025_new_note_created_with_its_first_image', async () => {
+    const { api, calls } = fakeApi()
+    const saved: Note[] = []
+    const s = session(null, api, {}, saved)
+    expect(await s.addImage(photo())).toBeNull()
+    expect(calls.create).toEqual([])
+    expect(calls.images).toEqual(['create:a.jpg:'])
+    expect(s.note.value?.id).toBe('new1')
+    expect(saved.at(-1)?.id).toBe('new1')
+    // A second image goes to the note just created.
+    await s.addImage(photo('b.png'))
+    expect(calls.images.at(-1)).toBe('upload:b.png:1')
+  })
+
+  it('test_fr025_image_only_note_is_kept_on_close', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(note({ title: '', content_html: null }), api)
+    await s.addImage(photo())
+    expect(await s.close()).toMatchObject({ kind: 'kept' })
+    expect(calls.trash).toEqual([])
+  })
+
+  it('test_fr025_removing_last_image_of_empty_note_trashes_it', async () => {
+    const { api, calls } = fakeApi()
+    const s = session(note({ title: '', content_html: null, images: [{ id: 'i1', mime_type: 'image/png', size_bytes: 1 }] }), api)
+    expect(await s.removeImage('i1')).toBeNull()
+    expect(calls.images).toEqual(['delete:i1:1'])
+    expect(await s.close()).toMatchObject({ kind: 'trashed' })
+  })
+
+  it('test_br018_refused_image_returns_code', async () => {
+    const { api } = fakeApi({ imageError: () => new ApiError(413, 'FILE_TOO_LARGE') })
+    const s = session(note(), api)
+    expect(await s.addImage(photo())).toBe('FILE_TOO_LARGE')
+    expect(s.note.value?.version).toBe(1)
   })
 })

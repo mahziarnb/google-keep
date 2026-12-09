@@ -48,10 +48,13 @@ import { deleteDraft, saveDraft, type NoteDraft } from './drafts'
 import {
   convertNote,
   createNote,
+  createNoteWithImage,
+  deleteImage,
   flushVersions,
   getNote,
   saveNote,
   trashEmptiedNote,
+  uploadImage,
   type ItemContent,
   type Note,
   type NoteContent,
@@ -91,6 +94,9 @@ export interface SessionApi {
   trashEmptiedNote: typeof trashEmptiedNote
   flushVersions: typeof flushVersions
   convertNote: typeof convertNote
+  uploadImage: typeof uploadImage
+  createNoteWithImage: typeof createNoteWithImage
+  deleteImage: typeof deleteImage
   saveDraft: typeof saveDraft
   deleteDraft: typeof deleteDraft
 }
@@ -102,6 +108,9 @@ const realApi: SessionApi = {
   trashEmptiedNote,
   flushVersions,
   convertNote,
+  uploadImage,
+  createNoteWithImage,
+  deleteImage,
   saveDraft,
   deleteDraft,
 }
@@ -235,6 +244,11 @@ export class NoteSession {
     return (this.note.value?.note_type ?? this.newType) === 'TEXT'
   }
 
+  /** BR-011 with the note's images: an image alone is content (FR-025). */
+  private hasAny(draft: Draft): boolean {
+    return hasContent(draft) || (this.note.value?.images?.length ?? 0) > 0
+  }
+
   /** The items to send: ids the server does not have (any more) go as new items. */
   private itemsToSend(items: LocalItem[]): ItemContent[] {
     const known = new Set((this.note.value?.items ?? []).map((i) => i.id))
@@ -290,8 +304,8 @@ export class NoteSession {
       return true
     }
     // An emptied note is never sent (design document 4.5); leaving the
-    // editor decides what happens to it.
-    if (!hasContent(this.draft)) return true
+    // editor decides what happens to it. Images alone keep it a note.
+    if (!this.hasAny(this.draft)) return true
 
     const sending = copyDraft(this.draft)
     this.status.value = 'saving'
@@ -539,6 +553,33 @@ export class NoteSession {
     )
   }
 
+  /**
+   * FR-025: add one image. Unsaved changes go first; a new note the server
+   * does not have yet is created with this image (design document 4.7),
+   * as a text note (an image alone makes a TEXT note). Returns null on
+   * success, else the error code.
+   */
+  async addImage(file: File): Promise<string | null> {
+    if (!(await this.saveNow())) return this.errorCode.value
+    if (this.note.value !== null) return this.apply((n) => this.api.uploadImage(n, file))
+    const draft: Draft = { title: this.draft.title, html: this.draft.items ? null : this.draft.html }
+    try {
+      const created = await this.api.createNoteWithImage({ title: draft.title, content_html: draft.html }, file)
+      this.firstSaveDone = true // nothing older to keep in the history
+      this.newType = created.note_type
+      this.draft = copyDraft(draft)
+      this.accept(created, draft)
+      return null
+    } catch (err) {
+      return errorCode(err)
+    }
+  }
+
+  /** FR-025: remove one image of the saved note. */
+  removeImage(imageId: string): Promise<string | null> {
+    return this.apply((n) => this.api.deleteImage(n, imageId))
+  }
+
   /** Leave the editor (FR-015 alternative flows, BR-016 rule 3). */
   async close(): Promise<CloseResult> {
     this.clearTimers()
@@ -554,7 +595,7 @@ export class NoteSession {
     this.stopped = true
     const note = this.note.value
     if (note === null) return { kind: 'discarded' }
-    if (!hasContent(this.draft)) {
+    if (!this.hasAny(this.draft)) {
       try {
         return { kind: 'trashed', note: await this.api.trashEmptiedNote(note) }
       } catch (err) {
@@ -583,7 +624,7 @@ export class NoteSession {
     const note = this.note.value
     const draft = this.draft
     const ignore = () => undefined
-    if (!hasContent(draft)) {
+    if (!this.hasAny(draft)) {
       if (note) this.api.trashEmptiedNote(note, true).catch(ignore)
       return
     }

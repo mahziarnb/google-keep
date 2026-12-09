@@ -126,3 +126,32 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d
 - نام پروژه `barg-prod` Volumeهای این اجرا را از داده‌های Development جدا نگه می‌دارد. با `down -v` فقط Volumeهای همین اجرا پاک می‌شوند.
 - Caddy برای `localhost` گواهی را از یک CA محلی تازه می‌گیرد، چون Volume `caddy_data` این پروژه جداست. مرورگر به این گواهی اعتماد ندارد مگر آن را هم مثل بخش ۳ Trust کنید. برای یک بررسی سریع، `curl -k https://localhost/api/health` کافی است.
 - روی سرور واقعی، `SITE_ADDRESS` و `APP_ORIGIN` دامنه سرور هستند و گواهی Let's Encrypt خودکار گرفته می‌شود (پیوست ADR-002).
+
+## ۶. آزمون با گوشی واقعی در شبکه محلی (اختیاری)
+
+برای آزمون‌هایی که فقط روی گوشی واقعی انجام می‌شوند، مثل باز شدن دوربین هنگام افزودن تصویر (تصمیم D-08، P6-T09). حالت موبایل مرورگر دسکتاپ دوربین را باز نمی‌کند.
+
+1. گوشی و کامپیوتر باید به یک Wi-Fi وصل باشند. نشانی IP کامپیوتر را با `ipconfig` پیدا کنید (خط `IPv4 Address` زیر کارت Wi-Fi، مثلاً `192.168.1.10`). در ادامه به‌جای `<IP>` همین نشانی را بگذارید.
+2. در `.env` این دو مقدار را موقتاً عوض کنید و سرویس‌ها را دوباره بالا بیاورید (api، proxy و web با مقدار تازه ساخته می‌شوند):
+
+   ```
+   SITE_ADDRESS=<IP>
+   APP_ORIGIN=https://<IP>
+   ```
+
+   ```
+   docker compose -f compose.yaml -f compose.dev.yaml up -d
+   ```
+
+   هر دو باید همان IP باشند: بک‌اند درخواستی را که `Origin` آن با `APP_ORIGIN` یکی نباشد رد می‌کند (`403 ORIGIN_MISMATCH`). در این مدت `https://localhost` روی خود کامپیوتر کار نمی‌کند؛ از `https://<IP>` استفاده کنید.
+3. اگر گوشی صفحه را باز نکرد، پورت 443 را در فایروال ویندوز برای شبکه Private باز کنید (PowerShell با دسترسی Administrator):
+
+   ```
+   New-NetFirewallRule -DisplayName "Barg dev 443" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Private
+   ```
+
+4. گواهی ریشه Caddy را مثل بخش ۳ در `data/caddy-root.crt` بگیرید و به گوشی بفرستید (مثلاً با کابل یا پیام‌رسان به خودتان)، بعد نصب کنید:
+   - **اندروید:** Settings ← Security ← Encryption & credentials ← Install a certificate ← CA certificate، و فایل را انتخاب کنید. نام منوها در گوشی‌های مختلف کمی فرق دارد.
+   - **آیفون:** فایل را باز کنید تا Profile دانلود شود؛ Settings ← Profile Downloaded ← Install. بعد Settings ← General ← About ← Certificate Trust Settings و اعتماد کامل به این گواهی را روشن کنید.
+5. در مرورگر گوشی `https://<IP>` را باز کنید و وارد شوید.
+6. پس از آزمون، `.env` را به `localhost` برگردانید و دوباره `up -d` بزنید. در صورت تمایل گواهی را از گوشی و قانون فایروال را حذف کنید (`Remove-NetFirewallRule -DisplayName "Barg dev 443"`).
