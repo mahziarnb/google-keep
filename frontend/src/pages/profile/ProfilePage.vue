@@ -8,21 +8,28 @@
 //   entered, and the waiting request is shown apart in a yellow box with
 //   "وارد کردن کد" and "لغو درخواست" (FR-010 to FR-013).
 // * Removing the only verified contact is refused (BR-009).
+// * The picture (FR-014, P4-T07): choose a JPEG or PNG, crop it to a square,
+//   save; or remove it. The file is checked here first (type from its first
+//   bytes, 5 MB, 4096 x 4096) and again on the server.
+// * Password change (FR-007, P4-T07): a card on desktop, a dialog on mobile.
 // * Logout ends only this device's session (FR-006).
-// The profile picture and password change are added in P4-T07.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import AppIcon from '../../components/base/AppIcon.vue'
 import AppToast from '../../components/base/AppToast.vue'
+import BaseDialog from '../../components/base/BaseDialog.vue'
 import BaseButton from '../../components/base/BaseButton.vue'
 import BaseInput from '../../components/base/BaseInput.vue'
 import ErrorBanner from '../../components/base/ErrorBanner.vue'
 import PageSpinner from '../../components/base/PageSpinner.vue'
+import AvatarCropDialog from '../../components/profile/AvatarCropDialog.vue'
 import ContactChangeDialog from '../../components/profile/ContactChangeDialog.vue'
 import ContactRemoveDialog from '../../components/profile/ContactRemoveDialog.vue'
 import ContactVerifyDialog from '../../components/profile/ContactVerifyDialog.vue'
+import PasswordChangeForm from '../../components/profile/PasswordChangeForm.vue'
 import { ApiError } from '../../lib/api'
+import { checkAvatarFile, deleteAvatar, type AvatarType } from '../../lib/avatarImage'
 import { toPersianDigits } from '../../lib/digits'
 import { errorMessage } from '../../lib/errors.fa'
 import {
@@ -62,6 +69,15 @@ const toast = ref<{ id: number; message: string; tone: 'info' | 'error' } | null
 let toastId = 0
 
 const avatarFailed = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const crop = ref<{ src: string; type: AvatarType } | null>(null)
+const avatarError = ref<string | null>(null)
+const removingAvatar = ref(false)
+const passwordDialog = ref(false)
+const passwordBusy = ref(false)
+
+/** Largest input side (BR-010); the server checks it too. */
+const MAX_INPUT_SIDE = 4096
 const initial = computed(() => [...(profile.value?.name.trim() ?? '')][0] ?? '')
 const nameChanged = computed(() => profile.value !== null && name.value.trim() !== profile.value.name)
 
@@ -160,6 +176,77 @@ function isLastContact(type: ContactType): boolean {
   return !profile.value || !currentContact(profile.value, type === 'EMAIL' ? 'PHONE' : 'EMAIL')
 }
 
+function chooseFile(): void {
+  avatarError.value = null
+  fileInput.value?.click()
+}
+
+function imageSize(src: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight })
+    image.onerror = () => reject(new Error('not an image'))
+    image.src = src
+  })
+}
+
+function closeCrop(): void {
+  if (crop.value) URL.revokeObjectURL(crop.value.src)
+  crop.value = null
+}
+
+async function onFileChosen(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // choosing the same file again fires change again
+  if (!file) return
+  const checked = await checkAvatarFile(file)
+  if (!checked.ok) {
+    avatarError.value = errorMessage(checked.code)
+    return
+  }
+  const src = URL.createObjectURL(file)
+  try {
+    const { width, height } = await imageSize(src)
+    if (width > MAX_INPUT_SIDE || height > MAX_INPUT_SIDE) {
+      URL.revokeObjectURL(src)
+      avatarError.value = errorMessage('IMAGE_DIMENSIONS_TOO_LARGE')
+      return
+    }
+  } catch {
+    URL.revokeObjectURL(src)
+    avatarError.value = errorMessage('INVALID_IMAGE')
+    return
+  }
+  crop.value = { src, type: checked.type }
+}
+
+function onAvatarSaved(next: Profile): void {
+  apply(next)
+  closeCrop()
+  showToast('تصویر پروفایل ذخیره شد.')
+}
+
+async function removeAvatar(): Promise<void> {
+  if (removingAvatar.value) return
+  removingAvatar.value = true
+  avatarError.value = null
+  try {
+    await deleteAvatar()
+    if (profile.value) apply({ ...profile.value, avatar_url: null })
+    showToast('تصویر پروفایل حذف شد.')
+  } catch (err) {
+    avatarError.value = errorMessage(err instanceof ApiError ? err.code : null)
+  } finally {
+    removingAvatar.value = false
+  }
+}
+
+function onPasswordChanged(): void {
+  passwordDialog.value = false
+  showToast('رمز عبور تغییر کرد. از سایر دستگاه‌ها خارج شدید.')
+}
+
 async function logout(): Promise<void> {
   if (loggingOut.value) return
   loggingOut.value = true
@@ -175,6 +262,7 @@ async function logout(): Promise<void> {
 }
 
 onMounted(load)
+onBeforeUnmount(closeCrop)
 </script>
 
 <template>
@@ -211,7 +299,34 @@ onMounted(load)
               />
               <span v-else aria-hidden="true">{{ initial }}</span>
             </span>
+            <div class="flex min-w-0 flex-col gap-2">
+              <div class="flex flex-wrap gap-2">
+                <BaseButton variant="secondary" :disabled="removingAvatar" @click="chooseFile">
+                  تغییر تصویر
+                </BaseButton>
+                <BaseButton
+                  v-if="profile.avatar_url"
+                  variant="ghost"
+                  :loading="removingAvatar"
+                  @click="removeAvatar"
+                >
+                  حذف تصویر
+                </BaseButton>
+              </div>
+              <span class="text-xs text-text-muted">
+                <span class="max-md:hidden">مربع ۱:۱ | </span>JPG یا PNG | حداکثر ۵ مگابایت
+              </span>
+              <input
+                ref="fileInput"
+                type="file"
+                accept="image/jpeg,image/png"
+                class="hidden"
+                data-avatar-input
+                @change="onFileChosen"
+              />
+            </div>
           </div>
+          <p v-if="avatarError" role="alert" class="mt-3 text-sm text-error">{{ avatarError }}</p>
 
           <form class="mt-5 flex flex-wrap items-start gap-3 pb-4" novalidate @submit.prevent="submitName">
             <BaseInput
@@ -286,6 +401,19 @@ onMounted(load)
           </div>
         </section>
 
+        <section
+          class="rounded-dialog border border-border bg-surface p-6 max-md:hidden"
+          aria-labelledby="password-heading"
+        >
+          <h2 id="password-heading" class="mb-1 text-lg font-bold">تغییر رمز عبور</h2>
+          <p class="mb-4 text-[13px] text-text-muted">پس از تغییر رمز، از سایر دستگاه‌ها خارج می‌شوید.</p>
+          <PasswordChangeForm @changed="onPasswordChanged" />
+        </section>
+
+        <BaseButton variant="secondary" block class="md:hidden" @click="passwordDialog = true">
+          تغییر رمز عبور
+        </BaseButton>
+
         <section class="flex flex-wrap items-center gap-4 rounded-dialog border border-border bg-surface px-5 py-4 md:px-6 md:py-5">
           <span class="flex-1 text-sm text-text-secondary max-md:hidden">خروج فقط از همین دستگاه انجام می‌شود.</span>
           <ErrorBanner v-if="logoutError" class="w-full" :message="logoutError" :retryable="false" />
@@ -296,6 +424,29 @@ onMounted(load)
         </section>
       </template>
     </main>
+
+    <AvatarCropDialog
+      v-if="crop"
+      :src="crop.src"
+      :type="crop.type"
+      @close="closeCrop"
+      @saved="onAvatarSaved"
+    />
+
+    <BaseDialog
+      v-if="passwordDialog"
+      title="تغییر رمز عبور"
+      icon="pencil"
+      :busy="passwordBusy"
+      @close="passwordDialog = false"
+    >
+      <p class="mb-4 text-[13px] text-text-muted">پس از تغییر رمز، از سایر دستگاه‌ها خارج می‌شوید.</p>
+      <PasswordChangeForm stacked @changed="onPasswordChanged" @busy="passwordBusy = $event">
+        <template #cancel="{ disabled }">
+          <BaseButton variant="secondary" :disabled="disabled" @click="passwordDialog = false">انصراف</BaseButton>
+        </template>
+      </PasswordChangeForm>
+    </BaseDialog>
 
     <template v-if="dialog && profile">
       <ContactChangeDialog
