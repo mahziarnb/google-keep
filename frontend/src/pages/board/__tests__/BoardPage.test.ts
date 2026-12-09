@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { setFetch } from '../../../lib/api'
+import { errorMessage } from '../../../lib/errors.fa'
 import type { Board, Note } from '../../../lib/notes'
 import { safeNoteHtml } from '../../../lib/richText'
 import { useUiStore, VIEW_MODE_KEY } from '../../../stores/ui'
@@ -227,5 +228,91 @@ describe('rich text rendering', () => {
     expect(safeNoteHtml('<p onclick="x()">a<script>alert(1)</script><img src=x onerror=alert(1)></p>')).toBe('<p>a</p>')
     expect(safeNoteHtml('<p><a href="javascript:x">link</a> &lt;b&gt;</p>')).toBe('<p>link &lt;b&gt;</p>')
     expect(safeNoteHtml(null)).toBe('')
+  })
+})
+
+describe('drag and drop', () => {
+  /** Stand in for SortableJS: the list reports a finished move. */
+  async function drag(wrapper: VueWrapper, list: number, oldIndex: number, newIndex: number): Promise<void> {
+    const lists = wrapper.findAllComponents({ name: 'draggable' })
+    lists[list]!.vm.$emit('change', { moved: { element: null, oldIndex, newIndex } })
+    await flushPromises()
+  }
+
+  function three(): Note[] {
+    return [note({ title: 'الف' }), note({ title: 'ب' }), note({ title: 'ج' })]
+  }
+
+  it('test_fr021_drag_moves_card_after_its_new_neighbour', async () => {
+    const notes = three()
+    const { calls } = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: notes }),
+      'POST /api/notes/n1/move': () => json(200, notes[0]),
+    })
+    const wrapper = await mountBoard()
+    await drag(wrapper, 0, 0, 2)
+    expect(titles(wrapper)).toEqual(['ب', 'ج', 'الف'])
+    expect(calls.at(-1)).toEqual({ route: 'POST /api/notes/n1/move', body: { previous_id: 'n3' } })
+  })
+
+  it('test_fr021_drag_to_first_place_sends_no_previous', async () => {
+    const notes = three()
+    const { calls } = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: notes }),
+      'POST /api/notes/n3/move': () => json(200, notes[2]),
+    })
+    const wrapper = await mountBoard()
+    await drag(wrapper, 0, 2, 0)
+    expect(titles(wrapper)).toEqual(['ج', 'الف', 'ب'])
+    expect(calls.at(-1)?.body).toEqual({ previous_id: null })
+  })
+
+  it('test_fr021_failed_move_puts_cards_back', async () => {
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: three() }),
+      'POST /api/notes/n1/move': () => {
+        throw new TypeError('offline')
+      },
+    })
+    const wrapper = await mountBoard()
+    await drag(wrapper, 0, 0, 2)
+    expect(titles(wrapper)).toEqual(['الف', 'ب', 'ج'])
+    expect(document.body.textContent).toContain(errorMessage('NETWORK_ERROR'))
+  })
+
+  it('test_fr021_refused_move_reloads_board', async () => {
+    let loads = 0
+    fakeServer({
+      'GET /api/notes': () => {
+        loads += 1
+        return json(200, { pinned: [], others: loads === 1 ? three() : [note({ title: 'تازه' })] })
+      },
+      'POST /api/notes/n1/move': () => fail(422, 'MOVE_ACROSS_SECTIONS'),
+    })
+    const wrapper = await mountBoard()
+    await drag(wrapper, 0, 0, 1)
+    expect(loads).toBe(2)
+    expect(titles(wrapper)).toEqual(['تازه'])
+  })
+
+  it('test_fr021_sections_do_not_share_cards_and_touch_needs_long_press', async () => {
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [note({ is_pinned: true })], others: [note()] }),
+    })
+    const wrapper = await mountBoard()
+    const lists = wrapper.findAllComponents({ name: 'draggable' })
+    expect(lists).toHaveLength(2)
+    const props = lists.map((l) => ({ ...l.props(), ...l.vm.$attrs }) as Record<string, unknown>)
+    expect(props[0]!.group).toBe('pinned')
+    expect(props[1]!.group).toBe('others')
+    for (const p of props) {
+      expect(p.delay).toBe(300)
+      expect(p.delayOnTouchOnly).toBe(true)
+      // Same pointer handling for mouse and touch; RTL-safe placement;
+      // buttons on the card never start a drag.
+      expect(p.forceFallback).toBe(true)
+      expect(p.rtlGrid).toBe(true)
+      expect(p.filter).toBe('button')
+    }
   })
 })

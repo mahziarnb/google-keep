@@ -42,3 +42,14 @@ export const setPinned = (note: Note, pinned: boolean): Promise<Note> =>
     method: 'POST',
     headers: ifMatch(note.version),
   })
+
+/**
+ * FR-021 manual order: show the note right after `previousId` in its own
+ * section, or first when it is null. Order is not content, so the version
+ * stays the same and no If-Match is needed (SRS 4.6).
+ */
+export const moveNote = (noteId: string, previousId: string | null): Promise<Note> =>
+  apiRequest<Note>(`/notes/${noteId}/move`, {
+    method: 'POST',
+    json: { previous_id: previousId },
+  })

@@ -5,9 +5,13 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import { ApiError } from '../lib/api'
-import { fetchBoard, setPinned, type Note } from '../lib/notes'
+import { fetchBoard, moveNote, setPinned, type Note } from '../lib/notes'
 
 export type BoardStatus = 'idle' | 'loading' | 'ready' | 'error'
+export type SectionName = 'pinned' | 'others'
+
+/** Errors after which the board on screen no longer matches the server. */
+const RELOAD_ON = new Set(['VERSION_CONFLICT', 'NOTE_NOT_FOUND', 'NOTE_IS_TRASHED', 'MOVE_ACROSS_SECTIONS', 'MOVE_NOT_ALLOWED'])
 
 export const useBoardStore = defineStore('board', () => {
   const pinned = ref<Note[]>([])
@@ -53,14 +57,42 @@ export const useBoardStore = defineStore('board', () => {
       return null
     } catch (err) {
       const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
-      if (code === 'VERSION_CONFLICT' || code === 'NOTE_NOT_FOUND' || code === 'NOTE_IS_TRASHED') {
-        await load()
-      }
+      if (RELOAD_ON.has(code)) await load()
       return code
     } finally {
       busy.value.delete(note.id)
     }
   }
 
-  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop }
+  /**
+   * Drag & Drop inside one section (FR-021, ADR-012). The card moves on
+   * screen at once; the server is told which card it now follows. If the
+   * server refuses, the section goes back to its order before the drag.
+   * Returns null on success, else the error code.
+   */
+  async function moveWithin(section: SectionName, oldIndex: number, newIndex: number): Promise<string | null> {
+    const list = section === 'pinned' ? pinned : others
+    if (oldIndex === newIndex) return null
+    const before = list.value.slice()
+    const moved = before[oldIndex]
+    if (!moved) return null
+    const after = before.slice()
+    after.splice(oldIndex, 1)
+    after.splice(newIndex, 0, moved)
+    list.value = after
+    const previous = newIndex > 0 ? after[newIndex - 1] : undefined
+    try {
+      await moveNote(moved.id, previous?.id ?? null)
+      return null
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
+      // Put the cards back only if nothing else changed the section meanwhile.
+      const ids = (notes: Note[]) => notes.map((n) => n.id).join()
+      if (ids(list.value) === ids(after)) list.value = before
+      if (RELOAD_ON.has(code)) await load()
+      return code
+    }
+  }
+
+  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin }
 })
