@@ -50,7 +50,7 @@ from app.domain.notes import (
 )
 from app.domain.rich_text import clean_body
 from app.models import Note, NoteChecklistItem, NoteImage
-from app.services.board import lock_board, top_of_section
+from app.services.board import lock_board, position_after, section_of, top_of_section
 from app.services.versions import snapshot_before_save
 
 
@@ -372,3 +372,91 @@ async def finalize_to_trash(
             touch_updated_at=False,
         )
         return _view(updated, (await _items_by_note(session, [note.id])).get(note.id, []))
+
+
+# --- Pin, unpin and manual order (P5-T05: FR-021, FR-030, BR-024) ------------
+
+
+async def set_pinned(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    note_id: uuid.UUID,
+    expected_version: int,
+    *,
+    pinned: bool,
+) -> NoteView:
+    """FR-030 steps 1 and 2, BR-024.
+
+    Pin puts the note on top of Pinned; an archived note becomes ACTIVE.
+    Unpin puts an active note on top of Others. Either way the version goes
+    up by one, updated_at stays (BR-023) and no snapshot is taken (SRS 4.6).
+    Asking for the state the note is already in changes nothing.
+    """
+    async with transaction(session):
+        await lock_board(session, user_id)
+        note = await _lock_note(session, user_id, note_id)
+        _check_writable(note, expected_version)
+        items = (await _items_by_note(session, [note.id])).get(note.id, [])
+        if pinned:
+            if note.status == "ACTIVE" and note.is_pinned:
+                return _view(note, items)
+            values: dict[str, object] = {
+                "status": "ACTIVE",
+                "is_pinned": True,
+                "sort_order": await top_of_section(session, user_id, "PINNED"),
+            }
+        else:
+            if not note.is_pinned:
+                return _view(note, items)
+            values = {
+                "is_pinned": False,
+                "sort_order": await top_of_section(session, user_id, "OTHERS"),
+            }
+        updated = await _bump(session, note, expected_version, values, touch_updated_at=False)
+        return _view(updated, items)
+
+
+async def move_note(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    note_id: uuid.UUID,
+    previous_id: uuid.UUID | None,
+) -> NoteView:
+    """FR-021: drop a card right after `previous_id` (None: first) in its section.
+
+    Only inside Pinned or inside Others; the archive has no manual order in
+    the MVP (design document 4.2). No If-Match: sort_order changes neither
+    version nor updated_at nor history (SRS 4.6).
+    """
+    async with transaction(session):
+        await lock_board(session, user_id)
+        note = await _lock_note(session, user_id, note_id)
+        section = section_of(note)
+        if section is None:
+            raise AppError(409, "NOTE_IS_TRASHED")
+        if section == "ARCHIVED":
+            raise AppError(422, "MOVE_NOT_ALLOWED")
+        previous: Note | None = None
+        if previous_id is not None:
+            if previous_id == note_id:
+                raise AppError(422, "MOVE_NOT_ALLOWED")
+            previous = (
+                await session.execute(
+                    select(Note)
+                    .where(Note.id == previous_id, Note.user_id == user_id)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if previous is None:
+                raise note_not_found()
+            if section_of(previous) != section:
+                raise AppError(422, "MOVE_ACROSS_SECTIONS")
+        value = await position_after(session, user_id, section, note.id, previous)
+        await session.execute(
+            update(Note)
+            .where(Note.id == note.id)
+            .values(sort_order=value)
+            .execution_options(synchronize_session=False)
+        )
+        await session.refresh(note)
+        return _view(note, (await _items_by_note(session, [note.id])).get(note.id, []))
