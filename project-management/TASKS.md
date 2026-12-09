@@ -31,8 +31,8 @@
 | P2-T03 | مدل‌های SQLAlchemy | P2 | بالا | S | `APPROVED` | P2-T01 |
 | P3-T01 | قوانین اعتبارسنجی و نرمال‌سازی شناسه‌ها | P3 | بالا | S | `APPROVED` | P2-T03 |
 | P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `APPROVED` | P1-T05 |
-| P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `REVIEW REQUIRED` | P3-T01 |
-| P3-T04 | تأیید Mock OTP و تعیین رمز (API) | P3 | بالا | M | `NOT STARTED` | P3-T03، P3-T02 |
+| P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `APPROVED` | P3-T01 |
+| P3-T04 | تأیید Mock OTP و تعیین رمز (API) | P3 | بالا | M | `REVIEW REQUIRED` | P3-T03، P3-T02 |
 | P3-T05 | ورود و ساخت نشست (API) | P3 | بالا | M | `NOT STARTED` | P3-T04 |
 | P3-T06 | اعتبارسنجی نشست در هر درخواست | P3 | بالا | S | `NOT STARTED` | P3-T05 |
 | P3-T07 | چرخش Refresh Token و تشخیص استفاده مجدد | P3 | بالا | M | `NOT STARTED` | P3-T06 |
@@ -556,7 +556,7 @@
 
 ### P3-T03: شروع و ویرایش ثبت‌نام موقت (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Endpointهای شروع ثبت‌نام و ویرایش نام یا شناسه پیش از OTP، با یکتایی در برابر حساب‌های ACTIVE و ثبت‌نام‌های منقضی‌نشده و مهلت ثابت ۲۴ ساعته.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** M
@@ -577,10 +577,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن batch `batch/P3-foundation`.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/services/registration.py` و `app/api/auth_register.py`. `POST /api/auth/register` با `{name, contact}` (یک فیلد ایمیل یا موبایل): اعتبارسنجی BR-001، BR-003 و BR-004؛ حساب ACTIVE با همان شناسه ← `409 ACCOUNT_EXISTS` بدون ساخت رکورد؛ ثبت‌نام موقت منقضی‌نشده با همان شناسه ← `200` با همان رکورد و نام قبلی، و `next` برابر `password` فقط در وضعیت `OTP_VERIFIED` با کوکی ادامه معتبر، وگرنه `otp`؛ رکورد منقضی همان شناسه در همان تراکنش حذف و رکورد تازه با `201` ساخته می‌شود. در درخواست هم‌زمان، خطای قید یکتا با یک تلاش دوباره به ادامه همان رکورد تبدیل می‌شود. `PATCH /api/auth/register/{registration_id}` با `{name?, contact?}`: فقط در وضعیت `PENDING_OTP` (پس از تأیید OTP ← `409 REGISTRATION_ALREADY_VERIFIED`، با تصمیم مالک محصول بر پایه پیش‌شرط FR-002)؛ تغییر نام، یا تغییر شناسه با بررسی یکتایی در برابر حساب‌ها و ثبت‌نام‌های منقضی‌نشده دیگر (`409 CONTACT_TAKEN`) و آزاد شدن شناسه قبلی؛ رکورد ناموجود یا منقضی ← `404 REGISTRATION_NOT_FOUND`. هیچ عملیاتی `expires_at` را تغییر نمی‌دهد. پاسخ شامل `registration_id` است که گام OTP (P3-T04) و ویرایش از آن استفاده می‌کنند؛ هیچ توکنی در بدنه پاسخ نیست. پیام‌های فارسی کدهای تازه در `errors.fa.ts`. نشست آزمایشی تست‌ها حالا مثل برنامه `expire_on_commit=False` دارد. تست‌ها: `test_uc001_pending_registration`، `test_fr001_*` (۱۲ تست شامل درخواست هم‌زمان واقعی)، `test_fr002_*` (۹ تست، شامل `test_fr002_no_edit_after_otp_verified`) و `test_br005_no_extension`.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۱۹ (کامیت Merge `908b3ff`).
 
 ### P3-T04: تأیید Mock OTP و تعیین رمز (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** پذیرش هر کد ۶ رقمی، وضعیت OTP_VERIFIED، کوکی ادامه ثبت‌نام با اعتبار باقی‌مانده، تعیین رمز و ساخت اتمیک حساب ACTIVE.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** M
@@ -599,7 +600,9 @@
   - `test_nfr007_register_atomic`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P3-T03.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — در `app/services/registration.py` و `app/api/auth_register.py`. `POST /api/auth/register/{registration_id}/otp` با `{code}`: هر کد ۶ رقمی (با ارقام فارسی یا عربی هم) پذیرفته می‌شود، وگرنه `422 INVALID_OTP`؛ رکورد ناموجود یا منقضی ← `404 REGISTRATION_NOT_FOUND`؛ وضعیت `OTP_VERIFIED` می‌شود و کوکی `registration_token` (مسیر `/api/auth/register`) با `Max-Age` برابر زمان باقی‌مانده تا `expires_at` صادر می‌شود؛ فقط هش SHA-256 توکن ذخیره می‌شود. تأیید دوباره توکن تازه می‌دهد و کوکی قبلی باطل می‌شود؛ `expires_at` هرگز تغییر نمی‌کند. `GET /api/auth/register/current` با کوکی معتبر رکورد را با `next` برابر `password` برمی‌گرداند (UC-001 گام ۳)، وگرنه `401 REGISTRATION_TOKEN_INVALID` و پاک شدن کوکی. `POST /api/auth/register/password` با `{password}`: بررسی کوکی، سپس BR-002 (`422 INVALID_PASSWORD`)، هش Argon2id در Thread جدا و بیرون از تراکنش، سپس در یک تراکنش با قفل `FOR UPDATE` روی رکورد: ساخت حساب ACTIVE و حذف رکورد موقت؛ پاسخ `201` با `next` برابر `login` و پاک شدن کوکی. اگر شناسه در این فاصله حساب دیگری شده باشد ← `409 CONTACT_TAKEN` و حذف رکورد موقت (سند طراحی ۳.۴). این گام نشست نمی‌سازد؛ ورود در P3-T05 است. پیام‌های فارسی `INVALID_OTP` و `REGISTRATION_TOKEN_INVALID` در `errors.fa.ts`. تست‌ها در `tests/test_auth_register_complete.py`: `test_br006_mock_otp`، `test_fr003_*`، `test_br005_expiry_invalidates_cookie_and_record`، `test_uc001_flow`، `test_nfr007_register_atomic` و `test_nfr007_concurrent_password_creates_one_account` (درخواست هم‌زمان واقعی). `scripts/check` سبز: ۲۷۴ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
 
 ### P3-T05: ورود و ساخت نشست (API)
 

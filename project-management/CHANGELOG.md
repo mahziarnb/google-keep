@@ -29,7 +29,8 @@
 - 2026-12-09 — Compose Production (`compose.prod.yaml`) و ایمیج proxy که فرانت‌اند را build و با Caddy سرو می‌کند (`docker/caddy/Dockerfile`، `Caddyfile.prod`)؛ بدون سرویس `web`، با `restart: unless-stopped` و محدودیت حجم لاگ؛ راهنمای اجرای محلی Production و Job ساخت ایمیج proxy در CI (P1-T12).
 - 2026-12-09 — Migrationها و مدل داده (batch `batch/P2-schema`): Alembic Async و Migration اولیه که DDL مرجع را بدون تغییر اجرا می‌کند (P2-T01)، تست خودکار انطباق اسکیما با چک‌لیست بخش ۶ سند طراحی (P2-T02)، و مدل‌های SQLAlchemy منطبق با اسکیما (P2-T03). سرویس `migrate` حالا `alembic upgrade head` را اجرا می‌کند؛ CI و `scripts/check` پیش از تست‌ها Migration را روی دیتابیس خالی اجرا می‌کنند (P2-T01 تا P2-T03).
 - 2026-12-09 — پایه احراز هویت (batch `batch/P3-foundation`): قوانین نام، رمز عبور، ایمیل و موبایل در بک‌اند و فرانت‌اند (P3-T01)، و هش رمز Argon2id، Access Token با JWT و کوکی‌های `HttpOnly; Secure; SameSite=Strict` (P3-T02).
-- 2026-12-09 — شروع و ویرایش ثبت‌نام موقت: `POST /api/auth/register` و `PATCH /api/auth/register/{registration_id}` با مهلت ثابت ۲۴ ساعته، یکتایی شناسه در برابر حساب‌ها و ثبت‌نام‌های منقضی‌نشده، و ادامه ثبت‌نام موجود (P3-T03، منتظر بازبینی).
+- 2026-12-09 — شروع و ویرایش ثبت‌نام موقت: `POST /api/auth/register` و `PATCH /api/auth/register/{registration_id}` با مهلت ثابت ۲۴ ساعته، یکتایی شناسه در برابر حساب‌ها و ثبت‌نام‌های منقضی‌نشده، و ادامه ثبت‌نام موجود (P3-T03).
+- 2026-12-09 — تأیید Mock OTP و تعیین رمز: `POST /api/auth/register/{registration_id}/otp`، `GET /api/auth/register/current` و `POST /api/auth/register/password`؛ کوکی ادامه ثبت‌نام تا پایان مهلت ۲۴ ساعته، ساخت حساب ACTIVE و حذف رکورد موقت در یک تراکنش (P3-T04، منتظر بازبینی).
 
 ### Changed
 - 2026-12-08 — اعمال بازبینی مالک محصول بر P0-T01: وضعیت `CANCELLED` (A-18)، DoD ویژه P0 (A-19)، تکمیل ماتریس ردیابی برای UC-001، UC-004، UC-006، BR-013، BR-023 و NFR-007، جدول ماتریس ۴.۶ با تسک و تست هر ردیف، و معیارهای پذیرش صریح `version`، `updated_at` و Snapshot در P5-T02، P5-T05، P6-T01 تا P6-T04، P6-T06، P7-T02 و P7-T03.
@@ -55,6 +56,7 @@
 - 2026-12-09 — P2-T01، P2-T02 و P2-T03 با PR شماره ۱۷ (batch `batch/P2-schema`) Merge و `APPROVED` شدند.
 - 2026-12-09 — عبور از دروازه G2 با تأیید مالک محصول: همه تسک‌های P2 `APPROVED`، CI سبز، بند ۱ و ۲ چک‌لیست بخش ۶ سند طراحی به‌صورت خودکار سبز.
 - 2026-12-09 — P3-T01 و P3-T02 با PR شماره ۱۸ (batch `batch/P3-foundation`) Merge و `APPROVED` شدند.
+- 2026-12-09 — P3-T03 با PR شماره ۱۹ Merge و `APPROVED` شد (کامیت Merge `908b3ff`).
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

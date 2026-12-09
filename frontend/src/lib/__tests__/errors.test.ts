@@ -24,6 +24,12 @@ describe('errors.fa', () => {
       'UNSUPPORTED_MEDIA_TYPE',
       'DATABASE_UNAVAILABLE',
       'RATE_LIMITED',
+      'ACCOUNT_EXISTS',
+      'REGISTRATION_NOT_FOUND',
+      'REGISTRATION_ALREADY_VERIFIED',
+      'INVALID_OTP',
+      'REGISTRATION_TOKEN_INVALID',
+      'CONTACT_TAKEN',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }

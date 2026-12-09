@@ -1,11 +1,14 @@
-"""Registration, before the OTP step (P3-T03: FR-001, FR-002, BR-005, UC-001).
+"""Registration (P3-T03, P3-T04: FR-001 to FR-003, BR-005, BR-006, UC-001).
 
-POST  /api/auth/register                    start, or continue an existing one
-PATCH /api/auth/register/{registration_id}  edit name or contact, only before OTP
+POST  /api/auth/register                        start, or continue an existing one
+PATCH /api/auth/register/{registration_id}      edit name or contact, only before OTP
+POST  /api/auth/register/{registration_id}/otp  mock OTP; sets the continuation cookie
+GET   /api/auth/register/current                the registration the cookie points to
+POST  /api/auth/register/password               set the password; creates the account
 
-The registration id in the answer is what the OTP step (P3-T04) and the
-edit step use. Tokens never appear in a body; the continuation token after
-the OTP step is only an HttpOnly cookie (NFR-002).
+Tokens never appear in a body; the continuation token after the OTP step is
+only an HttpOnly cookie on /api/auth/register (NFR-002), valid until the
+registration's fixed 24-hour deadline (BR-005).
 """
 
 import uuid
@@ -13,15 +16,20 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, error_response
 from app.db import get_session
-from app.security.cookies import REGISTRATION_COOKIE
+from app.security.cookies import REGISTRATION_COOKIE, clear_cookie, set_expiring_cookie
 from app.services.registration import (
     RegistrationResult,
+    complete_registration,
     edit_registration,
+    find_by_continuation_token,
     start_registration,
+    verify_otp,
 )
 
 router = APIRouter(prefix="/auth/register", tags=["auth"])
@@ -36,6 +44,14 @@ class StartRegistrationIn(BaseModel):
 class EditRegistrationIn(BaseModel):
     name: str | None = None
     contact: str | None = None
+
+
+class VerifyOtpIn(BaseModel):
+    code: str
+
+
+class SetPasswordIn(BaseModel):
+    password: str
 
 
 class RegistrationOut(BaseModel):
@@ -86,3 +102,73 @@ async def edit(
         session, registration_id, body.name, body.contact, registration_token
     )
     return _out(result)
+
+
+class AccountCreatedOut(BaseModel):
+    name: str
+    contact_type: Literal["EMAIL", "PHONE"]
+    contact_value: str
+    # No session is created here; the client goes to the login page (FR-004).
+    next: Literal["login"]
+
+
+# Errors after which the continuation cookie can never work again.
+_DROP_COOKIE_CODES = ("REGISTRATION_TOKEN_INVALID", "CONTACT_TAKEN")
+
+
+def _error_without_cookie(exc: AppError) -> JSONResponse:
+    response = error_response(exc.status_code, exc.code, exc.detail, exc.headers)
+    clear_cookie(response, REGISTRATION_COOKIE)
+    return response
+
+
+@router.post("/{registration_id}/otp", response_model=RegistrationOut)
+async def verify(
+    registration_id: uuid.UUID,
+    body: VerifyOtpIn,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+) -> RegistrationOut:
+    verified = await verify_otp(session, registration_id, body.code)
+    registration = verified.registration
+    set_expiring_cookie(
+        response, REGISTRATION_COOKIE, verified.continuation_token, registration.expires_at
+    )
+    return _out(RegistrationResult(registration, False, "password"))
+
+
+@router.get("/current", response_model=RegistrationOut)
+async def current(
+    session: AsyncSession = Depends(get_session),
+    registration_token: str | None = Cookie(default=None, alias=REGISTRATION_COOKIE.name),
+) -> RegistrationOut | JSONResponse:
+    """UC-001 step 3: back within 24 hours with a valid cookie: the password step."""
+    try:
+        registration = await find_by_continuation_token(session, registration_token)
+    except AppError as exc:
+        return _error_without_cookie(exc)
+    return _out(RegistrationResult(registration, False, "password"))
+
+
+@router.post("/password", status_code=201, response_model=AccountCreatedOut)
+async def set_password(
+    body: SetPasswordIn,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    registration_token: str | None = Cookie(default=None, alias=REGISTRATION_COOKIE.name),
+) -> AccountCreatedOut | JSONResponse:
+    try:
+        user = await complete_registration(session, registration_token, body.password)
+    except AppError as exc:
+        if exc.code in _DROP_COOKIE_CODES:
+            return _error_without_cookie(exc)
+        raise
+    # UC-001: the pending row is gone, and so is the continuation cookie.
+    clear_cookie(response, REGISTRATION_COOKIE)
+    is_email = user.email is not None
+    return AccountCreatedOut(
+        name=user.name,
+        contact_type="EMAIL" if is_email else "PHONE",
+        contact_value=user.email if user.email is not None else str(user.phone_e164),
+        next="login",
+    )
