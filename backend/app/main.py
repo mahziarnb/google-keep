@@ -16,6 +16,7 @@ from app.api import (
     auth_session,
     health,
     labels,
+    note_labels,
     notes,
     profile,
     profile_avatar,
@@ -73,5 +74,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(profile_avatar.router)
     api.include_router(notes.router)
     api.include_router(labels.router)
+    api.include_router(note_labels.router)
     app.include_router(api)
     return app

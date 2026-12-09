@@ -148,6 +148,11 @@ class ImageOut(BaseModel):
     size_bytes: int
 
 
+class LabelRefOut(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class NoteOut(BaseModel):
     id: uuid.UUID
     note_type: str
@@ -162,6 +167,8 @@ class NoteOut(BaseModel):
     items: list[ItemOut]
     # Display order; each is served by GET .../images/{id} (P6-T03).
     images: list[ImageOut]
+    # Linked labels (FR-028, P6-T06).
+    labels: list[LabelRefOut]
 
 
 class BoardOut(BaseModel):
@@ -188,6 +195,7 @@ def note_out(view: NoteView) -> NoteOut:
         images=[
             ImageOut(id=i.id, mime_type=i.mime_type, size_bytes=i.size_bytes) for i in view.images
         ],
+        labels=[LabelRefOut(id=label.id, name=label.name) for label in view.labels],
     )
 
 

@@ -35,7 +35,7 @@
 | FR-025 | افزودن، مشاهده تمام‌صفحه و حذف تصاویر یادداشت | P6-T03، P6-T09 | `test_fr025_*`، `test_matrix_46_image`، `test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T09 | API پیاده‌سازی شد (P6-T03)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-026 | تغییر رنگ پس‌زمینه یادداشت (پالت ثابت ۱۲ رنگ) | P6-T04، P6-T10 | `test_fr026_*` (P6-T04)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T04)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-027 | ایجاد، ویرایش نام و حذف برچسب (Label) | P6-T05، P6-T10 | `test_fr027_*` (P6-T05)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T05)؛ رابط کاربری برنامه‌ریزی‌شده |
-| FR-028 | تخصیص برچسب، فیلتر و مدیریت برچسب از طریق هشتگ (#) | P6-T06، P6-T10 | `test_fr028_*` (P6-T06)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
+| FR-028 | تخصیص برچسب، فیلتر و مدیریت برچسب از طریق هشتگ (#) | P6-T06، P6-T10 | `test_fr028_*` (P6-T06)<br>تست‌های P6-T10 | API پیاده‌سازی شد (P6-T06)؛ رابط کاربری برنامه‌ریزی‌شده |
 | FR-029 | جست‌وجوی متنی، فیلتر لینک و ترکیب فیلترها | P7-T01، P7-T05 | `test_fr029_*` (P7-T01)<br>تست‌های P7-T05 | برنامه‌ریزی‌شده |
 | FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T09، P7-T02، P7-T06 | `test_fr030_*` (P5-T05)<br>`test_fr030_*` (P5-T09)<br>`test_fr030_archive_*` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-031 | انتقال به سطل زباله، بازیابی با حفظ وضعیت قبلی و حذف دائمی | P7-T03، P7-T06 | `test_fr031_*` (P7-T03)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
@@ -55,7 +55,7 @@
 | NFR-007 | عملیات اتمیک (Atomicity) | P3-T04، P3-T07، P4-T02، P4-T03، P5-T02 | `test_nfr007_register_atomic` (P3-T04)<br>`test_nfr007_rotation_atomic` (P3-T07)<br>`test_nfr007_contact_replace_atomic` (P4-T02)<br>`test_nfr007_contact_delete_atomic` (P4-T03)<br>`test_nfr007_version_update_atomic` (P5-T02) | برنامه‌ریزی‌شده |
 | NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T09، P5-T10، P5-T11، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>`test_nfr008_*` (P5-T09)<br>تست‌های P5-T10<br>تست‌های P5-T11<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
 | NFR-009 | تاب‌آوری ذخیره خودکار | P5-T12 | `test_nfr009_*`، `test_fr016_*` (P5-T12) | برنامه‌ریزی‌شده |
-| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>`test_nfr010_label_idor` (P6-T05)<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
+| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>`test_nfr010_label_idor` (P6-T05)<br>`test_nfr010_note_label_idor` (P6-T06)<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
 | NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>`test_nfr011_registration_otp_limits`، `test_nfr011_limits_are_configurable` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 
 ## قوانین کسب‌وکار (BR)

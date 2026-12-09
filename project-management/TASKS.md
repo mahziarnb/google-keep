@@ -65,8 +65,8 @@
 | P6-T02 | تبدیل نوع یادداشت (API) | P6 | بالا | S | `APPROVED` | P6-T01 |
 | P6-T03 | تصاویر یادداشت (API) | P6 | بالا | M | `APPROVED` | P5-T02، P1-T08 |
 | P6-T04 | رنگ یادداشت (API) | P6 | متوسط | S | `APPROVED` | P5-T02 |
-| P6-T05 | برچسب‌ها (API) | P6 | بالا | S | `REVIEW REQUIRED` | P3-T06 |
-| P6-T06 | تخصیص برچسب و هشتگ (API) | P6 | بالا | S | `NOT STARTED` | P6-T05، P5-T01 |
+| P6-T05 | برچسب‌ها (API) | P6 | بالا | S | `APPROVED` | P3-T06 |
+| P6-T06 | تخصیص برچسب و هشتگ (API) | P6 | بالا | S | `REVIEW REQUIRED` | P6-T05، P5-T01 |
 | P6-T07 | کپی یادداشت (API) | P6 | متوسط | S | `NOT STARTED` | P6-T01، P6-T03، P6-T06 |
 | P6-T08 | ویرایشگر چک‌لیست و تبدیل (فرانت‌اند) | P6 | بالا | M | `NOT STARTED` | P6-T02، P5-T11 |
 | P6-T09 | تصاویر یادداشت (فرانت‌اند) | P6 | بالا | M | `NOT STARTED` | P6-T03، P5-T11 |
@@ -1370,7 +1370,7 @@
 
 ### P6-T05: برچسب‌ها (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** ایجاد، تغییر نام و حذف برچسب، سقف ۵۰، طول ۱ تا ۵۰، یکتایی با نرمال‌سازی.
 - **فاز:** P6، چک‌لیست، تصویر، رنگ و برچسب
 - **اولویت:** بالا | **اندازه:** S
@@ -1390,16 +1390,17 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P6-T04 با دستور مالک محصول.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `GET /api/labels` (قدیمی‌ترین اول)، `POST /api/labels` با `{name}` (۲۰۱)، `PATCH /api/labels/{id}` با `{name}` و `DELETE /api/labels/{id}` (۲۰۴). نام پس از NFC و Trim ۱ تا ۵۰ کاراکتر با نیم‌فاصله (`422 INVALID_LABEL_NAME`)؛ یکتایی با `normalize_label_name` طبق سند طراحی ۲.۴ (ي/ك ← ی/ک و حروف کوچک انگلیسی؛ `409 LABEL_EXISTS`)؛ سقف ۵۰ برچسب زیر Mutex بورد (`422 LABEL_LIMIT_REACHED`). تغییر نام فقط `labels.updated_at` را عوض می‌کند. حذف: یادداشت‌های متصل به ترتیب id قفل و `updated_at` آن‌ها بدون تغییر `version` به‌روز می‌شود؛ یادداشت‌ها و متنشان می‌مانند (سند طراحی ۴.۳). برچسب کاربر دیگر ← ۴۰۴. پیام فارسی کدهای جدید در `errors.fa.ts`. تست‌ها: ۲۰ تست در `test_labels.py` (شامل دو ایجاد هم‌زمان در حالت ۴۹ برچسب).
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR #42 را Merge کرد (merge `640e19d`، CI سبز).
 
 ### P6-T06: تخصیص برچسب و هشتگ (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** اتصال و قطع برچسب (بدون تغییر version)، پیشنهاد برچسب برای `#` و ساخت برچسب از پیشنهاد، فیلتر بر اساس برچسب.
 - **فاز:** P6، چک‌لیست، تصویر، رنگ و برچسب
 - **اولویت:** بالا | **اندازه:** S
 - **وابستگی‌ها:** P6-T05، P5-T01
 - **نیازمندی‌های مرتبط:** FR-028، BR-021، BR-013، BR-023، UC-005
-- **فایل‌های مرتبط:** `backend/app/api/note_labels.py`
+- **فایل‌های مرتبط:** `backend/app/api/note_labels.py`، `backend/app/services/note_labels.py`، `backend/app/services/notes.py`، `backend/app/api/notes.py`
 - **معیار پذیرش:**
   - تایپ `#` بدون انتخاب ارتباطی نمی‌سازد
   - اتصال یا قطع برچسب: `updated_at` به‌روز می‌شود، `version` تغییر نمی‌کند و بررسی نمی‌شود (۴۰۹ نمی‌دهد)، Snapshot ساخته نمی‌شود
@@ -1408,9 +1409,13 @@
   - `test_uc005_hashtag`
   - `test_matrix_46_label`
   - `test_br013_label_no_version`
+  - `test_nfr010_note_label_idor`
+  - همه در `backend/tests/test_note_labels.py`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P6-T05 با دستور مالک محصول.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `PUT` و `DELETE /api/notes/{id}/labels/{label_id}` بدون If-Match (پاسخ: یادداشت)، و نمای برچسب `GET /api/labels/{id}/notes` با `{pinned, others, archived}` (شکل API طبق A-36، D-12 گزینه الف، تأییدشده توسط مالک محصول). اتصال یا قطع: `updated_at` به‌روز، `version` بدون بررسی و تغییر (۴۰۹ نمی‌دهد)، بدون Snapshot؛ اتصال تکراری یا قطع برچسب ناموجود هیچ چیز را تغییر نمی‌دهد. یادداشت سطل زباله ← `409 NOTE_IS_TRASHED`؛ یادداشت یا برچسب کاربر دیگر ← ۴۰۴. نمای برچسب فقط یادداشت‌های فعال و آرشیوشده را به ترتیب بورد (سند طراحی ۴.۲) نشان می‌دهد. پاسخ یادداشت حالا فیلد `labels` (شناسه و نام) دارد. هشتگ: پیشنهادها از `GET /api/labels` و ساخت با `POST /api/labels` سپس اتصال؛ متن `#نام` در محتوا هیچ ارتباطی نمی‌سازد و حذفش ارتباط را قطع نمی‌کند. تست‌ها: ۱۴ تست در `test_note_labels.py`.
 
 ### P6-T07: کپی یادداشت (API)
 

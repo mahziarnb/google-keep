@@ -51,7 +51,7 @@ from app.domain.notes import (
     validate_title,
 )
 from app.domain.rich_text import clean_body
-from app.models import Note, NoteChecklistItem, NoteImage
+from app.models import Label, Note, NoteChecklistItem, NoteImage, NoteLabel
 from app.services.board import lock_board, position_after, section_of, top_of_section
 from app.services.versions import snapshot_before_save
 
@@ -74,6 +74,12 @@ class ImageView:
 
 
 @dataclass(frozen=True)
+class LabelRef:
+    id: uuid.UUID
+    name: str
+
+
+@dataclass(frozen=True)
 class NoteView:
     id: uuid.UUID
     note_type: str
@@ -89,6 +95,8 @@ class NoteView:
     items: list[ItemView]
     # Display order (created_at, id), design document 4.7 (P6-T03).
     images: list[ImageView]
+    # The linked labels (FR-028, P6-T06), in label order (created_at, id).
+    labels: list[LabelRef]
 
 
 @dataclass(frozen=True)
@@ -152,17 +160,48 @@ async def _images_by_note(
     return result
 
 
+async def _labels_by_note(
+    session: AsyncSession, note_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[LabelRef]]:
+    if not note_ids:
+        return {}
+    rows = await session.execute(
+        select(NoteLabel.note_id, Label.id, Label.name)
+        .join(Label, Label.id == NoteLabel.label_id)
+        .where(NoteLabel.note_id.in_(note_ids))
+        .order_by(NoteLabel.note_id, Label.created_at.asc(), Label.id.asc())
+    )
+    result: dict[uuid.UUID, list[LabelRef]] = {}
+    for r in rows:
+        result.setdefault(r.note_id, []).append(LabelRef(r.id, r.name))
+    return result
+
+
 async def note_view(
     session: AsyncSession, note: Note, items: list[ItemView] | None = None
 ) -> NoteView:
-    """The note with its items (loaded unless given) and images."""
+    """The note with its items (loaded unless given), images and labels."""
     if items is None:
         items = (await _items_by_note(session, [note.id])).get(note.id, [])
     images = (await _images_by_note(session, [note.id])).get(note.id, [])
-    return _view(note, items, images)
+    labels = (await _labels_by_note(session, [note.id])).get(note.id, [])
+    return _view(note, items, images, labels)
 
 
-def _view(note: Note, items: list[ItemView], images: list[ImageView]) -> NoteView:
+async def note_views(session: AsyncSession, notes: list[Note]) -> list[NoteView]:
+    """Many notes at once, in the given order."""
+    ids = [n.id for n in notes]
+    items = await _items_by_note(session, ids)
+    images = await _images_by_note(session, ids)
+    labels = await _labels_by_note(session, ids)
+    return [
+        _view(n, items.get(n.id, []), images.get(n.id, []), labels.get(n.id, [])) for n in notes
+    ]
+
+
+def _view(
+    note: Note, items: list[ItemView], images: list[ImageView], labels: list[LabelRef]
+) -> NoteView:
     return NoteView(
         id=note.id,
         note_type=note.note_type,
@@ -176,6 +215,7 @@ def _view(note: Note, items: list[ItemView], images: list[ImageView]) -> NoteVie
         updated_at=note.updated_at,
         items=items,
         images=images,
+        labels=labels,
     )
 
 
@@ -285,9 +325,7 @@ async def list_board(session: AsyncSession, user_id: uuid.UUID) -> Board:
             .scalars()
             .all()
         )
-        items = await _items_by_note(session, [n.id for n in notes])
-        images = await _images_by_note(session, [n.id for n in notes])
-    views = [_view(n, items.get(n.id, []), images.get(n.id, [])) for n in notes]
+        views = await note_views(session, list(notes))
     return Board(
         pinned=[v for v in views if v.is_pinned],
         others=[v for v in views if not v.is_pinned],
