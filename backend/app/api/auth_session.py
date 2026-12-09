@@ -1,4 +1,6 @@
-"""Login, refresh and the current user (P3-T05 to P3-T07: FR-004, FR-005, BR-007).
+"""Login, refresh, logout and password change (P3-T05 to P3-T08).
+
+FR-004 to FR-007, BR-007.
 
 POST /api/auth/login    {contact, password}: creates a session; sets the
                         access_token (Path /api, 15 minutes) and
@@ -6,6 +8,11 @@ POST /api/auth/login    {contact, password}: creates a session; sets the
 POST /api/auth/refresh  rotates the refresh token; new cookies, 204
 GET  /api/auth/me       the logged-in user (also the client's probe before
                         a refresh, design document 3.1)
+POST /api/auth/logout   revokes the current session only; clears cookies, 204
+POST /api/auth/password {current_password, new_password}: revokes the other
+                        sessions; new cookies for this one, 204
+
+Login is rate limited in the "login" scope (NFR-011, P3-T10).
 
 Tokens never appear in a body (NFR-002).
 """
@@ -16,11 +23,12 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, error_response
+from app.core.ratelimit import RateLimiter, client_ip, get_rate_limiter, limit_contact
 from app.db import get_session
 from app.models import User
 from app.security.cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies
 from app.security.deps import CurrentUser, current_user
-from app.services.auth_session import login, refresh_session
+from app.services.auth_session import change_password, login, logout, refresh_session
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -47,7 +55,9 @@ async def login_endpoint(
     request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
+    limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> LoginOut:
+    limiter.hit("login", ip=client_ip(request), contact=limit_contact(body.contact))
     result = await login(
         session,
         request.app.state.settings.jwt_secret,
@@ -86,3 +96,40 @@ async def refresh(
 @router.get("/me", response_model=LoginOut)
 async def me(auth: CurrentUser = Depends(current_user)) -> LoginOut:
     return LoginOut(user=_user_out(auth.user))
+
+
+@router.post("/logout", status_code=204)
+async def logout_endpoint(
+    session: AsyncSession = Depends(get_session),
+    auth: CurrentUser = Depends(current_user),
+) -> Response:
+    # FR-006: the revocation is committed first, then the cookies go.
+    await logout(session, auth.session_id)
+    response = Response(status_code=204)
+    clear_auth_cookies(response)
+    return response
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.post("/password", status_code=204)
+async def change_password_endpoint(
+    body: ChangePasswordIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    auth: CurrentUser = Depends(current_user),
+) -> Response:
+    result = await change_password(
+        session,
+        request.app.state.settings.jwt_secret,
+        auth.user,
+        auth.session_id,
+        body.current_password,
+        body.new_password,
+    )
+    response = Response(status_code=204)
+    set_auth_cookies(response, result.access_token, result.refresh_token, result.refresh_expires_at)
+    return response

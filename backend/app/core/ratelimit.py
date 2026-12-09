@@ -13,7 +13,7 @@ HMAC-SHA256(SERVER_RATELIMIT_SECRET, normalized_contact).
 Usage from an endpoint (wired in P3-T10):
 
     limiter: RateLimiter = Depends(get_rate_limiter)
-    limiter.hit("login", ip=client_ip(request), contact=normalized_contact)
+    limiter.hit("login", ip=client_ip(request), contact=limit_contact(raw))
 
 `hit` raises AppError 429 RATE_LIMITED with a Retry-After header (seconds)
 when any bucket of the scope is full. A rejected attempt is not counted.
@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from fastapi import Request
 
 from app.core.errors import AppError
+from app.domain.validation import normalize_contact
 
 SCOPES = ("login", "register", "otp", "recovery")
 BUCKET_KINDS = ("ip", "ip_contact", "contact")
@@ -219,3 +220,18 @@ def client_ip(request: Request) -> str:
 def get_rate_limiter(request: Request) -> RateLimiter:
     limiter: RateLimiter = request.app.state.rate_limiter
     return limiter
+
+
+def limit_contact(raw_contact: str | None) -> str | None:
+    """The normalized contact for a contact bucket, or None if it is malformed.
+
+    A malformed contact is still counted in the IP bucket; the endpoint then
+    answers 422 as usual.
+    """
+    if raw_contact is None:
+        return None
+    try:
+        contact_type, value = normalize_contact(raw_contact)
+    except AppError:
+        return None
+    return f"{contact_type}:{value}"

@@ -10,6 +10,7 @@ token atomically; a used or revoked token sent again revokes the whole
 session (reuse detection).
 """
 
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -18,9 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.db import transaction
-from app.domain.validation import normalize_contact
+from app.domain.validation import normalize_contact, validate_password
 from app.models import SessionRefreshToken, User, UserSession
-from app.security.passwords import hash_password, verify_password_async
+from app.security.passwords import hash_password, hash_password_async, verify_password_async
 from app.security.tokens import create_access_token, new_opaque_token, token_hash
 
 # BR-007
@@ -152,6 +153,7 @@ async def refresh_session(
                 .join(User, User.id == UserSession.user_id)
                 .where(UserSession.session_id == session_id)
                 .with_for_update(of=UserSession)
+                .execution_options(populate_existing=True)
             )
         ).one_or_none()
         if row is None:
@@ -171,6 +173,8 @@ async def refresh_session(
             select(SessionRefreshToken)
             .where(SessionRefreshToken.token_hash == hashed)
             .with_for_update()
+            # Locked rows are always read fresh, never from the session cache.
+            .execution_options(populate_existing=True)
         )
         assert current is not None  # tokens are only deleted with their session
 
@@ -216,3 +220,122 @@ async def _revoke_session(session: AsyncSession, user_session: UserSession, now:
         .values(revoked_at=now)
     )
     await session.flush()
+
+
+# --- P3-T08: logout and password change (FR-006, FR-007) -----------------
+
+
+async def revoke_sessions(
+    session: AsyncSession, session_ids: list[uuid.UUID], now: datetime
+) -> None:
+    """Revoke these sessions and every active refresh token of theirs."""
+    if not session_ids:
+        return
+    await session.execute(
+        update(UserSession)
+        .where(UserSession.session_id.in_(session_ids), UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await session.execute(
+        update(SessionRefreshToken)
+        .where(
+            SessionRefreshToken.session_id.in_(session_ids),
+            SessionRefreshToken.rotated_at.is_(None),
+            SessionRefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+
+
+async def logout(session: AsyncSession, session_id: uuid.UUID) -> None:
+    """FR-006: revoke only the current session; other devices stay logged in.
+
+    The revocation is committed before the API answers and clears the cookies.
+    """
+    async with transaction(session):
+        now = await session.scalar(select(func.now()))
+        assert now is not None
+        await session.scalar(
+            select(UserSession.session_id)
+            .where(UserSession.session_id == session_id)
+            .with_for_update()
+        )
+        await revoke_sessions(session, [session_id], now)
+
+
+async def change_password(
+    session: AsyncSession,
+    jwt_secret: str,
+    user: User,
+    session_id: uuid.UUID,
+    current_password: str,
+    raw_new_password: str,
+) -> RefreshResult:
+    """FR-007: check the current password, store the new hash, revoke every
+    other session and issue fresh tokens for the current one (design
+    document 3.1). Returns the current session's new tokens."""
+    verified_hash = user.password_hash
+    if not await verify_password_async(verified_hash, current_password):
+        raise AppError(422, "WRONG_PASSWORD", {"field": "current_password"})
+    new_password = validate_password(raw_new_password)
+    # Slow on purpose; in a thread and outside any transaction (NFR-001).
+    new_hash = await hash_password_async(new_password)
+
+    new_token = new_opaque_token()
+    async with transaction(session):
+        now = await session.scalar(select(func.now()))
+        assert now is not None
+        # Lock order (design document 4.1): users, then its sessions.
+        locked_hash = await session.scalar(
+            select(User.password_hash)
+            .where(User.id == user.id, User.status == "ACTIVE")
+            .with_for_update(key_share=True)
+        )
+        if locked_hash is None:
+            raise AppError(401, "UNAUTHORIZED")
+        if locked_hash != verified_hash:
+            # Changed by a concurrent request since the check above; the
+            # current password the user typed may no longer be right.
+            raise AppError(422, "WRONG_PASSWORD", {"field": "current_password"})
+
+        sessions = list(
+            await session.scalars(
+                select(UserSession)
+                .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+                .order_by(UserSession.session_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        )
+        current = next((s for s in sessions if s.session_id == session_id), None)
+        if current is None or current.absolute_expires_at <= now:
+            # Logged out or expired meanwhile.
+            raise AppError(401, "UNAUTHORIZED")
+
+        await session.execute(
+            update(User).where(User.id == user.id).values(password_hash=new_hash, updated_at=now)
+        )
+        others = [s.session_id for s in sessions if s.session_id != session_id]
+        await revoke_sessions(session, others, now)
+
+        # The current session keeps going with a freshly rotated refresh token.
+        await session.execute(
+            update(SessionRefreshToken)
+            .where(
+                SessionRefreshToken.session_id == session_id,
+                SessionRefreshToken.rotated_at.is_(None),
+                SessionRefreshToken.revoked_at.is_(None),
+            )
+            .values(rotated_at=now)
+        )
+        expires_at = min(now + REFRESH_TOKEN_TTL, current.absolute_expires_at)
+        session.add(
+            SessionRefreshToken(
+                session_id=session_id, token_hash=token_hash(new_token), expires_at=expires_at
+            )
+        )
+        current.last_used_at = now
+        await session.flush()
+
+    access_token = create_access_token(jwt_secret, user.id, session_id)
+    return RefreshResult(access_token, new_token, expires_at)
