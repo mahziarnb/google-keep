@@ -64,8 +64,8 @@
 | P6-T01 | چک‌لیست (API) | P6 | بالا | M | `APPROVED` | P5-T02 |
 | P6-T02 | تبدیل نوع یادداشت (API) | P6 | بالا | S | `APPROVED` | P6-T01 |
 | P6-T03 | تصاویر یادداشت (API) | P6 | بالا | M | `APPROVED` | P5-T02، P1-T08 |
-| P6-T04 | رنگ یادداشت (API) | P6 | متوسط | S | `REVIEW REQUIRED` | P5-T02 |
-| P6-T05 | برچسب‌ها (API) | P6 | بالا | S | `NOT STARTED` | P3-T06 |
+| P6-T04 | رنگ یادداشت (API) | P6 | متوسط | S | `APPROVED` | P5-T02 |
+| P6-T05 | برچسب‌ها (API) | P6 | بالا | S | `REVIEW REQUIRED` | P3-T06 |
 | P6-T06 | تخصیص برچسب و هشتگ (API) | P6 | بالا | S | `NOT STARTED` | P6-T05، P5-T01 |
 | P6-T07 | کپی یادداشت (API) | P6 | متوسط | S | `NOT STARTED` | P6-T01، P6-T03، P6-T06 |
 | P6-T08 | ویرایشگر چک‌لیست و تبدیل (فرانت‌اند) | P6 | بالا | M | `NOT STARTED` | P6-T02، P5-T11 |
@@ -1346,7 +1346,7 @@
 
 ### P6-T04: رنگ یادداشت (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** تغییر `color_code` فقط به یکی از ۱۲ مقدار ثابت با افزایش version.
 - **فاز:** P6، چک‌لیست، تصویر، رنگ و برچسب
 - **اولویت:** متوسط | **اندازه:** S
@@ -1366,25 +1366,30 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P6-T03 با دستور مالک محصول.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/notes/{id}/color` با `{color_code}` و If-Match (شکل API طبق A-35، D-11 گزینه الف، تأییدشده توسط مالک محصول). فقط ۱۲ مقدار BR-019 پذیرفته می‌شود، وگرنه `422 VALIDATION_ERROR` بدون تغییر. تغییر رنگ: `version + 1` و `updated_at`، بدون Snapshot (SRS ۴.۶)؛ همان رنگ فعلی هیچ چیز را تغییر نمی‌دهد. یادداشت آرشیوشده رنگ می‌گیرد و آرشیو می‌ماند؛ یادداشت سطل زباله ← `409 NOTE_IS_TRASHED`؛ یادداشت کاربر دیگر ← ۴۰۴. تست‌ها: ۹ تست در `test_notes_color.py`.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR #41 را Merge کرد (merge `6ff24a0`، CI سبز).
 
 ### P6-T05: برچسب‌ها (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** ایجاد، تغییر نام و حذف برچسب، سقف ۵۰، طول ۱ تا ۵۰، یکتایی با نرمال‌سازی.
 - **فاز:** P6، چک‌لیست، تصویر، رنگ و برچسب
 - **اولویت:** بالا | **اندازه:** S
 - **وابستگی‌ها:** P3-T06
 - **نیازمندی‌های مرتبط:** FR-027، BR-020، BR-021، NFR-010
-- **فایل‌های مرتبط:** `backend/app/api/labels.py`
+- **فایل‌های مرتبط:** `backend/app/api/labels.py`، `backend/app/services/labels.py`، `backend/app/domain/labels.py`
 - **معیار پذیرش:**
   - برچسب تکراری با ي/ك متفاوت رد می‌شود
 - **تست‌ها:**
   - `test_fr027_*`
   - `test_br020_*`
   - `test_br021_normalization`
+  - `test_nfr010_label_idor`
+  - همه در `backend/tests/test_labels.py`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P6-T04 با دستور مالک محصول.
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `GET /api/labels` (قدیمی‌ترین اول)، `POST /api/labels` با `{name}` (۲۰۱)، `PATCH /api/labels/{id}` با `{name}` و `DELETE /api/labels/{id}` (۲۰۴). نام پس از NFC و Trim ۱ تا ۵۰ کاراکتر با نیم‌فاصله (`422 INVALID_LABEL_NAME`)؛ یکتایی با `normalize_label_name` طبق سند طراحی ۲.۴ (ي/ك ← ی/ک و حروف کوچک انگلیسی؛ `409 LABEL_EXISTS`)؛ سقف ۵۰ برچسب زیر Mutex بورد (`422 LABEL_LIMIT_REACHED`). تغییر نام فقط `labels.updated_at` را عوض می‌کند. حذف: یادداشت‌های متصل به ترتیب id قفل و `updated_at` آن‌ها بدون تغییر `version` به‌روز می‌شود؛ یادداشت‌ها و متنشان می‌مانند (سند طراحی ۴.۳). برچسب کاربر دیگر ← ۴۰۴. پیام فارسی کدهای جدید در `errors.fa.ts`. تست‌ها: ۲۰ تست در `test_labels.py` (شامل دو ایجاد هم‌زمان در حالت ۴۹ برچسب).
 
 ### P6-T06: تخصیص برچسب و هشتگ (API)
 
