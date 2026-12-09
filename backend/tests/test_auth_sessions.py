@@ -132,12 +132,17 @@ async def _end_session_in_past(db_session: AsyncSession, session_id: object) -> 
 
 
 async def test_fr005_me_with_valid_session(api_client, db_session):
-    await _insert_user(db_session)
+    user_id = await _insert_user(db_session)
     access, _ = await _login(api_client)
     response = await _me(api_client, access)
     assert response.status_code == 200
     assert response.json() == {
-        "user": {"name": "سارا احمدی", "email": None, "phone": "+989123456789"}
+        "user": {
+            "id": str(user_id),
+            "name": "سارا احمدی",
+            "email": None,
+            "phone": "+989123456789",
+        }
     }
 
 

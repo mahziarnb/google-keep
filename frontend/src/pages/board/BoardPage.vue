@@ -17,7 +17,13 @@
 // opens it for that note. The board shows what the editor saved.
 // The open editor is in the address (?note=<id> or ?note=new), so the
 // phone's back button closes it like a page, and a refresh reopens it.
-import { computed, onMounted, ref, watch } from 'vue'
+//
+// Drafts (P5-T12, FR-016): changes that failed to save are kept on this
+// device. The board sends them when it loads, when the connection comes
+// back and when the editor closes. A draft that needs the user (the note
+// changed elsewhere or was deleted) is listed in a banner above the
+// notes; opening it shows the user's text and the conflict dialog.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
 
@@ -32,7 +38,10 @@ import NoteEditor from '../../components/editor/NoteEditor.vue'
 import { errorMessage } from '../../lib/errors.fa'
 import { mountRtlGrid } from '../../lib/sortableRtlGrid'
 import type { Note } from '../../lib/notes'
+import { findDraft, type NoteDraft } from '../../lib/drafts'
+import { syncDrafts } from '../../lib/draftSync'
 import type { CloseResult } from '../../lib/noteSession'
+import { useAuthStore } from '../../stores/auth'
 import { useBoardStore, type SectionName } from '../../stores/board'
 import { useUiStore } from '../../stores/ui'
 
@@ -44,7 +53,7 @@ const ui = useUiStore()
 const menuNote = ref<Note | null>(null)
 const toast = ref<{ id: number; message: string; tone: 'error' | 'info' } | null>(null)
 /** The note in the editor; `note: null` is a new note. */
-const editing = ref<{ key: number; note: Note | null } | null>(null)
+const editing = ref<{ key: number; note: Note | null; draft: NoteDraft | null } | null>(null)
 const editorRef = ref<InstanceType<typeof NoteEditor> | null>(null)
 let editorKey = 0
 const route = useRoute()
@@ -59,6 +68,59 @@ function noteInAddress(): string | null {
 }
 let toastId = 0
 
+const auth = useAuthStore()
+/** Drafts are kept per user (design document 4.6). */
+const userId = computed(() => auth.user?.id ?? null)
+/** Drafts that wait for the user (conflict, deleted note). */
+const waitingDrafts = ref<NoteDraft[]>([])
+let syncing = false
+
+/** Send drafts kept on this device. Not while the editor is open: it handles its own. */
+async function syncNow(): Promise<void> {
+  const owner = userId.value
+  if (!owner || syncing || editing.value || board.status !== 'ready') return
+  syncing = true
+  try {
+    const result = await syncDrafts(owner)
+    for (const note of result.saved) board.upsert(note)
+    if (!result.offline) waitingDrafts.value = result.waiting
+  } finally {
+    syncing = false
+  }
+}
+
+function onOnline(): void {
+  void syncNow()
+}
+
+/**
+ * Open a waiting draft. Its note may be gone from the board (deleted or in
+ * the trash); the editor then finds that out and offers "save as new".
+ */
+function openDraft(draft: NoteDraft): void {
+  const onBoard = [...board.pinned, ...board.others].find((n) => n.id === draft.noteId)
+  const note: Note | null =
+    onBoard ??
+    (draft.noteId === null
+      ? null
+      : {
+          id: draft.noteId,
+          note_type: draft.noteType,
+          // The server's text is unknown: the draft is what gets sent.
+          title: '',
+          content_html: null,
+          color_code: 'DEFAULT',
+          is_pinned: false,
+          status: 'ACTIVE',
+          version: draft.baseVersion ?? 0,
+          created_at: draft.savedAt,
+          updated_at: draft.savedAt,
+          items: [],
+        })
+  waitingDrafts.value = waitingDrafts.value.filter((d) => d !== draft)
+  showEditor(note, draft)
+}
+
 const isEmpty = computed(() => board.pinned.length === 0 && board.others.length === 0)
 const layoutClass = computed(() =>
   ui.viewMode === 'list'
@@ -67,14 +129,25 @@ const layoutClass = computed(() =>
 )
 
 onMounted(async () => {
+  window.addEventListener('online', onOnline)
   await board.load()
   // A refresh with the editor open: open it again, if the note is here.
   const wanted = noteInAddress()
-  if (wanted === null) return
-  const note = wanted === 'new' ? null : [...board.pinned, ...board.others].find((n) => n.id === wanted)
-  if (note === undefined) void router.replace({ query: {} })
-  else editing.value = { key: ++editorKey, note }
+  if (wanted !== null) {
+    const note = wanted === 'new' ? null : [...board.pinned, ...board.others].find((n) => n.id === wanted)
+    if (note === undefined) void router.replace({ query: {} })
+    else editing.value = { key: ++editorKey, note, draft: note ? await draftOf(note) : null }
+  }
+  await syncNow()
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('online', onOnline)
+})
+
+async function draftOf(note: Note): Promise<NoteDraft | null> {
+  return userId.value ? findDraft(userId.value, note.id) : null
+}
 
 // Back button (or any change of the address) while the editor is open:
 // close it as the close button would. If the last save failed, the editor
@@ -114,17 +187,32 @@ function onDragEnd(): void {
   }, 0)
 }
 
-function openEditor(note: Note | null): void {
-  if (dragging || editing.value) return
-  editing.value = { key: ++editorKey, note }
+function showEditor(note: Note | null, draft: NoteDraft | null): void {
+  editing.value = { key: ++editorKey, note, draft }
   addressPushed = true
   void router.push({ query: { note: note?.id ?? 'new' } })
+}
+
+async function openEditor(note: Note | null): Promise<void> {
+  if (dragging || editing.value) return
+  // Unsaved changes of this note on this device come first (FR-016).
+  showEditor(note, note ? await draftOf(note) : null)
+}
+
+/** The editor resolved a conflict: the other note changed or left. */
+function onOther(change: { saved: Note } | { removedId: string }): void {
+  if ('saved' in change) board.upsert(change.saved)
+  else board.remove(change.removedId)
 }
 
 /** Saved from the editor: update the card; a new note gets its id in the address. */
 function onSaved(note: Note): void {
   board.upsert(note)
-  if (noteInAddress() === 'new') void router.replace({ query: { note: note.id } })
+  // A new note, or the user's text saved as a new note after a conflict.
+  const inAddress = noteInAddress()
+  if (inAddress !== null && inAddress !== note.id && editorRef.value?.session.note.value?.id === note.id) {
+    void router.replace({ query: { note: note.id } })
+  }
 }
 
 function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void {
@@ -134,10 +222,19 @@ function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void 
     else void router.replace({ query: {} })
   }
   addressPushed = false
+  if (result.kind === 'drafted') {
+    toast.value = {
+      id: ++toastId,
+      message: 'تغییرات روی همین دستگاه نگه داشته شد و پس از اتصال دوباره ارسال می‌شود.',
+      tone: 'info',
+    }
+  }
   if (result.kind === 'trashed') {
     board.remove(result.note.id)
     toast.value = { id: ++toastId, message: 'یادداشت خالی به سطل زباله منتقل شد.', tone: 'info' }
   }
+  // Other drafts may be waiting for the editor to close.
+  void syncNow()
 }
 
 async function togglePin(note: Note): Promise<void> {
@@ -199,6 +296,29 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
     >
       یادداشت بنویسید…
     </button>
+
+    <!-- Drafts that need the user (FR-016, FR-017). -->
+    <ul v-if="waitingDrafts.length" class="mx-auto mb-6 flex max-w-[600px] flex-col gap-2" aria-label="تغییرات ذخیره‌نشده">
+      <li
+        v-for="draft in waitingDrafts"
+        :key="draft.noteId ?? draft.localId"
+        class="flex items-center gap-3 rounded-card bg-warning-bg px-4 py-2.5 text-sm leading-[1.7] text-warning"
+      >
+        <AppIcon name="alert" :size="20" class="shrink-0" />
+        <span class="min-w-0 flex-1">
+          تغییرات ذخیره‌نشده
+          <b v-if="draft.title.trim()">«{{ draft.title.trim() }}»</b>
+          روی همین دستگاه مانده است.
+        </span>
+        <button
+          type="button"
+          class="shrink-0 rounded-md p-2 font-bold focus-visible:outline-2 focus-visible:outline-warning"
+          @click="openDraft(draft)"
+        >
+          بررسی
+        </button>
+      </li>
+    </ul>
 
     <div v-if="board.status === 'loading' || board.status === 'idle'" :class="layoutClass" aria-busy="true">
       <span class="sr-only" role="status">در حال بارگذاری یادداشت‌ها</span>
@@ -291,7 +411,10 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
       ref="editorRef"
       :key="editing.key"
       :note="editing.note"
+      :user-id="userId"
+      :draft="editing.draft"
       @saved="onSaved"
+      @other="onOther"
       @closed="onEditorClosed"
     />
 

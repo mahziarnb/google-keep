@@ -128,7 +128,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   const auth = useAuthStore()
   auth.status = 'authenticated'
-  auth.user = { name: 'سارا محمدی', email: 'sara@example.com', phone: null }
+  auth.user = { id: 'u1', name: 'سارا محمدی', email: 'sara@example.com', phone: null }
   imageSize = { width: 800, height: 800 }
   vi.stubGlobal('Image', FakeImage)
   URL.createObjectURL = vi.fn(() => 'blob:chosen')

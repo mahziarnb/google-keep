@@ -89,7 +89,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   const auth = useAuthStore()
   auth.status = 'authenticated'
-  auth.user = { name: 'سارا محمدی', email: 'sara@example.com', phone: '+989123456789' }
+  auth.user = { id: 'u1', name: 'سارا محمدی', email: 'sara@example.com', phone: '+989123456789' }
 })
 
 afterEach(() => {

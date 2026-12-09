@@ -1,9 +1,11 @@
-// Note editor (P5-T11): FR-015, FR-016, FR-018, FR-019, FR-030, A-31.
+// Note editor (P5-T11, P5-T12): FR-015, FR-016, FR-017, FR-018, FR-019,
+// FR-030, A-31, UC-003.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { setFetch } from '../../../lib/api'
+import { memoryDraftStorage, setDraftStorage, type NoteDraft } from '../../../lib/drafts'
 import type { Note } from '../../../lib/notes'
 import { fakeServer, json } from '../../../pages/auth/__tests__/fakeServer'
 import NoteEditor from '../NoteEditor.vue'
@@ -27,8 +29,8 @@ function note(overrides: Partial<Note> = {}): Note {
 
 const mounted: VueWrapper[] = []
 
-async function mountEditor(n: Note | null): Promise<VueWrapper> {
-  const wrapper = mount(NoteEditor, { props: { note: n }, attachTo: document.body })
+async function mountEditor(n: Note | null, draft: NoteDraft | null = null): Promise<VueWrapper> {
+  const wrapper = mount(NoteEditor, { props: { note: n, userId: 'u1', draft }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -206,5 +208,115 @@ describe('checklist notes', () => {
     expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="متن یادداشت"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('شیر')
+  })
+})
+
+describe('save errors and conflicts (P5-T12)', () => {
+  const clickText = async (wrapper: VueWrapper, text: string) => {
+    await wrapper.findAll('button').find((b) => b.text() === text)!.trigger('click')
+    await flushPromises()
+  }
+  const typeTitle = (wrapper: VueWrapper, value: string) =>
+    wrapper.find('textarea[aria-label="عنوان یادداشت"]').setValue(value)
+
+  it('test_fr016_offline_banner_and_close_keeps_draft', async () => {
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    fakeServer({ 'PATCH /api/notes/n1': () => json(503, { code: 'SERVICE_UNAVAILABLE', detail: null }) })
+    const wrapper = await mountEditor(note())
+    await typeTitle(wrapper, 'آفلاین')
+    await clickText(wrapper, 'بستن')
+    expect(wrapper.emitted('closed')?.[0]?.[0]).toMatchObject({ kind: 'drafted' })
+    expect([...store.data.values()][0]).toMatchObject({ noteId: 'n1', title: 'آفلاین' })
+  })
+
+  it('test_fr016_banner_says_changes_are_kept', async () => {
+    setDraftStorage(memoryDraftStorage())
+    fakeServer({ 'PATCH /api/notes/n1': () => json(503, { code: 'SERVICE_UNAVAILABLE', detail: null }) })
+    const wrapper = await mountEditor(note())
+    await typeTitle(wrapper, 'آفلاین')
+    await (wrapper.vm as unknown as { session: { saveNow: () => Promise<boolean> } }).session.saveNow()
+    await flushPromises()
+    const banner = wrapper.find('[role="alert"]')
+    expect(banner.text()).toContain('تغییرات روی همین دستگاه نگه داشته شده‌اند')
+    expect(banner.text()).toContain('تلاش دوباره')
+  })
+
+  it('test_uc003_conflict_dialog_then_load_new_version', async () => {
+    setDraftStorage(memoryDraftStorage())
+    const newer = note({ title: 'از لپ‌تاپ', content_html: '<p>نسخه ۴</p>', version: 4 })
+    fakeServer({
+      'PATCH /api/notes/n1': () => json(409, { code: 'VERSION_CONFLICT', detail: null, current_version: 4 }),
+      'GET /api/notes/n1': () => json(200, newer),
+    })
+    const wrapper = await mountEditor(note({ version: 3 }))
+    await typeTitle(wrapper, 'از موبایل')
+    await clickText(wrapper, 'بستن')
+    expect(wrapper.emitted('closed')).toBeUndefined()
+    const dialog = wrapper.find('[role="alertdialog"]')
+    expect(dialog.text()).toContain('این یادداشت در دستگاه دیگری تغییر کرده است')
+    expect(dialog.text()).toContain('تغییرات شما هنوز ذخیره نشده‌اند و از بین نرفته‌اند')
+    // Escape does not skip the question.
+    await wrapper.find('[role="dialog"]').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(wrapper.emitted('closed')).toBeUndefined()
+    await clickText(wrapper, 'بارگذاری نسخه جدید')
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    expect((wrapper.find('textarea[aria-label="عنوان یادداشت"]').element as HTMLTextAreaElement).value).toBe('از لپ‌تاپ')
+    expect(tiptap(wrapper).getHTML()).toBe('<p>نسخه ۴</p>')
+  })
+
+  it('test_uc003_conflict_dialog_save_mine_as_new_note', async () => {
+    setDraftStorage(memoryDraftStorage())
+    const newer = note({ title: 'از لپ‌تاپ', version: 4 })
+    const server = fakeServer({
+      'PATCH /api/notes/n1': () => json(409, { code: 'VERSION_CONFLICT', detail: null, current_version: 4 }),
+      'GET /api/notes/n1': () => json(200, newer),
+      'POST /api/notes': (b) => json(201, note({ id: 'mine', ...(b as object) })),
+    })
+    const wrapper = await mountEditor(note({ version: 3 }))
+    await typeTitle(wrapper, 'از موبایل')
+    await clickText(wrapper, 'بستن')
+    await clickText(wrapper, 'ذخیره تغییرات من به‌عنوان یادداشت جدید')
+    expect(server.calls.find((c) => c.route === 'POST /api/notes')?.body).toMatchObject({ title: 'از موبایل' })
+    expect(wrapper.emitted('other')?.[0]?.[0]).toEqual({ saved: newer })
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    expect((wrapper.emitted('saved')?.at(-1)?.[0] as Note).id).toBe('mine')
+  })
+
+  it('test_fr017_deleted_note_dialog_later_keeps_draft', async () => {
+    const store = memoryDraftStorage()
+    setDraftStorage(store)
+    fakeServer({ 'PATCH /api/notes/n1': () => json(404, { code: 'NOTE_NOT_FOUND', detail: null }) })
+    const wrapper = await mountEditor(note())
+    await typeTitle(wrapper, 'تغییر من')
+    await clickText(wrapper, 'بستن')
+    expect(wrapper.find('[role="alertdialog"]').text()).toContain('این یادداشت دیگر قابل ویرایش نیست')
+    expect(wrapper.emitted('other')?.[0]?.[0]).toEqual({ removedId: 'n1' })
+    await clickText(wrapper, 'بعداً')
+    expect(wrapper.emitted('closed')?.[0]?.[0]).toEqual({ kind: 'drafted', note: null })
+    expect(store.data.size).toBe(1)
+  })
+
+  it('test_fr016_draft_shown_instead_of_server_text', async () => {
+    setDraftStorage(memoryDraftStorage())
+    const server = fakeServer({
+      'PATCH /api/notes/n1': (b) => json(200, note({ ...(b as object), version: 4 })),
+    })
+    const draft: NoteDraft = {
+      noteId: 'n1',
+      localId: 'l1',
+      noteType: 'TEXT',
+      baseVersion: 3,
+      title: 'پیش‌نویس',
+      html: '<p>متن من</p>',
+      savedAt: '2026-12-09T00:00:00Z',
+    }
+    const wrapper = await mountEditor(note({ version: 3 }), draft)
+    expect((wrapper.find('textarea[aria-label="عنوان یادداشت"]').element as HTMLTextAreaElement).value).toBe('پیش‌نویس')
+    expect(tiptap(wrapper).getHTML()).toBe('<p>متن من</p>')
+    await flushPromises()
+    expect(server.calls[0]?.body).toMatchObject({ title: 'پیش‌نویس', content_html: '<p>متن من</p>' })
+    expect(server.headers[0]?.['If-Match']).toBe('"3"')
   })
 })
