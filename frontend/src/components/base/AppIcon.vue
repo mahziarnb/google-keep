@@ -16,6 +16,7 @@ export type IconName =
   | 'chevron-right'
   | 'cloud-check'
   | 'close'
+  | 'copy'
   | 'crop'
   | 'download'
   | 'drag'
@@ -28,6 +29,7 @@ export type IconName =
   | 'logout'
   | 'menu'
   | 'more'
+  | 'palette'
   | 'pencil'
   | 'pin'
   | 'plus'
@@ -71,6 +73,15 @@ const PATHS: Record<IconName, string[]> = {
   list: ['M4.5 5h15v5h-15z', 'M4.5 14h15v5h-15z'],
   logout: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4', 'M6 12h10'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  // Copy (MCardMenu mockup): two overlapping sheets.
+  copy: ['M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3'],
+  // Background colour (EditorText mockup).
+  palette: [
+    'M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z',
+    'M6.4 11a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0',
+    'M8.9 7a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0',
+    'M13.9 7.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0',
+  ],
   pencil: ['M15.5 4.5l4 4L9 19H5v-4z', 'M13 7l4 4'],
   pin: ['M9 4h6l-1 6 3 3H7l3-3z', 'M12 13v7'],
   plus: ['M12 5v14', 'M5 12h14'],

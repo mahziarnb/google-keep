@@ -9,8 +9,8 @@ export interface NavItem {
   to: RouteLocationRaw
 }
 
-// Fixed menu items (Board, MDrawer mockups). User labels are listed between
-// "Notes" and "Archive" once the labels API exists (P7).
+// Fixed menu items (Board, MDrawer mockups). The user's labels are listed
+// between "Notes" and "Archive" (AppSidebar, P6-T10).
 export const MAIN_ITEM: NavItem = { key: 'notes', label: 'یادداشت‌ها', icon: 'note', to: { name: 'notes' } }
 
 export const BOTTOM_ITEMS: NavItem[] = [

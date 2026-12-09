@@ -32,3 +32,19 @@ export const NOTE_COLOR_BG_CLASS: Record<NoteColor, string> = {
   CLAY: 'bg-note-clay',
   CHALK: 'bg-note-chalk',
 }
+
+/** Persian names of the palette colours (MCardMenu mockup), for screen readers and tooltips. */
+export const NOTE_COLOR_NAMES: Record<NoteColor, string> = {
+  DEFAULT: 'پیش‌فرض',
+  CORAL: 'مرجانی',
+  PEACH: 'هلویی',
+  SAND: 'شنی',
+  MINT: 'نعنایی',
+  SAGE: 'مریم‌گلی',
+  FOG: 'مه',
+  STORM: 'طوفانی',
+  DUSK: 'غروب',
+  BLOSSOM: 'شکوفه',
+  CLAY: 'رسی',
+  CHALK: 'گچی',
+}
