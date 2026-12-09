@@ -20,9 +20,16 @@ interface UserResponse {
   user: AuthUser
 }
 
+/** A one-time message for the login page, e.g. after registration (memory only). */
+export interface LoginNotice {
+  message: string
+  contact?: string
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const status = ref<AuthStatus>('unknown')
   const user = ref<AuthUser | null>(null)
+  const notice = ref<LoginNotice | null>(null)
   let checking: Promise<AuthStatus> | null = null
 
   function setUser(value: AuthUser | null): void {
@@ -79,5 +86,12 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(null)
   }
 
-  return { status, user, ensureChecked, check, login, logout, markSignedOut }
+  /** Read and forget the login notice. */
+  function takeNotice(): LoginNotice | null {
+    const value = notice.value
+    notice.value = null
+    return value
+  }
+
+  return { status, user, notice, ensureChecked, check, login, logout, markSignedOut, takeNotice }
 })

@@ -18,7 +18,9 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const contact = ref('')
+// After registration or password recovery: a success note and the contact.
+const notice = auth.takeNotice()
+const contact = ref(notice?.contact ?? '')
 const password = ref('')
 const contactError = ref<string | null>(null)
 const passwordError = ref<string | null>(null)
@@ -60,6 +62,9 @@ async function submit(): Promise<void> {
       <p class="mt-1 text-[13px] leading-7 text-text-secondary">با ایمیل یا شماره موبایل خود وارد شوید.</p>
     </div>
 
+    <p v-if="notice" role="status" class="rounded-control bg-primary-soft px-4 py-3 text-sm text-primary-dark">
+      {{ notice.message }}
+    </p>
     <ErrorBanner v-if="formError" :message="formError" :retryable="false" />
 
     <BaseInput
