@@ -44,6 +44,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   REGISTRATION_ALREADY_VERIFIED: 'کد تأیید قبلاً پذیرفته شده است. رمز عبور خود را تعیین کنید.',
   INVALID_OTP: 'کد تأیید باید ۶ رقم باشد.',
   REGISTRATION_TOKEN_INVALID: 'برای ادامه ثبت‌نام، کد تأیید را دوباره وارد کنید.',
+  // Login (FR-004)
+  INVALID_CREDENTIALS: 'ایمیل، شماره موبایل یا رمز عبور اشتباه است.',
   // Contacts
   CONTACT_TAKEN: 'این ایمیل یا شماره موبایل قبلاً ثبت شده است.',
   SAME_CONTACT: 'شناسه جدید با شناسه فعلی یکسان است.',

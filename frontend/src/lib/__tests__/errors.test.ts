@@ -30,6 +30,7 @@ describe('errors.fa', () => {
       'INVALID_OTP',
       'REGISTRATION_TOKEN_INVALID',
       'CONTACT_TAKEN',
+      'INVALID_CREDENTIALS',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }
