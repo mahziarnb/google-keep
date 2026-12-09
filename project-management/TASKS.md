@@ -33,9 +33,9 @@
 | P3-T02 | هش رمز، JWT و کوکی‌ها | P3 | بالا | S | `APPROVED` | P1-T05 |
 | P3-T03 | شروع و ویرایش ثبت‌نام موقت (API) | P3 | بالا | M | `APPROVED` | P3-T01 |
 | P3-T04 | تأیید Mock OTP و تعیین رمز (API) | P3 | بالا | M | `APPROVED` | P3-T03، P3-T02 |
-| P3-T05 | ورود و ساخت نشست (API) | P3 | بالا | M | `REVIEW REQUIRED` | P3-T04 |
-| P3-T06 | اعتبارسنجی نشست در هر درخواست | P3 | بالا | S | `NOT STARTED` | P3-T05 |
-| P3-T07 | چرخش Refresh Token و تشخیص استفاده مجدد | P3 | بالا | M | `NOT STARTED` | P3-T06 |
+| P3-T05 | ورود و ساخت نشست (API) | P3 | بالا | M | `APPROVED` | P3-T04 |
+| P3-T06 | اعتبارسنجی نشست در هر درخواست | P3 | بالا | S | `REVIEW REQUIRED` | P3-T05 |
+| P3-T07 | چرخش Refresh Token و تشخیص استفاده مجدد | P3 | بالا | M | `REVIEW REQUIRED` | P3-T06 |
 | P3-T08 | خروج و تغییر رمز (API) | P3 | بالا | S | `NOT STARTED` | P3-T07 |
 | P3-T09 | بازیابی رمز عبور (API) | P3 | بالا | S | `NOT STARTED` | P3-T07 |
 | P3-T10 | اعمال Rate Limit روی Endpointهای حساس | P3 | بالا | S | `NOT STARTED` | P1-T07، P3-T09 |
@@ -607,7 +607,7 @@
 
 ### P3-T05: ورود و ساخت نشست (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** ورود با ایمیل یا موبایل تأییدشده، نشست با سقف مطلق ۳۰ روز، Access Token ۱۵ دقیقه و Refresh Token ۷ روز. گام صفر شدن محدودیت OTP به‌صورت نقطه خالی مستند می‌شود (BR-006).
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** M
@@ -625,10 +625,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P3-T04.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/services/auth_session.py` و `app/api/auth_session.py`. `POST /api/auth/login` با `{contact, password}` (یک فیلد ایمیل یا موبایل، با همان نرمال‌سازی ثبت‌نام؛ شکل نادرست ← `422 INVALID_EMAIL` یا `INVALID_PHONE`). شناسه ناموجود و رمز اشتباه هر دو `401 INVALID_CREDENTIALS` با پاسخ یکسان، بدون ساخت نشست و بدون کوکی؛ برای شناسه ناموجود هم یک هش ساختگی بررسی می‌شود تا از زمان پاسخ نتوان وجود حساب را فهمید. ورود موفق در یک تراکنش یک نشست مستقل (`absolute_expires_at = created_at + 30 days`، `user_agent` تا ۵۱۲ کاراکتر) و اولین Refresh Token (`expires_at = min(now + 7 days, absolute_expires_at)`، فقط هش SHA-256) می‌سازد؛ Access Token پانزده‌دقیقه‌ای با `sid` همان نشست. کوکی‌های `access_token` (مسیر `/api`) و `refresh_token` (مسیر `/api/auth`)؛ بدنه پاسخ فقط نام، ایمیل و موبایل کاربر است. گام ۴ FR-004 (صفر شدن محدودیت‌های OTP) در MVP کاری ندارد، چون OTP ساختگی است و شمارنده ندارد (BR-006)؛ در کد مستند شد. Rate Limit در P3-T10. پیام فارسی `INVALID_CREDENTIALS` در `errors.fa.ts`. تست‌ها در `tests/test_auth_login.py`: `test_fr004_*` (۱۵ تست، شامل ورود پس از ثبت‌نام کامل) و `test_br007_expiry_values`. `scripts/check` سبز: ۲۹۰ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۲۱ (کامیت Merge `bad82f1`)؛ CI روی `main` سبز.
 
 ### P3-T06: اعتبارسنجی نشست در هر درخواست
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** Dependency احراز هویت: بررسی امضا، نوع و انقضای JWT و استعلام نشست از دیتابیس (باطل، منقضی، مالکیت و ACTIVE بودن حساب).
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** S
@@ -642,11 +643,13 @@
   - `test_nfr003_expired_session_401`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P3-T05؛ در batch `batch/P3-sessions` همراه با P3-T07 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `app/security/deps.py`: Dependency `current_user` برای همه Endpointهای محافظت‌شده. کوکی `access_token` باید JWT معتبر HS256 از نوع `access` و منقضی‌نشده باشد؛ سپس در هر درخواست از دیتابیس بررسی می‌شود که نشست وجود دارد، مال همان کاربر توکن است، باطل نشده، از سقف ۳۰ روز نگذشته و حساب ACTIVE است (ADR-006، بدون اتکا به Worker). هر شکست ← `401 UNAUTHORIZED` (کلاینت یک‌بار تمدید را امتحان می‌کند). `GET /api/auth/me` (نام، ایمیل و موبایل) که سند طراحی ۳.۱ برای Probe کلاینت پیش از تمدید نام برده، اولین Endpoint محافظت‌شده است. تست‌ها در `tests/test_auth_sessions.py`: `test_fr005_revoked_session_401`، `test_nfr003_expired_session_401`، `test_nfr010_session_of_another_user_401` و `test_fr005_*` برای توکن ناموجود، خراب، با کلید دیگر، منقضی، نشست ناشناخته و چند دستگاه.
 
 ### P3-T07: چرخش Refresh Token و تشخیص استفاده مجدد
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** تمدید اتمیک طبق سند طراحی ۳.۱، انقضای متحرک بدون عبور از سقف ۳۰ روز، ابطال کل نشست در استفاده مجدد، مدیریت درخواست‌های هم‌زمان.
 - **فاز:** P3، احراز هویت و نشست‌ها
 - **اولویت:** بالا | **اندازه:** M
@@ -666,7 +669,9 @@
   - `test_fr005_absolute_30d`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با اجازه مالک محصول پس از Merge شدن P3-T05؛ در batch `batch/P3-sessions` همراه با P3-T06 (A-25).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/auth/refresh` در `app/api/auth_session.py` و `refresh_session` در `app/services/auth_session.py`، دقیقاً به ترتیب سند طراحی ۳.۱: ۱) فقط `session_id` توکن پیدا می‌شود؛ ۲) ردیف `user_sessions` با `FOR UPDATE` قفل می‌شود و نشست باطل، منقضی (بعد از ۳۰ روز) یا حساب غیر ACTIVE ← `401 LOGIN_REQUIRED`؛ ۳) پس از قفل، توکن دوباره با `FOR UPDATE` خوانده می‌شود: مصرف‌شده یا باطل ← استفاده مجدد (UC-004): کل نشست و همه توکن‌های فعالش باطل و Commit می‌شوند، سپس `401 LOGIN_REQUIRED`؛ مصرف‌نشده ولی منقضی ← `401 REFRESH_EXPIRED` بدون ابطال نشست؛ معتبر ← `rotated_at` توکن قبلی، درج توکن جدید با `expires_at = min(now + 7 days, absolute_expires_at)`، به‌روزرسانی `last_used_at` و Access Token جدید، همه در یک تراکنش؛ پاسخ `204` با کوکی‌های تازه. در هر شکست هر دو کوکی پاک می‌شوند. دو تمدید هم‌زمان با یک توکن پشت سر هم اجرا می‌شوند: اولی چرخش می‌دهد و دومی استفاده مجدد حساب می‌شود (سیاست سخت‌گیرانه بدون مهلت، سند طراحی ۳.۱)؛ هرگز بیش از یک توکن فعال ساخته نمی‌شود. تست‌ها: `test_fr005_rotation`، `test_uc004_reuse_detection`، `test_nfr004_concurrent_refresh` (درخواست هم‌زمان واقعی)، `test_nfr007_rotation_atomic`، `test_fr005_absolute_30d`، `test_br007_refresh_never_past_session_end` و تست‌های توکن منقضی، ناموجود و نشست باطل. `scripts/check` سه بار پشت سر هم سبز: ۳۱۳ تست بک‌اند و ۱۰۸ تست فرانت‌اند.
 
 ### P3-T08: خروج و تغییر رمز (API)
 

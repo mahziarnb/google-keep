@@ -31,7 +31,8 @@
 - 2026-12-09 — پایه احراز هویت (batch `batch/P3-foundation`): قوانین نام، رمز عبور، ایمیل و موبایل در بک‌اند و فرانت‌اند (P3-T01)، و هش رمز Argon2id، Access Token با JWT و کوکی‌های `HttpOnly; Secure; SameSite=Strict` (P3-T02).
 - 2026-12-09 — شروع و ویرایش ثبت‌نام موقت: `POST /api/auth/register` و `PATCH /api/auth/register/{registration_id}` با مهلت ثابت ۲۴ ساعته، یکتایی شناسه در برابر حساب‌ها و ثبت‌نام‌های منقضی‌نشده، و ادامه ثبت‌نام موجود (P3-T03).
 - 2026-12-09 — تأیید Mock OTP و تعیین رمز: `POST /api/auth/register/{registration_id}/otp`، `GET /api/auth/register/current` و `POST /api/auth/register/password`؛ کوکی ادامه ثبت‌نام تا پایان مهلت ۲۴ ساعته، ساخت حساب ACTIVE و حذف رکورد موقت در یک تراکنش (P3-T04).
-- 2026-12-09 — ورود: `POST /api/auth/login` با ایمیل یا موبایل و رمز؛ نشست مستقل با سقف مطلق ۳۰ روز، Refresh Token هفت‌روزه و Access Token پانزده‌دقیقه‌ای در کوکی‌ها؛ پاسخ یکسان `INVALID_CREDENTIALS` برای شناسه ناموجود و رمز اشتباه (P3-T05، منتظر بازبینی).
+- 2026-12-09 — ورود: `POST /api/auth/login` با ایمیل یا موبایل و رمز؛ نشست مستقل با سقف مطلق ۳۰ روز، Refresh Token هفت‌روزه و Access Token پانزده‌دقیقه‌ای در کوکی‌ها؛ پاسخ یکسان `INVALID_CREDENTIALS` برای شناسه ناموجود و رمز اشتباه (P3-T05).
+- 2026-12-09 — نشست‌ها (batch `batch/P3-sessions`): بررسی نشست از دیتابیس در هر درخواست محافظت‌شده و `GET /api/auth/me` (P3-T06)؛ `POST /api/auth/refresh` با چرخش اتمیک Refresh Token، انقضای متحرک تا سقف ۳۰ روز و ابطال کل نشست در استفاده مجدد (P3-T07)؛ منتظر بازبینی.
 
 ### Changed
 - 2026-12-08 — اعمال بازبینی مالک محصول بر P0-T01: وضعیت `CANCELLED` (A-18)، DoD ویژه P0 (A-19)، تکمیل ماتریس ردیابی برای UC-001، UC-004، UC-006، BR-013، BR-023 و NFR-007، جدول ماتریس ۴.۶ با تسک و تست هر ردیف، و معیارهای پذیرش صریح `version`، `updated_at` و Snapshot در P5-T02، P5-T05، P6-T01 تا P6-T04، P6-T06، P7-T02 و P7-T03.
@@ -59,6 +60,7 @@
 - 2026-12-09 — P3-T01 و P3-T02 با PR شماره ۱۸ (batch `batch/P3-foundation`) Merge و `APPROVED` شدند.
 - 2026-12-09 — P3-T03 با PR شماره ۱۹ Merge و `APPROVED` شد (کامیت Merge `908b3ff`).
 - 2026-12-09 — P3-T04 با PR شماره ۲۰ Merge و `APPROVED` شد (کامیت Merge `813d1fb`).
+- 2026-12-09 — P3-T05 با PR شماره ۲۱ Merge و `APPROVED` شد (کامیت Merge `bad82f1`).
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

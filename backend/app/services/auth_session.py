@@ -1,14 +1,19 @@
-"""Login and session creation (P3-T05: FR-004, BR-007, design document 3.1).
+"""Login, session creation and refresh-token rotation (design document 3.1).
 
-A login creates one independent session (one per device) with a fixed
-30-day absolute lifetime, its first refresh token (7 days, never past the
-session's end) and a 15-minute access token that names the session.
+P3-T05 (FR-004, BR-007): a login creates one independent session (one per
+device) with a fixed 30-day absolute lifetime, its first refresh token
+(7 days, never past the session's end) and a 15-minute access token that
+names the session.
+
+P3-T07 (FR-005, NFR-004, NFR-007, UC-004): a refresh rotates the refresh
+token atomically; a used or revoked token sent again revokes the whole
+session (reuse detection).
 """
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, literal, select
+from sqlalchemy import func, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -100,3 +105,114 @@ async def login(
 
     access_token = create_access_token(jwt_secret, user.id, user_session.session_id)
     return LoginResult(user, user_session, access_token, refresh_token, token_row.expires_at)
+
+
+# --- P3-T07: refresh-token rotation (FR-005) -----------------------------
+
+
+@dataclass(frozen=True)
+class RefreshResult:
+    access_token: str
+    refresh_token: str
+    refresh_expires_at: datetime
+
+
+def _login_required() -> AppError:
+    return AppError(401, "LOGIN_REQUIRED")
+
+
+async def refresh_session(
+    session: AsyncSession, jwt_secret: str, token: str | None
+) -> RefreshResult:
+    """Design document 3.1, steps 1 to 3, in this order."""
+    if not token:
+        raise _login_required()
+    hashed = token_hash(token)
+
+    # Step 1: only find which session the token belongs to; no decision yet.
+    async with transaction(session):
+        session_id = await session.scalar(
+            select(SessionRefreshToken.session_id).where(SessionRefreshToken.token_hash == hashed)
+        )
+    if session_id is None:
+        raise _login_required()
+
+    new_token = new_opaque_token()
+    failure: AppError | None = None
+    async with transaction(session):
+        # Transaction time: the same value for every timestamp written below.
+        now = await session.scalar(select(func.now()))
+        assert now is not None
+
+        # Step 2: lock the session row. Concurrent refreshes of one session
+        # wait here and then run one after the other (NFR-004).
+        row = (
+            await session.execute(
+                select(UserSession, User.status)
+                .join(User, User.id == UserSession.user_id)
+                .where(UserSession.session_id == session_id)
+                .with_for_update(of=UserSession)
+            )
+        ).one_or_none()
+        if row is None:
+            raise _login_required()
+        user_session, user_status = row
+        if (
+            user_session.revoked_at is not None
+            # After 30 days no refresh is allowed; the user logs in again.
+            or user_session.absolute_expires_at <= now
+            or user_status != "ACTIVE"
+        ):
+            raise _login_required()
+
+        # Step 3: re-read the token after the lock, so a concurrent request's
+        # change is seen.
+        current = await session.scalar(
+            select(SessionRefreshToken)
+            .where(SessionRefreshToken.token_hash == hashed)
+            .with_for_update()
+        )
+        assert current is not None  # tokens are only deleted with their session
+
+        if current.rotated_at is not None or current.revoked_at is not None:
+            # 3.1 Reuse (UC-004), with no grace window: revoke the session and
+            # all its active tokens. This is committed before the 401.
+            await _revoke_session(session, user_session, now)
+            failure = _login_required()
+        elif current.expires_at <= now:
+            # 3.2 Unused but expired: no new token and the session stays.
+            failure = AppError(401, "REFRESH_EXPIRED")
+        else:
+            # 3.3 Valid: retire the old token, then insert the new one. The
+            # partial unique index allows only one active token per session,
+            # so the old one must be marked first.
+            current.rotated_at = now
+            await session.flush()
+            new_row = SessionRefreshToken(
+                session_id=user_session.session_id,
+                token_hash=token_hash(new_token),
+                # Sliding 7 days, never past the session's absolute end.
+                expires_at=min(now + REFRESH_TOKEN_TTL, user_session.absolute_expires_at),
+            )
+            session.add(new_row)
+            user_session.last_used_at = now
+            await session.flush()
+
+    if failure is not None:
+        raise failure
+    access_token = create_access_token(jwt_secret, user_session.user_id, user_session.session_id)
+    return RefreshResult(access_token, new_token, new_row.expires_at)
+
+
+async def _revoke_session(session: AsyncSession, user_session: UserSession, now: datetime) -> None:
+    user_session.revoked_at = now
+    await session.execute(
+        update(SessionRefreshToken)
+        .where(
+            SessionRefreshToken.session_id == user_session.session_id,
+            SessionRefreshToken.rotated_at.is_(None),
+            SessionRefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+    await session.flush()
