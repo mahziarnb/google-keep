@@ -42,6 +42,13 @@ describe('errors.fa', () => {
       'LAST_CONTACT',
       'IMAGE_DIMENSIONS_TOO_LARGE',
       'AVATAR_NOT_FOUND',
+      'NOTE_NOT_FOUND',
+      'NOTE_EMPTY',
+      'TITLE_TOO_LONG',
+      'CONTENT_TOO_LONG',
+      'BODY_AND_ITEMS',
+      'CHECKLIST_TOO_MANY_ITEMS',
+      'CHECKLIST_ITEM_TOO_LONG',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }

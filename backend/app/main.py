@@ -10,7 +10,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import auth_recovery, auth_register, auth_session, health, profile, profile_avatar
+from app.api import (
+    auth_recovery,
+    auth_register,
+    auth_session,
+    health,
+    notes,
+    profile,
+    profile_avatar,
+)
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.errors import install_error_handlers
 from app.core.ratelimit import RateLimiter
@@ -62,5 +70,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(auth_recovery.router)
     api.include_router(profile.router)
     api.include_router(profile_avatar.router)
+    api.include_router(notes.router)
     app.include_router(api)
     return app
