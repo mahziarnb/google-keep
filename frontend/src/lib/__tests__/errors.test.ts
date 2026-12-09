@@ -36,6 +36,10 @@ describe('errors.fa', () => {
       'UNAUTHORIZED',
       'LOGIN_REQUIRED',
       'REFRESH_EXPIRED',
+      'SAME_CONTACT',
+      'CONTACT_REQUEST_NOT_FOUND',
+      'CONTACT_NOT_SET',
+      'LAST_CONTACT',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }

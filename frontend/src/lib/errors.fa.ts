@@ -51,6 +51,10 @@ export const ERROR_MESSAGES: Record<string, string> = {
   // Contacts
   CONTACT_TAKEN: 'این ایمیل یا شماره موبایل قبلاً ثبت شده است.',
   SAME_CONTACT: 'شناسه جدید با شناسه فعلی یکسان است.',
+  // Profile contacts (FR-010 to FR-013, BR-009)
+  CONTACT_REQUEST_NOT_FOUND: 'درخواستی در انتظار تأیید نیست یا مهلت آن به پایان رسیده است.',
+  CONTACT_NOT_SET: 'این شناسه در حساب شما ثبت نشده است.',
+  LAST_CONTACT: 'حساب باید دست‌کم یک ایمیل یا شماره موبایل داشته باشد. ابتدا شناسه دیگری اضافه کنید.',
 }
 
 export const FALLBACK_MESSAGE = 'خطایی رخ داد. لطفاً دوباره تلاش کنید.'
