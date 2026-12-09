@@ -12,7 +12,7 @@
 | FR-002 | ویرایش نام یا تغییر شناسه تماس پیش از تأیید OTP | P3-T03، P3-T11 | `test_fr002_*` (P3-T03)<br>تست‌های P3-T11 | برنامه‌ریزی‌شده |
 | FR-003 | تأیید OTP (Mock)، صدور توکن ادامه ثبت‌نام و تعیین رمز عبور | P3-T04، P3-T11 | `test_fr003_*` (P3-T04)<br>تست‌های P3-T11 | برنامه‌ریزی‌شده |
 | FR-004 | ورود به حساب کاربری (Login) | P3-T05، P3-T11 | `test_fr004_*` (P3-T05)<br>تست‌های P3-T11 | برنامه‌ریزی‌شده |
-| FR-005 | مدیریت نشست‌های هم‌زمان، اعتبارسنجی فوری، چرخش و تمدید توکن | P3-T06، P3-T07 | `test_fr005_revoked_session_401` (P3-T06)<br>`test_fr005_rotation` (P3-T07)<br>`test_fr005_absolute_30d` (P3-T07) | برنامه‌ریزی‌شده |
+| FR-005 | مدیریت نشست‌های هم‌زمان، اعتبارسنجی فوری، چرخش و تمدید توکن | P3-T06، P3-T07 | `test_fr005_revoked_session_401` و سایر `test_fr005_*` (P3-T06)<br>`test_fr005_rotation` (P3-T07)<br>`test_fr005_absolute_30d` (P3-T07) | برنامه‌ریزی‌شده |
 | FR-006 | خروج از حساب کاربری (Logout) | P3-T08، P3-T11 | `test_fr006_*` (P3-T08)<br>تست‌های P3-T11 | برنامه‌ریزی‌شده |
 | FR-007 | تغییر رمز عبور از داخل حساب کاربری | P3-T08، P4-T05 | `test_fr007_*` (P3-T08)<br>تست‌های P4-T05 | برنامه‌ریزی‌شده |
 | FR-008 | بازیابی رمز عبور (Password Recovery) | P3-T09، P3-T11 | `test_fr008_*` (P3-T09)<br>تست‌های P3-T11 | برنامه‌ریزی‌شده |
@@ -55,7 +55,7 @@
 | NFR-007 | عملیات اتمیک (Atomicity) | P3-T04، P3-T07، P4-T02، P4-T03، P5-T02 | `test_nfr007_register_atomic` (P3-T04)<br>`test_nfr007_rotation_atomic` (P3-T07)<br>`test_nfr007_contact_replace_atomic` (P4-T02)<br>`test_nfr007_contact_delete_atomic` (P4-T03)<br>`test_nfr007_version_update_atomic` (P5-T02) | برنامه‌ریزی‌شده |
 | NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T11، P4-T05، P5-T06، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T11<br>تست‌های P4-T05<br>تست‌های P5-T06<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
 | NFR-009 | تاب‌آوری ذخیره خودکار | P5-T07 | تست‌های P5-T07 | برنامه‌ریزی‌شده |
-| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | تست‌های P3-T06<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T05<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
+| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T05<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
 | NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 
 ## قوانین کسب‌وکار (BR)
