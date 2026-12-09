@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ratelimit import RateLimiter, client_ip, get_rate_limiter, limit_contact
 from app.db import get_session
 from app.security.deps import CurrentUser, current_user
+from app.services.avatar import avatar_version
 from app.services.profile import (
     KIND_TO_TYPE,
     ContactKind,
@@ -67,12 +68,20 @@ class ProfileOut(BaseModel):
     name: str
     email: str | None
     phone: str | None
+    # Where the client loads the picture (FR-014), or null. The query part
+    # changes with every new picture, so a cached old one is never shown.
+    avatar_url: str | None
     # Waiting for the OTP step; the verified contacts above still apply.
     pending_email: PendingOut | None
     pending_phone: PendingOut | None
 
 
-def _out(profile: Profile) -> ProfileOut:
+def avatar_path(key: str | None) -> str | None:
+    version = avatar_version(key)
+    return f"/api/profile/avatar?v={version}" if version else None
+
+
+def profile_out(profile: Profile) -> ProfileOut:
     def pending(contact_type: Literal["EMAIL", "PHONE"]) -> PendingOut | None:
         p = profile.pending.get(contact_type)
         return PendingOut(value=p.value, expires_at=p.expires_at) if p else None
@@ -81,6 +90,7 @@ def _out(profile: Profile) -> ProfileOut:
         name=profile.name,
         email=profile.email,
         phone=profile.phone,
+        avatar_url=avatar_path(profile.avatar_key),
         pending_email=pending("EMAIL"),
         pending_phone=pending("PHONE"),
     )
@@ -91,7 +101,7 @@ async def read(
     session: AsyncSession = Depends(get_session),
     auth: CurrentUser = Depends(current_user),
 ) -> ProfileOut:
-    return _out(await get_profile(session, auth.id))
+    return profile_out(await get_profile(session, auth.id))
 
 
 @router.patch("", response_model=ProfileOut)
@@ -100,7 +110,7 @@ async def update_name(
     session: AsyncSession = Depends(get_session),
     auth: CurrentUser = Depends(current_user),
 ) -> ProfileOut:
-    return _out(await rename(session, auth.id, body.name))
+    return profile_out(await rename(session, auth.id, body.name))
 
 
 @router.post("/contacts/{kind}", response_model=ProfileOut, status_code=201)
@@ -114,7 +124,7 @@ async def start_change(
 ) -> ProfileOut:
     contact_type = KIND_TO_TYPE[kind]
     limiter.hit("otp", ip=client_ip(request), contact=limit_contact(body.value))
-    return _out(
+    return profile_out(
         await request_contact_change(
             session, auth.user, contact_type, body.current_password, body.value
         )
@@ -133,7 +143,7 @@ async def verify_change(
     contact_type = KIND_TO_TYPE[kind]
     contact = await pending_contact(session, auth.id, contact_type)
     limiter.hit("otp", ip=client_ip(request), contact=contact)
-    return _out(await verify_contact_change(session, auth.id, contact_type, body.code))
+    return profile_out(await verify_contact_change(session, auth.id, contact_type, body.code))
 
 
 @router.delete("/contacts/{kind}/request", response_model=ProfileOut)
@@ -142,7 +152,7 @@ async def cancel_change(
     session: AsyncSession = Depends(get_session),
     auth: CurrentUser = Depends(current_user),
 ) -> ProfileOut:
-    return _out(await cancel_contact_change(session, auth.id, KIND_TO_TYPE[kind]))
+    return profile_out(await cancel_contact_change(session, auth.id, KIND_TO_TYPE[kind]))
 
 
 @router.post("/contacts/{kind}/remove", response_model=ProfileOut)
@@ -152,4 +162,6 @@ async def remove(
     session: AsyncSession = Depends(get_session),
     auth: CurrentUser = Depends(current_user),
 ) -> ProfileOut:
-    return _out(await remove_contact(session, auth.user, KIND_TO_TYPE[kind], body.current_password))
+    return profile_out(
+        await remove_contact(session, auth.user, KIND_TO_TYPE[kind], body.current_password)
+    )

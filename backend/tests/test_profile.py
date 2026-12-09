@@ -101,6 +101,7 @@ async def test_fr009_profile_shows_name_and_contacts(api_client, db_session):
         "name": "سارا احمدی",
         "email": None,
         "phone": PHONE,
+        "avatar_url": None,
         "pending_email": None,
         "pending_phone": None,
     }

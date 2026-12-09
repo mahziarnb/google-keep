@@ -31,6 +31,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   UNSUPPORTED_IMAGE_TYPE: 'این نوع فایل پشتیبانی نمی‌شود.',
   INVALID_IMAGE: 'فایل تصویر معتبر نیست.',
   IMAGE_NOT_SQUARE: 'تصویر پروفایل باید مربع باشد.',
+  IMAGE_DIMENSIONS_TOO_LARGE: 'ابعاد تصویر حداکثر ۴۰۹۶ در ۴۰۹۶ پیکسل است.',
+  AVATAR_NOT_FOUND: 'تصویر پروفایل پیدا نشد.',
   // Account fields (BR-001 to BR-004)
   INVALID_NAME:
     'نام باید ۲ تا ۵۰ حرف باشد و فقط حروف فارسی یا انگلیسی، فاصله، نیم‌فاصله، خط تیره و آپاستروف داشته باشد.',

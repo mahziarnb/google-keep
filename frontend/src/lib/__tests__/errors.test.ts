@@ -40,6 +40,8 @@ describe('errors.fa', () => {
       'CONTACT_REQUEST_NOT_FOUND',
       'CONTACT_NOT_SET',
       'LAST_CONTACT',
+      'IMAGE_DIMENSIONS_TOO_LARGE',
+      'AVATAR_NOT_FOUND',
     ]) {
       expect(ERROR_MESSAGES[code], code).toBeTruthy()
     }
