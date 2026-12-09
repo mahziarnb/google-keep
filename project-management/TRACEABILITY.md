@@ -71,7 +71,7 @@
 | BR-007 | سیاست نشست و توکن | P3-T02، P3-T05، P3-T07، P3-T08، P3-T09 | تست‌های P3-T02<br>`test_br007_expiry_values` (P3-T05)<br>`test_fr005_rotation`، `test_br007_refresh_never_past_session_end` (P3-T07)<br>`test_fr006_*`، `test_fr007_*` (P3-T08)<br>`test_fr008_full_recovery_revokes_all_sessions` (P3-T09) | برنامه‌ریزی‌شده |
 | BR-008 | درخواست موقت پروفایل | P4-T02 | `test_br008_*` (P4-T02) | برنامه‌ریزی‌شده |
 | BR-009 | حفظ حداقل یک شناسه | P4-T03 | `test_br009_last_contact_cannot_be_removed` (P4-T03) | برنامه‌ریزی‌شده |
-| BR-010 | محدودیت تصویر پروفایل | P4-T04 | `test_br010_*` (P4-T04) | برنامه‌ریزی‌شده |
+| BR-010 | محدودیت تصویر پروفایل | P4-T04 | `test_br010_*` (P4-T04) | نوشته‌شده |
 | BR-011 | تشخیص یادداشت خالی | P5-T01، P5-T02، P6-T03 | `test_br011_empty_detection` (P5-T01)<br>تست‌های P5-T02<br>تست‌های P6-T03 | برنامه‌ریزی‌شده |
 | BR-012 | انواع یادداشت و سقف طول | P5-T01، P5-T03 | `test_br012_limits` (P5-T01)<br>تست‌های P5-T03 | برنامه‌ریزی‌شده |
 | BR-013 | کنترل هم‌زمانی (Version) | P5-T02، P5-T05، P6-T01، P6-T02، P6-T03، P6-T04، P6-T06، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_checklist` (P6-T01)<br>`test_matrix_46_convert` (P6-T02)<br>`test_matrix_46_image` (P6-T03)<br>`test_matrix_46_color` (P6-T04)<br>`test_matrix_46_label` (P6-T06)<br>`test_br013_label_no_version` (P6-T06)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |

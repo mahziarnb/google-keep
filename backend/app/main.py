@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import auth_recovery, auth_register, auth_session, health, profile
+from app.api import auth_recovery, auth_register, auth_session, health, profile, profile_avatar
+from app.core.body_limit import BodyLimitMiddleware
 from app.core.errors import install_error_handlers
 from app.core.ratelimit import RateLimiter
 from app.core.request_guard import RequestGuardMiddleware
@@ -48,7 +49,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage = LocalDiskStorage(settings.storage_root)
 
     install_error_handlers(app)
+    # Upload size limit while the body arrives (design document 4.10).
+    app.add_middleware(BodyLimitMiddleware)
     # Origin and Content-Type checks for state-changing requests (CSRF, 3.2).
+    # Added last, so it runs first: nothing is read before these pass.
     app.add_middleware(RequestGuardMiddleware, app_origin=settings.app_origin)
 
     api = APIRouter(prefix=API_PREFIX)
@@ -57,5 +61,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(auth_session.router)
     api.include_router(auth_recovery.router)
     api.include_router(profile.router)
+    api.include_router(profile_avatar.router)
     app.include_router(api)
     return app

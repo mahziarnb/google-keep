@@ -42,10 +42,10 @@
 | P3-T11 | صفحات احراز هویت (فرانت‌اند) — تقسیم‌شده به P3-T12 و P3-T13 | P3 | بالا | L | `CANCELLED` | P3-T10، P1-T11 |
 | P3-T12 | نشست، ورود و خروج (فرانت‌اند) | P3 | بالا | M | `APPROVED` | P3-T10، P1-T11 |
 | P3-T13 | ثبت‌نام و بازیابی رمز (فرانت‌اند) | P3 | بالا | M | `APPROVED` | P3-T12 |
-| P4-T01 | مشاهده پروفایل و ویرایش نام (API) | P4 | بالا | S | `REVIEW REQUIRED` | P3-T06 |
-| P4-T02 | درخواست تغییر ایمیل و موبایل (API) | P4 | بالا | M | `REVIEW REQUIRED` | P4-T01 |
-| P4-T03 | حذف ایمیل یا موبایل (API) | P4 | بالا | S | `REVIEW REQUIRED` | P4-T02 |
-| P4-T04 | تصویر پروفایل (API) | P4 | بالا | M | `NOT STARTED` | P4-T01، P1-T08 |
+| P4-T01 | مشاهده پروفایل و ویرایش نام (API) | P4 | بالا | S | `APPROVED` | P3-T06 |
+| P4-T02 | درخواست تغییر ایمیل و موبایل (API) | P4 | بالا | M | `APPROVED` | P4-T01 |
+| P4-T03 | حذف ایمیل یا موبایل (API) | P4 | بالا | S | `APPROVED` | P4-T02 |
+| P4-T04 | تصویر پروفایل (API) | P4 | بالا | M | `REVIEW REQUIRED` | P4-T01، P1-T08 |
 | P4-T05 | صفحه پروفایل و دیالوگ‌ها (فرانت‌اند) | P4 | بالا | L | `NOT STARTED` | P4-T03، P4-T04، P3-T13 |
 | P5-T01 | ایجاد، خواندن و فهرست یادداشت‌ها (API) | P5 | بالا | M | `NOT STARTED` | P3-T06 |
 | P5-T02 | ویرایش با Optimistic Locking و ماتریس ۴.۶ | P5 | بالا | M | `NOT STARTED` | P5-T01 |
@@ -815,7 +815,7 @@
 
 ### P4-T01: مشاهده پروفایل و ویرایش نام (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** خواندن پروفایل با نمایش جداگانه درخواست در انتظار، و ویرایش نام طبق BR-001.
 - **فاز:** P4، پروفایل کاربر
 - **اولویت:** بالا | **اندازه:** S
@@ -831,10 +831,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — در batch `batch/P4-profile-contacts` همراه P4-T01، P4-T02 و P4-T03؛ شروع با تأیید مالک محصول پس از G3 و تصمیم A-29.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `GET /api/profile` نام، ایمیل، موبایل و درخواست‌های در انتظار (`pending_email`، `pending_phone`) را جدا برمی‌گرداند؛ `PATCH /api/profile` نام را طبق BR-001 ذخیره می‌کند. پیش از هر خواندن، درخواست‌های منقضی کاربر حذف می‌شوند (سند طراحی ۳.۴). تست‌ها: `test_fr009_*`، `test_br001_rename_rejects_invalid_names`، `test_fr033_expired_request_is_not_shown`.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۲۶ (کامیت Merge `9997d9e`).
 
 ### P4-T02: درخواست تغییر ایمیل و موبایل (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** افزودن یا تغییر ایمیل و موبایل با رمز فعلی، درخواست ۲۴ ساعته بدون رزرو انحصاری، جایگزینی درخواست هم‌نوع، تأیید با Mock OTP و یکتایی اتمیک، لغو درخواست.
 - **فاز:** P4، پروفایل کاربر
 - **اولویت:** بالا | **اندازه:** M
@@ -856,10 +857,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — در batch `batch/P4-profile-contacts` همراه P4-T01، P4-T02 و P4-T03؛ شروع با تأیید مالک محصول پس از G3 و تصمیم A-29.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/profile/contacts/{email|phone}` با رمز فعلی (Argon2 در Thread، سپس بررسی دوباره Hash زیر قفل `users FOR NO KEY UPDATE`)، رد `SAME_CONTACT` و `CONTACT_TAKEN`، و `INSERT ... ON CONFLICT` با پنجره ۲۴ ساعته تازه. `POST .../verify` با Mock OTP زیر `users FOR UPDATE` شناسه را جایگزین می‌کند؛ تضاد UNIQUE در Savepoint گرفته می‌شود، پروفایل بدون تغییر می‌ماند، درخواست حذف و `409 CONTACT_TAKEN` برمی‌گردد. `DELETE .../request` درخواست را لغو می‌کند (FR-013). شروع و تأیید زیر Rate Limit دامنه `otp` هستند. تست‌ها: `test_fr010_*`، `test_fr011_*`، `test_fr013_*`، `test_br008_*`، `test_uc002_*`، و تست هم‌زمانی دو حساب با یک ایمیل.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۲۶ (کامیت Merge `9997d9e`).
 
 ### P4-T03: حذف ایمیل یا موبایل (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** حذف با رمز عبور و تضمین باقی ماندن حداقل یک شناسه تأییدشده.
 - **فاز:** P4، پروفایل کاربر
 - **اولویت:** بالا | **اندازه:** S
@@ -878,10 +880,11 @@
 - **تاریخچه:**
   - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — در batch `batch/P4-profile-contacts` همراه P4-T01، P4-T02 و P4-T03؛ شروع با تأیید مالک محصول پس از G3 و تصمیم A-29.
   - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/profile/contacts/{email|phone}/remove` با رمز فعلی زیر `users FOR UPDATE`؛ اگر شناسه دیگری نباشد `409 LAST_CONTACT` (درخواست در انتظار حساب نمی‌شود)، اگر شناسه ثبت نشده باشد `404 CONTACT_NOT_SET`. تست‌ها: `test_fr012_*`، `test_br009_last_contact_cannot_be_removed`.
+  - 2026-12-09 — `REVIEW REQUIRED` → `APPROVED` — Merge با PR شماره ۲۶ (کامیت Merge `9997d9e`).
 
 ### P4-T04: تصویر پروفایل (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** آپلود مربع برش‌خورده، بررسی Magic Bytes، فقط JPEG و PNG، سقف ۵ مگابایت و ۴۰۹۶ پیکسل پیش از Decode، کوچک‌سازی به ۵۱۲ و حذف EXIF، جایگزینی و حذف، Endpoint احرازشده سرو فایل.
 - **فاز:** P4، پروفایل کاربر
 - **اولویت:** بالا | **اندازه:** M
@@ -899,7 +902,9 @@
   - `test_nfr010_avatar_idor`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-09 — `NOT STARTED` → `IN PROGRESS` — شروع با تأیید مالک محصول، همراه تأیید وابستگی `python-multipart` (A-30).
+  - 2026-12-09 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/profile/avatar` (فیلد `file`)، `GET` برای سرو تصویر خود کاربر و `DELETE`. ترتیب بررسی طبق سند طراحی ۴.۱۰: سقف حجم بدنه هنگام دریافت در `BodyLimitMiddleware` (`413 FILE_TOO_LARGE`)، نوع واقعی از Magic Bytes (`422 UNSUPPORTED_IMAGE_TYPE` برای WebP، GIF، SVG و بقیه)، باز کردن با Pillow بدون Decode (`422 INVALID_IMAGE`)، ابعاد از هدر (`422 IMAGE_DIMENSIONS_TOO_LARGE`) و مربع بودن (`422 IMAGE_NOT_SQUARE`). خروجی به حداکثر ۵۱۲×۵۱۲ کوچک و با همان فرمت و فقط با پیکسل‌ها ذخیره می‌شود (بدون EXIF). جایگزینی طبق ۴.۸: اول فایل جدید، بعد تراکنش، بعد حذف فایل قبلی. `GET /api/profile` حالا `avatar_url` (مسیر Endpoint با نسخه) را برمی‌گرداند و کلید ذخیره‌سازی هرگز به کلاینت نمی‌رسد. تست‌ها: `test_fr014_*`، `test_br010_*`، `test_nfr005_*`، `test_nfr010_avatar_idor`.
 
 ### P4-T05: صفحه پروفایل و دیالوگ‌ها (فرانت‌اند)
 

@@ -57,6 +57,8 @@ class Profile:
     name: str
     email: str | None
     phone: str | None
+    # Storage key of the profile picture (P4-T04), never sent to clients.
+    avatar_key: str | None
     # FR-009 step 2: shown apart, as "waiting for confirmation".
     pending: dict[ContactType, PendingContact]
 
@@ -86,7 +88,9 @@ async def _read_profile(session: AsyncSession, user_id: uuid.UUID) -> Profile:
     """Inside an open transaction, after _drop_expired."""
     row = (
         await session.execute(
-            select(User.name, User.email, User.phone_e164).where(User.id == user_id)
+            select(User.name, User.email, User.phone_e164, User.avatar_url).where(
+                User.id == user_id
+            )
         )
     ).one()
     requests = await session.execute(
@@ -99,7 +103,7 @@ async def _read_profile(session: AsyncSession, user_id: uuid.UUID) -> Profile:
     pending: dict[ContactType, PendingContact] = {
         r.contact_type: PendingContact(r.new_contact_value, r.expires_at) for r in requests
     }
-    return Profile(row.name, row.email, row.phone_e164, pending)
+    return Profile(row.name, row.email, row.phone_e164, row.avatar_url, pending)
 
 
 async def get_profile(session: AsyncSession, user_id: uuid.UUID) -> Profile:
