@@ -9,6 +9,7 @@ PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or th
                             emptied note (design document 4.5)
 POST /api/notes/{note_id}/pin     If-Match; top of Pinned (archived: back to ACTIVE)
 POST /api/notes/{note_id}/unpin   If-Match; top of Others
+POST /api/notes/{note_id}/convert  If-Match; {to_type}: TEXT <-> CHECKLIST (FR-024)
 POST /api/notes/{note_id}/move    {previous_id}: right after that card, or first
                                   when null; no If-Match (FR-021)
 POST /api/notes/{note_id}/versions/flush         snapshot on leaving the editor
@@ -33,6 +34,7 @@ from app.core.errors import AppError
 from app.db import get_session
 from app.domain.notes import ItemIn, ItemPatch
 from app.security.deps import CurrentUser, current_user
+from app.services.convert import convert_note
 from app.services.notes import (
     NoteView,
     create_note,
@@ -84,6 +86,12 @@ class NotePatchIn(BaseModel):
     first_save_in_session: bool = False
     # Leaving the editor with empty content (design document 4.5); alone.
     finalize_empty_to_trash: bool = False
+
+
+class ConvertIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    to_type: Literal["TEXT", "CHECKLIST"]
 
 
 class MoveIn(BaseModel):
@@ -282,6 +290,20 @@ async def unpin(
     session: AsyncSession = Depends(get_session),
 ) -> NoteOut:
     return await _pin(note_id, False, response, user, version, session)
+
+
+@router.post("/{note_id}/convert")
+async def convert(
+    note_id: uuid.UUID,
+    body: ConvertIn,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    view = await convert_note(session, user.id, note_id, version, to_type=body.to_type)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
 
 
 @router.post("/{note_id}/move")
