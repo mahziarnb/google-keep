@@ -11,19 +11,22 @@
 // mode (FR-016): only changes that failed to save are kept.
 import { createStore, del, entries, set, type UseStore } from 'idb-keyval'
 
+import type { ItemContent } from './notes'
+
 /** One unsaved note. */
 export interface NoteDraft {
   /** The note's id, or null for a new note the server never created. */
   noteId: string | null
   /** For a new note: a local id, so several new notes can wait at once. */
   localId: string
-  /** A checklist's body is its items (not saved here, P6-T08): only the title is sent. */
   noteType: 'TEXT' | 'CHECKLIST'
   /** The version the changes were made on (If-Match); null for a new note. */
   baseVersion: number | null
   title: string
   /** Body HTML; null when the body has no visible text (or a checklist). */
   html: string | null
+  /** A checklist's whole item list in sort order (P6-T08); absent or null for text. */
+  items?: ItemContent[] | null
   /** When the draft was written (ISO 8601). */
   savedAt: string
 }

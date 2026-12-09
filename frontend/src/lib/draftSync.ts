@@ -36,13 +36,23 @@ export interface SyncResult {
 function content(draft: NoteDraft): NoteContent {
   const c: NoteContent = { title: draft.title }
   if (draft.noteType === 'TEXT') c.content_html = draft.html
+  // A draft from before P6-T08 has no items: only its title is sent.
+  else if (draft.items) c.items = draft.items
   return c
 }
 
 function sameText(draft: NoteDraft, note: Note): boolean {
   if (note.status !== 'ACTIVE' && note.status !== 'ARCHIVED') return false
   if (note.title.trim() !== draft.title.trim()) return false
-  return draft.noteType !== 'TEXT' || (note.content_html ?? null) === draft.html
+  if (draft.noteType === 'TEXT') return note.note_type === 'TEXT' && (note.content_html ?? null) === draft.html
+  if (!draft.items) return note.note_type === 'CHECKLIST'
+  const items = [...note.items].sort((a, b) => a.sort_order - b.sort_order)
+  const mine = draft.items
+  return (
+    note.note_type === 'CHECKLIST' &&
+    items.length === mine.length &&
+    items.every((i, n) => i.text === mine[n]!.text && i.is_checked === mine[n]!.is_checked)
+  )
 }
 
 /**
@@ -60,7 +70,11 @@ export async function syncDrafts(
     try {
       let note: Note
       if (draft.noteId === null) {
-        note = await api.createNote({ title: draft.title, content_html: draft.html })
+        note = await api.createNote(
+          draft.noteType === 'CHECKLIST'
+            ? { title: draft.title, items: (draft.items ?? []).map((i) => ({ ...i, id: null })) }
+            : { title: draft.title, content_html: draft.html },
+        )
       } else {
         const base = { id: draft.noteId, version: draft.baseVersion ?? 0 } as Note
         try {

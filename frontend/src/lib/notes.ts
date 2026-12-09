@@ -7,6 +7,8 @@ export interface NoteItem {
   id: string
   text: string
   is_checked: boolean
+  /** Place in the list regardless of the tick (P6-T01, A-33). */
+  sort_order: number
 }
 
 export interface Note {
@@ -56,17 +58,36 @@ export const moveNote = (noteId: string, previousId: string | null): Promise<Not
 
 // --- Editor (P5-T11: FR-015, FR-016, FR-018) --------------------------------
 
+/** One checklist item to save: no id for a new item (A-33). */
+export interface ItemContent {
+  id?: string | null
+  text: string
+  is_checked: boolean
+}
+
 export interface NoteContent {
   title: string
   /** TEXT notes only; null when the body is empty. */
   content_html?: string | null
+  /**
+   * CHECKLIST notes only: the whole list in sort order (A-33). Items left
+   * out are deleted; empty items are dropped by the server (BR-011).
+   */
+  items?: ItemContent[]
 }
 
-/** FR-015: a new text note, top of Others, version 1. */
+/** FR-015: a new note, top of Others, version 1. A note with `items` is a checklist. */
 export const createNote = (content: NoteContent, keepalive = false): Promise<Note> =>
   apiRequest<Note>('/notes', {
     method: 'POST',
-    json: { note_type: 'TEXT', title: content.title, content_html: content.content_html ?? null },
+    json:
+      content.items !== undefined
+        ? {
+            note_type: 'CHECKLIST',
+            title: content.title,
+            items: content.items.map((i) => ({ text: i.text, is_checked: i.is_checked })),
+          }
+        : { note_type: 'TEXT', title: content.title, content_html: content.content_html ?? null },
     keepalive,
   })
 
@@ -83,6 +104,18 @@ export const saveNote = (note: Note, content: NoteContent, firstSave: boolean, k
     headers: ifMatch(note.version),
     json: { ...content, first_save_in_session: firstSave },
     keepalive,
+  })
+
+/**
+ * FR-024 (A-34): text to checklist (one unticked item per non-empty line)
+ * or back (one paragraph per item, ticks dropped). The server keeps the
+ * state before the change in the history.
+ */
+export const convertNote = (note: Note, to: 'TEXT' | 'CHECKLIST'): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}/convert`, {
+    method: 'POST',
+    headers: ifMatch(note.version),
+    json: { to_type: to },
   })
 
 /** Leaving the editor with no content: the note goes to the trash (design document 4.5). */

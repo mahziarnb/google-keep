@@ -53,7 +53,13 @@ const ui = useUiStore()
 const menuNote = ref<Note | null>(null)
 const toast = ref<{ id: number; message: string; tone: 'error' | 'info' } | null>(null)
 /** The note in the editor; `note: null` is a new note. */
-const editing = ref<{ key: number; note: Note | null; draft: NoteDraft | null } | null>(null)
+const editing = ref<{
+  key: number
+  note: Note | null
+  draft: NoteDraft | null
+  /** A new note: text or checklist (FR-015, Board mockup). */
+  newType?: 'TEXT' | 'CHECKLIST'
+} | null>(null)
 const editorRef = ref<InstanceType<typeof NoteEditor> | null>(null)
 let editorKey = 0
 const route = useRoute()
@@ -187,16 +193,16 @@ function onDragEnd(): void {
   }, 0)
 }
 
-function showEditor(note: Note | null, draft: NoteDraft | null): void {
-  editing.value = { key: ++editorKey, note, draft }
+function showEditor(note: Note | null, draft: NoteDraft | null, newType: 'TEXT' | 'CHECKLIST' = 'TEXT'): void {
+  editing.value = { key: ++editorKey, note, draft, newType }
   addressPushed = true
   void router.push({ query: { note: note?.id ?? 'new' } })
 }
 
-async function openEditor(note: Note | null): Promise<void> {
+async function openEditor(note: Note | null, newType: 'TEXT' | 'CHECKLIST' = 'TEXT'): Promise<void> {
   if (dragging || editing.value) return
   // Unsaved changes of this note on this device come first (FR-016).
-  showEditor(note, note ? await draftOf(note) : null)
+  showEditor(note, note ? await draftOf(note) : null, newType)
 }
 
 /** The editor resolved a conflict: the other note changed or left. */
@@ -288,14 +294,27 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
   <section aria-labelledby="board-heading">
     <h1 id="board-heading" class="sr-only">یادداشت‌ها</h1>
 
-    <!-- New note (Board mockup): desktop box; phones use the + button. -->
-    <button
-      type="button"
-      class="mx-auto mb-8 hidden h-[52px] w-full max-w-[600px] items-center rounded-card border border-border bg-surface px-4 text-start text-[15px] text-text-muted shadow-[0_1px_3px_rgba(28,32,36,.08)] hover:shadow-[0_2px_6px_rgba(28,32,36,.12)] focus-visible:outline-2 focus-visible:outline-primary md:flex"
-      @click="openEditor(null)"
+    <!-- New note (Board mockup): desktop box with "new checklist"; phones use the + button. -->
+    <div
+      class="mx-auto mb-8 hidden h-[52px] w-full max-w-[600px] items-center gap-1 rounded-card border border-border bg-surface ps-4 pe-2 shadow-[0_1px_3px_rgba(28,32,36,.08)] hover:shadow-[0_2px_6px_rgba(28,32,36,.12)] md:flex"
     >
-      یادداشت بنویسید…
-    </button>
+      <button
+        type="button"
+        class="h-full flex-1 text-start text-[15px] text-text-muted focus-visible:outline-2 focus-visible:outline-primary"
+        @click="openEditor(null)"
+      >
+        یادداشت بنویسید…
+      </button>
+      <button
+        type="button"
+        aria-label="چک‌لیست جدید"
+        title="چک‌لیست جدید"
+        class="inline-flex size-10 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary"
+        @click="openEditor(null, 'CHECKLIST')"
+      >
+        <AppIcon name="check-square" :size="20" />
+      </button>
+    </div>
 
     <!-- Drafts that need the user (FR-016, FR-017). -->
     <ul v-if="waitingDrafts.length" class="mx-auto mb-6 flex max-w-[600px] flex-col gap-2" aria-label="تغییرات ذخیره‌نشده">
@@ -413,6 +432,7 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
       :note="editing.note"
       :user-id="userId"
       :draft="editing.draft"
+      :new-type="editing.newType"
       @saved="onSaved"
       @other="onOther"
       @closed="onEditorClosed"

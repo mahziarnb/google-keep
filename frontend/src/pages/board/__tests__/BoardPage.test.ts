@@ -120,10 +120,10 @@ describe('board', () => {
       note_type: 'CHECKLIST',
       content_html: null,
       items: [
-        { id: 'a', text: 'نان', is_checked: false },
-        { id: 'b', text: 'شیر', is_checked: false },
-        { id: 'c', text: 'پنیر', is_checked: true },
-        { id: 'd', text: 'تخم‌مرغ', is_checked: true },
+        { id: 'a', text: 'نان', is_checked: false, sort_order: 0 },
+        { id: 'b', text: 'شیر', is_checked: false, sort_order: 1 },
+        { id: 'c', text: 'پنیر', is_checked: true, sort_order: 2 },
+        { id: 'd', text: 'تخم‌مرغ', is_checked: true, sort_order: 3 },
       ],
     })
     fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [list] }) })
@@ -355,6 +355,30 @@ describe('editor on the board (P5-T11)', () => {
     })
     expect(dialog()).toBeNull()
     expect(titles(wrapper)).toEqual(['خرید', 'قدیمی'])
+  })
+
+  it('test_fr023_new_checklist_button_creates_checklist', async () => {
+    const server = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [] }),
+      'POST /api/notes': (b) =>
+        json(201, note({ id: 'fresh', note_type: 'CHECKLIST', content_html: null, title: (b as { title: string }).title })),
+      'POST /api/notes/fresh/versions/flush': () => json(200, { created: true }),
+    })
+    await mountBoard()
+    ;(document.querySelector('button[aria-label="چک‌لیست جدید"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    const add = document.querySelector('input[aria-label="مورد جدید"]') as HTMLInputElement
+    add.value = 'نان'
+    add.dispatchEvent(new Event('input'))
+    await flushPromises()
+    button('بستن').click()
+    await flushPromises()
+    expect(server.calls.find((c) => c.route === 'POST /api/notes')?.body).toEqual({
+      note_type: 'CHECKLIST',
+      title: '',
+      items: [{ text: 'نان', is_checked: false }],
+    })
   })
 
   it('test_fr015_mobile_new_note_button_opens_editor', async () => {
