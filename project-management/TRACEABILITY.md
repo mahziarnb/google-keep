@@ -22,11 +22,11 @@
 | FR-012 | حذف ایمیل یا شماره تلفن از پروفایل | P4-T03، P4-T06 | `test_fr012_*` (P4-T03)<br>تست‌های P4-T06 | برنامه‌ریزی‌شده |
 | FR-013 | لغو درخواست موقت شناسه تماس (Cancel Pending Request) | P4-T02، P4-T06 | `test_fr013_*` (P4-T02)<br>تست‌های P4-T06 | برنامه‌ریزی‌شده |
 | FR-014 | مدیریت تصویر پروفایل (بارگذاری، برش، تغییر و حذف) | P4-T04، P4-T07 | `test_fr014_*` (P4-T04)<br>`test_fr014_*` و `test_br010_*` (P4-T07) | برنامه‌ریزی‌شده |
-| FR-015 | ایجاد، ویرایش یادداشت و تشخیص یادداشت خالی | P5-T01، P5-T02، P5-T11 | `test_fr015_*` (P5-T01)<br>تست‌های P5-T02<br>تست‌های P5-T11 | برنامه‌ریزی‌شده |
-| FR-016 | ذخیره خودکار، نمایش وضعیت ذخیره و بازیابی موقت با IndexedDB | P5-T11، P5-T12 | تست‌های P5-T11<br>تست‌های P5-T12 | برنامه‌ریزی‌شده |
+| FR-015 | ایجاد، ویرایش یادداشت و تشخیص یادداشت خالی | P5-T01، P5-T02، P5-T11 | `test_fr015_*` (P5-T01)<br>تست‌های P5-T02<br>`test_fr015_*` (P5-T11) | برنامه‌ریزی‌شده |
+| FR-016 | ذخیره خودکار، نمایش وضعیت ذخیره و بازیابی موقت با IndexedDB | P5-T11، P5-T12 | `test_fr016_*`، `test_br016_*` (P5-T11)<br>تست‌های P5-T12 | برنامه‌ریزی‌شده |
 | FR-017 | مدیریت ویرایش هم‌زمان یادداشت‌ها (Optimistic Locking) | P5-T02، P5-T12 | `test_fr017_*` (P5-T02)<br>تست‌های P5-T12 | برنامه‌ریزی‌شده |
-| FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>تست‌های P5-T11 | برنامه‌ریزی‌شده |
-| FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11 | تست‌های P5-T11 | برنامه‌ریزی‌شده |
+| FR-018 | قالب‌بندی متن غنی (Rich Text Formatting) | P5-T03، P5-T11 | `test_fr018_*` (P5-T03)<br>`test_fr018_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
+| FR-019 | قابلیت Undo و Redo هنگام ویرایش یادداشت | P5-T11 | `test_fr019_*`، `test_a31_*` (P5-T11) | برنامه‌ریزی‌شده |
 | FR-020 | کپی کردن یادداشت (Make a Copy) | P6-T07، P6-T10 | `test_fr020_*` (P6-T07)<br>تست‌های P6-T10 | برنامه‌ریزی‌شده |
 | FR-021 | تغییر نمای نمایش (Grid / List) و مرتب‌سازی دستی (Drag & Drop) | P5-T05، P5-T09، P5-T10 | `test_fr021_create_renumbers_section_near_limit` (P5-T01)<br>`test_fr021_*` (P5-T05)<br>`test_fr021_*` (P5-T09)<br>`test_fr021_drag_*`، `test_fr021_failed_move_*`، `test_fr021_card_*` (P5-T10) | برنامه‌ریزی‌شده |
 | FR-022 | ثبت، مشاهده و دانلود تاریخچه نسخه‌ها (Version History) | P5-T04، P5-T08 | `test_fr022_*` (P5-T04)<br>تست‌های P5-T08 | برنامه‌ریزی‌شده |
@@ -53,7 +53,7 @@
 | NFR-005 | امنیت آپلود فایل | P4-T04، P6-T03، P8-T02 | `test_nfr005_magic_bytes` (P4-T04)<br>تست‌های P6-T03<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 | NFR-006 | امنیت محتوای غنی (XSS) | P5-T03، P5-T09، P8-T02 | `test_nfr006_*` (P5-T03)<br>`test_nfr006_card_html_keeps_only_allowed_tags` (P5-T09)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 | NFR-007 | عملیات اتمیک (Atomicity) | P3-T04، P3-T07، P4-T02، P4-T03، P5-T02 | `test_nfr007_register_atomic` (P3-T04)<br>`test_nfr007_rotation_atomic` (P3-T07)<br>`test_nfr007_contact_replace_atomic` (P4-T02)<br>`test_nfr007_contact_delete_atomic` (P4-T03)<br>`test_nfr007_version_update_atomic` (P5-T02) | برنامه‌ریزی‌شده |
-| NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T09، P5-T10، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>`test_nfr008_*` (P5-T09)<br>تست‌های P5-T10<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
+| NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T09، P5-T10، P5-T11، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>`test_nfr008_*` (P5-T09)<br>تست‌های P5-T10<br>تست‌های P5-T11<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
 | NFR-009 | تاب‌آوری ذخیره خودکار | P5-T12 | تست‌های P5-T12 | برنامه‌ریزی‌شده |
 | NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>تست‌های P6-T05<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
 | NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>`test_nfr011_registration_otp_limits`، `test_nfr011_limits_are_configurable` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |

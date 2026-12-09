@@ -3,7 +3,8 @@
 // the text or of the open checklist items, and "+ N done". Desktop: the pin
 // button shows on hover or keyboard focus. Mobile: the ⋮ button opens the
 // card menu (MCardMenu). Labels, images and the other card actions arrive
-// with their phases (P6, P7).
+// with their phases (P6, P7). A click (or Enter) on the card opens the
+// editor (P5-T11).
 import { computed } from 'vue'
 
 import AppIcon from '../base/AppIcon.vue'
@@ -13,7 +14,7 @@ import type { Note } from '../../lib/notes'
 import { safeNoteHtml } from '../../lib/richText'
 
 const props = withDefaults(defineProps<{ note: Note; busy?: boolean }>(), { busy: false })
-const emit = defineEmits<{ togglePin: []; openMenu: [] }>()
+const emit = defineEmits<{ togglePin: []; openMenu: []; open: [] }>()
 
 /** Open items shown on the card; the rest only count. */
 const MAX_OPEN_ITEMS = 6
@@ -29,8 +30,12 @@ const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 
 
 <template>
   <article
-    class="group relative rounded-card border px-3.5 pt-3 pb-2.5 transition-shadow md:px-4 md:pt-3.5 md:hover:shadow-[0_6px_18px_rgba(28,32,36,.14)] md:focus-within:shadow-[0_6px_18px_rgba(28,32,36,.14)]"
+    tabindex="0"
+    :aria-label="note.title || 'یادداشت بدون عنوان'"
+    class="group relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-card border px-3.5 pt-3 pb-2.5 transition-shadow md:px-4 md:pt-3.5 md:hover:shadow-[0_6px_18px_rgba(28,32,36,.14)] md:focus-within:shadow-[0_6px_18px_rgba(28,32,36,.14)]"
     :class="[colorClass, note.color_code === 'DEFAULT' ? 'border-border' : 'border-black/[.06]']"
+    @click="emit('open')"
+    @keydown.enter.self="emit('open')"
   >
     <h3
       v-if="note.title"
@@ -74,7 +79,7 @@ const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 
       :aria-pressed="note.is_pinned"
       :disabled="busy"
       class="absolute top-1.5 left-1.5 hidden size-9 items-center justify-center rounded-full text-text-secondary transition-opacity hover:bg-black/5 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 md:inline-flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-      @click="emit('togglePin')"
+      @click.stop="emit('togglePin')"
     >
       <AppIcon name="pin" :size="18" :class="note.is_pinned ? 'fill-current' : ''" />
     </button>
@@ -85,7 +90,7 @@ const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 
       aria-label="گزینه‌های یادداشت"
       aria-haspopup="dialog"
       class="absolute top-0.5 left-0.5 inline-flex size-11 items-center justify-center rounded-full text-text-secondary focus-visible:outline-2 focus-visible:outline-primary md:hidden"
-      @click="emit('openMenu')"
+      @click.stop="emit('openMenu')"
     >
       <AppIcon name="more" :size="20" />
     </button>

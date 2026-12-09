@@ -53,3 +53,47 @@ export const moveNote = (noteId: string, previousId: string | null): Promise<Not
     method: 'POST',
     json: { previous_id: previousId },
   })
+
+// --- Editor (P5-T11: FR-015, FR-016, FR-018) --------------------------------
+
+export interface NoteContent {
+  title: string
+  /** TEXT notes only; null when the body is empty. */
+  content_html?: string | null
+}
+
+/** FR-015: a new text note, top of Others, version 1. */
+export const createNote = (content: NoteContent, keepalive = false): Promise<Note> =>
+  apiRequest<Note>('/notes', {
+    method: 'POST',
+    json: { note_type: 'TEXT', title: content.title, content_html: content.content_html ?? null },
+    keepalive,
+  })
+
+export const getNote = (id: string): Promise<Note> => apiRequest<Note>(`/notes/${id}`)
+
+/**
+ * Save title and/or body. `firstSave` marks the first content save after
+ * the editor was opened, so the server keeps the text from before it
+ * (BR-016 rule 1).
+ */
+export const saveNote = (note: Note, content: NoteContent, firstSave: boolean, keepalive = false): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}`, {
+    method: 'PATCH',
+    headers: ifMatch(note.version),
+    json: { ...content, first_save_in_session: firstSave },
+    keepalive,
+  })
+
+/** Leaving the editor with no content: the note goes to the trash (design document 4.5). */
+export const trashEmptiedNote = (note: Note, keepalive = false): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}`, {
+    method: 'PATCH',
+    headers: ifMatch(note.version),
+    json: { finalize_empty_to_trash: true },
+    keepalive,
+  })
+
+/** Leaving the editor: snapshot the text if it changed (BR-016 rule 3). */
+export const flushVersions = (note: Note): Promise<{ created: boolean }> =>
+  apiRequest<{ created: boolean }>(`/notes/${note.id}/versions/flush`, { method: 'POST' })
