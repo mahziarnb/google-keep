@@ -97,3 +97,25 @@ export const trashEmptiedNote = (note: Note, keepalive = false): Promise<Note> =
 /** Leaving the editor: snapshot the text if it changed (BR-016 rule 3). */
 export const flushVersions = (note: Note): Promise<{ created: boolean }> =>
   apiRequest<{ created: boolean }>(`/notes/${note.id}/versions/flush`, { method: 'POST' })
+
+// --- Version history (P5-T08: FR-022) ----------------------------------------
+
+/** One text snapshot (no rich text, no images). */
+export interface NoteVersion {
+  id: string
+  note_type: 'TEXT' | 'CHECKLIST'
+  title: string
+  created_at: string
+}
+
+/** Up to 30 snapshots, newest first. */
+export const listVersions = (noteId: string): Promise<NoteVersion[]> =>
+  apiRequest<NoteVersion[]>(`/notes/${noteId}/versions`)
+
+/** One snapshot as a .txt file; the note itself is not changed (FR-022). */
+export async function downloadVersion(noteId: string, versionId: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await apiRequest<Response>(`/notes/${noteId}/versions/${versionId}`, { raw: true })
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'note-version.txt'
+  return { blob: await response.blob(), filename }
+}

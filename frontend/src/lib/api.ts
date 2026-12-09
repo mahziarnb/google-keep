@@ -105,6 +105,8 @@ export interface RequestOptions {
   signal?: AbortSignal
   /** Let the request finish after the page is closed (pagehide). */
   keepalive?: boolean
+  /** Return the Response itself (a file download), not its JSON body. */
+  raw?: boolean
 }
 
 /** Call the API and return the parsed JSON body (or null for 204). */
@@ -142,6 +144,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
   }
 
   if (!response.ok) throw await toApiError(response)
+  if (options.raw) return response as T
   if (response.status === 204) return null as T
   return (await response.json()) as T
 }

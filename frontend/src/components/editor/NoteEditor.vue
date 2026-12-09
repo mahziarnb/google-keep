@@ -19,9 +19,11 @@
 // new note. Opened with a draft, the editor shows the draft, not the
 // server's text, and sends it at once.
 //
-// Not here yet: colour, images, labels and archive (P6, P7), the "more"
-// menu with history (P5-T08), editing checklist items (P6-T08: shown
-// read-only for now).
+// The "more" menu (⋮) holds the version history (P5-T08, FR-022); its
+// other items (convert, copy, trash) come with their own tasks.
+//
+// Not here yet: colour, images, labels and archive (P6, P7), editing
+// checklist items (P6-T08: shown read-only for now).
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -31,6 +33,7 @@ import { noteExtensions } from '../../lib/editorExtensions'
 import { errorMessage } from '../../lib/errors.fa'
 import type { NoteDraft } from '../../lib/drafts'
 import { NOTE_COLOR_BG_CLASS } from '../../lib/notePalette'
+import VersionHistory from './VersionHistory.vue'
 import { setPinned, type Note } from '../../lib/notes'
 import { NoteSession, type CloseResult, type Draft } from '../../lib/noteSession'
 
@@ -242,6 +245,46 @@ async function togglePin(): Promise<void> {
   pinBusy.value = false
 }
 
+// --- More menu and version history (FR-022) ----------------------------------
+
+const moreOpen = ref(false)
+const historyOpen = ref(false)
+let moreButton: HTMLElement | null = null
+
+function toggleMore(event: MouseEvent): void {
+  moreButton = event.currentTarget as HTMLElement
+  moreOpen.value = !moreOpen.value
+  if (moreOpen.value) {
+    void nextTick(() => {
+      const items = panel.value?.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]') ?? []
+      ;[...items].find((el) => el.offsetParent !== null)?.focus()
+    })
+  }
+}
+
+/** A click outside the open menu closes it. */
+function onPointerDown(event: PointerEvent): void {
+  if (!moreOpen.value) return
+  const target = event.target as Node
+  const inMenu = [...(panel.value?.querySelectorAll('[role="menu"]') ?? [])].some((m) => m.contains(target))
+  if (!inMenu && !moreButton?.contains(target)) moreOpen.value = false
+}
+
+function closeMore(): void {
+  moreOpen.value = false
+  moreButton?.focus()
+}
+
+function openHistory(): void {
+  moreOpen.value = false
+  historyOpen.value = true
+}
+
+function closeHistory(): void {
+  historyOpen.value = false
+  moreButton?.focus()
+}
+
 // --- Leaving -----------------------------------------------------------------
 
 let closed = false
@@ -277,8 +320,10 @@ const FOCUSABLE =
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault()
-    // The conflict needs an answer; Escape does not skip it.
-    if (!conflict.value) void close()
+    // The conflict needs an answer; Escape does not skip it. An open menu
+    // closes first.
+    if (moreOpen.value) closeMore()
+    else if (!conflict.value) void close()
     return
   }
   if (event.key !== 'Tab' || !panel.value) return
@@ -308,6 +353,7 @@ onMounted(async () => {
   document.documentElement.classList.add('overflow-hidden')
   window.addEventListener('pagehide', onPageHide)
   window.addEventListener('online', onOnline)
+  document.addEventListener('pointerdown', onPointerDown)
   await nextTick()
   // A new note starts in the title; an existing one at the end of its text.
   // A draft from an earlier session goes out at once (FR-016 step 3).
@@ -323,6 +369,7 @@ onBeforeUnmount(() => {
   document.documentElement.classList.remove('overflow-hidden')
   window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('online', onOnline)
+  document.removeEventListener('pointerdown', onPointerDown)
   editor.value?.destroy() // the undo history ends with the editor (FR-019)
   opener?.focus()
 })
@@ -517,7 +564,7 @@ defineExpose({ close, session })
         </button>
       </div>
 
-      <!-- Mobile bottom bar: last edit, undo, redo. -->
+      <!-- Mobile bottom bar: last edit, undo, redo, more. -->
       <div class="flex items-center border-t border-black/10 px-1.5 pt-1 pb-4 md:hidden">
         <span class="flex-1 text-center text-xs text-text-muted">
           <template v-if="editedAt">ویرایش: {{ formatTime(editedAt) }}</template>
@@ -537,10 +584,72 @@ defineExpose({ close, session })
             <AppIcon name="redo" :size="20" />
           </button>
         </template>
+        <div v-if="current" class="relative">
+          <button
+            type="button"
+            aria-label="گزینه‌های بیشتر"
+            title="گزینه‌های بیشتر"
+            aria-haspopup="menu"
+            :aria-expanded="moreOpen"
+            class="tool-round size-11"
+            @click="toggleMore"
+          >
+            <AppIcon name="more" :size="20" />
+          </button>
+          <ul
+            v-if="moreOpen"
+            role="menu"
+            aria-label="گزینه‌های بیشتر"
+            class="absolute bottom-full end-0 z-20 mb-1 min-w-52 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+          >
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                @click="openHistory"
+              >
+                <AppIcon name="history" :size="18" class="text-text-secondary" />
+                تاریخچه نسخه‌ها
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <!-- Desktop footer: last edit, status, close. -->
       <div class="hidden items-center gap-0.5 px-2.5 pt-1.5 pb-2.5 md:flex">
+          <div v-if="current" class="relative">
+            <button
+              type="button"
+              aria-label="گزینه‌های بیشتر"
+              title="گزینه‌های بیشتر"
+              aria-haspopup="menu"
+              :aria-expanded="moreOpen"
+              class="tool-round "
+              @click="toggleMore"
+            >
+              <AppIcon name="more" :size="18" />
+            </button>
+            <ul
+              v-if="moreOpen"
+              role="menu"
+              aria-label="گزینه‌های بیشتر"
+              class="absolute bottom-full start-0 z-20 mb-1 min-w-52 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+            >
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                  @click="openHistory"
+                >
+                  <AppIcon name="history" :size="18" class="text-text-secondary" />
+                  تاریخچه نسخه‌ها
+                </button>
+              </li>
+            </ul>
+          </div>
         <span class="flex-1" />
         <span v-if="editedAt" class="ms-3 text-xs text-text-muted">ویرایش: {{ formatDateTime(editedAt) }}</span>
         <span
@@ -562,6 +671,8 @@ defineExpose({ close, session })
           بستن
         </button>
       </div>
+
+      <VersionHistory v-if="historyOpen && current" :note="current" @close="closeHistory" />
 
       <!-- Conflict (Dialogs mockup, FR-017 / UC-003): over the editor. -->
       <div

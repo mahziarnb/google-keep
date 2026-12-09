@@ -320,3 +320,29 @@ describe('save errors and conflicts (P5-T12)', () => {
     expect(server.headers[0]?.['If-Match']).toBe('"3"')
   })
 })
+
+describe('more menu (P5-T08)', () => {
+  it('test_fr022_more_menu_opens_version_history', async () => {
+    fakeServer({ 'GET /api/notes/n1/versions': () => json(200, []) })
+    const wrapper = await mountEditor(note())
+    const more = wrapper.findAll('button[aria-label="گزینه‌های بیشتر"]')
+    expect(more.length).toBeGreaterThan(0)
+    await more[0]!.trigger('click')
+    const item = wrapper.find('[role="menu"] [role="menuitem"]')
+    expect(item.text()).toBe('تاریخچه نسخه‌ها')
+    await item.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[aria-labelledby="history-title"]').exists()).toBe(true)
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    // Escape closes the history, not the editor.
+    await wrapper.find('[aria-labelledby="history-title"]').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[aria-labelledby="history-title"]').exists()).toBe(false)
+    expect(wrapper.emitted('closed')).toBeUndefined()
+  })
+
+  it('test_fr022_no_history_for_a_new_note', async () => {
+    fakeServer({})
+    const wrapper = await mountEditor(null)
+    expect(wrapper.find('button[aria-label="گزینه‌های بیشتر"]').exists()).toBe(false)
+  })
+})

@@ -13,9 +13,11 @@ export type IconName =
   | 'cloud-check'
   | 'close'
   | 'crop'
+  | 'download'
   | 'eye'
   | 'eye-off'
   | 'grid'
+  | 'history'
   | 'list'
   | 'logout'
   | 'menu'
@@ -65,6 +67,8 @@ const PATHS: Record<IconName, string[]> = {
   redo: ['M9 14L4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'],
   user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M4.5 20a7.5 7.5 0 0 1 15 0'],
   more: ['M12 5.5v.1', 'M12 12v.1', 'M12 18.5v.1'],
+  history: ['M3.5 12a8.5 8.5 0 1 0 2.8-6.3', 'M3.5 4v5h5', 'M12 8v4l3 2'],
+  download: ['M12 4v11', 'M7.5 10.5 12 15l4.5-4.5', 'M5 19.5h14'],
   note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
   refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
   search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'm16 16 4 4'],
