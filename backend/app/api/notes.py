@@ -1,6 +1,8 @@
 """Note endpoints (P5-T01: FR-015, BR-011, BR-012, NFR-010).
 
-POST /api/notes             create a note; 201 with ETag: "1"
+POST /api/notes             create a note; 201 with ETag: "1". JSON, or multipart
+                            (file, title, content_html) for a new note whose first
+                            content is an image (P6-T03, design document 4.7)
 GET  /api/notes             the active board: {pinned: [...], others: [...]}, no paging
 GET  /api/notes/{note_id}   one note, with ETag: "<version>" (design document 4.3)
 PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or the
@@ -12,6 +14,9 @@ POST /api/notes/{note_id}/unpin   If-Match; top of Others
 POST /api/notes/{note_id}/convert  If-Match; {to_type}: TEXT <-> CHECKLIST (FR-024)
 POST /api/notes/{note_id}/move    {previous_id}: right after that card, or first
                                   when null; no If-Match (FR-021)
+POST   /api/notes/{note_id}/images             If-Match; multipart field "file"
+GET    /api/notes/{note_id}/images/{image_id}  the image, owner only (ADR-003)
+DELETE /api/notes/{note_id}/images/{image_id}  If-Match
 POST /api/notes/{note_id}/versions/flush         snapshot on leaving the editor
 GET  /api/notes/{note_id}/versions               history, newest first
 GET  /api/notes/{note_id}/versions/{version_id}  one snapshot as a .txt file
@@ -25,16 +30,25 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, File, Header, Request, Response, UploadFile
 from fastapi.responses import Response as RawResponse
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import UploadFile as StarletteUploadFile
 
+from app.core.body_limit import FILE_LIMIT_BYTES
 from app.core.errors import AppError
 from app.db import get_session
 from app.domain.notes import ItemIn, ItemPatch
 from app.security.deps import CurrentUser, current_user
 from app.services.convert import convert_note
+from app.services.note_images import (
+    add_image,
+    create_note_with_image,
+    open_image,
+    remove_image,
+)
 from app.services.notes import (
     NoteView,
     create_note,
@@ -46,6 +60,7 @@ from app.services.notes import (
     update_content,
 )
 from app.services.versions import flush_on_exit, list_versions, version_file
+from app.storage.base import StorageService, get_storage
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -118,6 +133,12 @@ class ItemOut(BaseModel):
     sort_order: int
 
 
+class ImageOut(BaseModel):
+    id: uuid.UUID
+    mime_type: str
+    size_bytes: int
+
+
 class NoteOut(BaseModel):
     id: uuid.UUID
     note_type: str
@@ -130,6 +151,8 @@ class NoteOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     items: list[ItemOut]
+    # Display order; each is served by GET .../images/{id} (P6-T03).
+    images: list[ImageOut]
 
 
 class BoardOut(BaseModel):
@@ -152,6 +175,9 @@ def note_out(view: NoteView) -> NoteOut:
         items=[
             ItemOut(id=i.id, text=i.text, is_checked=i.is_checked, sort_order=i.sort_order)
             for i in view.items
+        ],
+        images=[
+            ImageOut(id=i.id, mime_type=i.mime_type, size_bytes=i.size_bytes) for i in view.images
         ],
     )
 
@@ -178,21 +204,54 @@ def expected_version(if_match: str | None = Header(default=None, alias="If-Match
     return int(match.group(1))
 
 
+async def _read_upload(file: StarletteUploadFile) -> bytes:
+    # One byte more than the limit is enough to know it is too large.
+    return await file.read(FILE_LIMIT_BYTES + 1)
+
+
 @router.post("", status_code=201)
 async def create(
-    body: NoteCreateIn,
+    request: Request,
     response: Response,
     user: CurrentUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
+    storage: StorageService = Depends(get_storage),
 ) -> NoteOut:
-    view = await create_note(
-        session,
-        user.id,
-        note_type=body.note_type,
-        title=body.title,
-        content_html=body.content_html,
-        items=[ItemIn(i.text, i.is_checked) for i in body.items],
-    )
+    """JSON (NoteCreateIn), or multipart with a first image (design document 4.7)."""
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        file = form.get("file")
+        title = form.get("title", "")
+        content_html = form.get("content_html")
+        if (
+            not isinstance(file, StarletteUploadFile)
+            or not isinstance(title, str)
+            or not (content_html is None or isinstance(content_html, str))
+            or set(form.keys()) - {"file", "title", "content_html"}
+        ):
+            raise AppError(422, "VALIDATION_ERROR")
+        view = await create_note_with_image(
+            session,
+            storage,
+            user.id,
+            title=title,
+            content_html=content_html,
+            data=await _read_upload(file),
+        )
+    else:
+        try:
+            body = NoteCreateIn.model_validate_json(await request.body())
+        except ValidationError as exc:
+            raise AppError(422, "VALIDATION_ERROR") from exc
+        view = await create_note(
+            session,
+            user.id,
+            note_type=body.note_type,
+            title=body.title,
+            content_html=body.content_html,
+            items=[ItemIn(i.text, i.is_checked) for i in body.items],
+        )
     response.headers["ETag"] = etag(view.version)
     return note_out(view)
 
@@ -315,6 +374,57 @@ async def move(
     session: AsyncSession = Depends(get_session),
 ) -> NoteOut:
     view = await move_note(session, user.id, note_id, body.previous_id)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.post("/{note_id}/images")
+async def upload_image(
+    note_id: uuid.UUID,
+    response: Response,
+    file: UploadFile = File(...),
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+    storage: StorageService = Depends(get_storage),
+) -> NoteOut:
+    view = await add_image(session, storage, user.id, note_id, version, await _read_upload(file))
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.get("/{note_id}/images/{image_id}")
+async def image(
+    note_id: uuid.UUID,
+    image_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    storage: StorageService = Depends(get_storage),
+) -> StreamingResponse:
+    stream, media_type = await open_image(session, storage, user.id, note_id, image_id)
+    return StreamingResponse(
+        stream,
+        media_type=media_type,
+        headers={
+            # An image never changes under its id; only this browser keeps it.
+            "Cache-Control": "private, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
+        },
+    )
+
+
+@router.delete("/{note_id}/images/{image_id}")
+async def delete_image(
+    note_id: uuid.UUID,
+    image_id: uuid.UUID,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+    storage: StorageService = Depends(get_storage),
+) -> NoteOut:
+    view = await remove_image(session, storage, user.id, note_id, image_id, version)
     response.headers["ETag"] = etag(view.version)
     return note_out(view)
 

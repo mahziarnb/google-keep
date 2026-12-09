@@ -36,6 +36,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   BODY_AND_ITEMS: 'یادداشت نمی‌تواند هم متن و هم چک‌لیست داشته باشد.',
   CHECKLIST_TOO_MANY_ITEMS: 'چک‌لیست حداکثر ۲۰۰ آیتم دارد.',
   CHECKLIST_ITEM_TOO_LONG: 'هر آیتم چک‌لیست حداکثر ۵۰۰ کاراکتر است.',
+  CHECKLIST_ITEM_NOT_FOUND: 'این آیتم دیگر در چک‌لیست نیست.',
   // Images (design document 4.10)
   FILE_TOO_LARGE: 'حجم فایل بیش از ۵ مگابایت است.',
   UNSUPPORTED_IMAGE_TYPE: 'این نوع فایل پشتیبانی نمی‌شود.',
@@ -43,6 +44,9 @@ export const ERROR_MESSAGES: Record<string, string> = {
   IMAGE_NOT_SQUARE: 'تصویر پروفایل باید مربع باشد.',
   IMAGE_DIMENSIONS_TOO_LARGE: 'ابعاد تصویر حداکثر ۴۰۹۶ در ۴۰۹۶ پیکسل است.',
   AVATAR_NOT_FOUND: 'تصویر پروفایل پیدا نشد.',
+  TOO_MANY_IMAGES: 'هر یادداشت حداکثر ۵ تصویر دارد.',
+  IMAGES_TOTAL_TOO_LARGE: 'حجم کل تصاویر یادداشت حداکثر ۲۰ مگابایت است.',
+  IMAGE_NOT_FOUND: 'تصویر پیدا نشد.',
   // Account fields (BR-001 to BR-004)
   INVALID_NAME:
     'نام باید ۲ تا ۵۰ حرف باشد و فقط حروف فارسی یا انگلیسی، فاصله، نیم‌فاصله، خط تیره و آپاستروف داشته باشد.',
