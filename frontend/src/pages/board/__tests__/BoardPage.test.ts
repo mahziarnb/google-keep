@@ -358,17 +358,26 @@ describe('editor on the board (P5-T11)', () => {
     expect(titles(wrapper)).toEqual(['خرید', 'قدیمی'])
   })
 
-  it('test_fr025_card_shows_first_image', async () => {
-    const withImage = note({
-      images: [
-        { id: 'm1', mime_type: 'image/jpeg', size_bytes: 1 },
-        { id: 'm2', mime_type: 'image/jpeg', size_bytes: 1 },
-      ],
-    })
+  it('test_fr025_card_shows_one_image_edge_to_edge', async () => {
+    const withImage = note({ images: [{ id: 'm1', mime_type: 'image/jpeg', size_bytes: 1 }] })
     fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: [withImage] }) })
     await mountBoard()
     const imgs = [...document.querySelectorAll('article img')]
     expect(imgs.map((i) => i.getAttribute('src'))).toEqual([`/api/notes/${withImage.id}/images/m1`])
+  })
+
+  it('test_fr025_card_shows_all_images_in_tidy_rows', async () => {
+    const image = (k: number) => ({ id: `m${k}`, mime_type: 'image/jpeg', size_bytes: 1 })
+    const notes = [2, 3, 4, 5].map((count) => note({ title: `${count}`, images: Array.from({ length: count }, (_, k) => image(k + 1)) }))
+    fakeServer({ 'GET /api/notes': () => json(200, { pinned: [], others: notes }) })
+    await mountBoard()
+    // Images per row: 2 → 2, 3 → 3, 4 → 2 + 2, 5 → 2 + 3; all in order.
+    const layout = [...document.querySelectorAll('[data-testid="card-images"]')].map((grid) =>
+      [...grid.children].map((row) => row.querySelectorAll('img').length),
+    )
+    expect(layout).toEqual([[2], [3], [2, 2], [2, 3]])
+    const last = [...document.querySelectorAll('[data-testid="card-images"]')][3]!
+    expect([...last.querySelectorAll('img')].map((i) => i.getAttribute('src')?.split('/').pop())).toEqual(['m1', 'm2', 'm3', 'm4', 'm5'])
   })
 
   it('test_fr025_note_with_image_button_creates_note', async () => {
