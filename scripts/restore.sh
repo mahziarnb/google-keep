@@ -94,6 +94,14 @@ step "replace user files ($STORAGE)"
 mkdir -p "$STORAGE"
 find "$STORAGE" -mindepth 1 -delete
 tar -C "$STORAGE" -xf - < "$WORK/storage.tar"
+# On a Linux server the files must belong to the user the api image runs as
+# (backend/Dockerfile); a bundle made on another machine, such as the
+# Windows laptop, carries that machine's owners. Only root can change them.
+if [ "$(uname -s)" = Linux ] && [ "$(id -u)" = 0 ]; then
+  owner="$("${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh api -c 'echo "$(id -u):$(id -g)"' | tr -d '\r')"
+  [[ "$owner" =~ ^[0-9]+:[0-9]+$ ]] || die "could not read the app user of the api image"
+  chown -R "$owner" "$STORAGE"
+fi
 
 step "migrate"
 "${COMPOSE[@]}" run --rm migrate

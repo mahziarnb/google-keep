@@ -84,8 +84,8 @@
 | P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `APPROVED` | P8-T02، P8-T03 |
 | P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `APPROVED` | P8-T04 |
 | P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `APPROVED` | P8-T04، P1-T12 |
-| P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `REVIEW REQUIRED` | P9-T01 |
-| P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `NOT STARTED` | P9-T02 |
+| P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `APPROVED` | P9-T01 |
+| P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `REVIEW REQUIRED` | P9-T02 |
 | P9-T04 | انتشار MVP | P9 | بالا | S | `NOT STARTED` | P9-T03 |
 
 ## فاز P0: مستندات و کنترل پروژه
@@ -1796,7 +1796,7 @@
 
 ### P9-T02: آزمون Production روی کامپیوتر شخصی
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** اجرای کامل `compose.prod.yaml` روی localhost، بررسی Healthcheckها، Restart، محدودیت لاگ و نبود `/api/docs`.
 - **فاز:** P9، آماده‌سازی استقرار
 - **اولویت:** بالا | **اندازه:** S
@@ -1812,10 +1812,11 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P9-T01 با دستور مالک محصول.
   - 2026-12-11 — `IN PROGRESS` → `REVIEW REQUIRED` — Stack پروداکشن (`barg-prod`) روی localhost اجرا و چک‌لیست ۱۳ بندی در `docs/production-test.md` ثبت شد: Healthcheckها، Restart پس از خاموشی هر سرویس، لاگ `10m×3`، یک پروسه Uvicorn، نبود `/api/docs` و پورت دیتابیس، هدرها، سرو فایل فقط از API. F-03: نگهبان CSP تازه در `e2e/tests/fixtures.ts` یک `eval` داخل `vuedraggable` را پیدا کرد؛ با افزونه Build در `frontend/vite.config.ts` رفع شد (A-49 گزینه الف با تأیید مالک محصول). سپس E2E روی پروداکشن و Development، هر کدام ۵۲ از ۵۲ در چهار مرورگر. `scripts/e2e` با `E2E_ENV_FILE` و `E2E_COMPOSE_FILES` روی Stack دیگر هم اجرا می‌شود. `scripts/check` سبز.
+  - 2026-12-11 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول A-49 (گزینه الف) را تأیید و PR شماره ۶۲ را Merge کرد (merge `dffe286`، CI سبز).
 
 ### P9-T03: Runbook استقرار روی VPS
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** راهنمای گام‌به‌گام انتقال به VPS، فایروال، DNS، `.env` تولید، Backup زمان‌بندی‌شده و نسخه خارج از سرور.
 - **فاز:** P9، آماده‌سازی استقرار
 - **اولویت:** متوسط | **اندازه:** S
@@ -1828,7 +1829,9 @@
   - بازبینی دستی
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تأیید محتوا
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-11 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P9-T02 با دستور مالک محصول.
+  - 2026-12-11 — `IN PROGRESS` → `REVIEW REQUIRED` — `docs/deploy-runbook.md`: DNS، فایروال `ufw` (22، 80، 443)، نصب Docker از راهنمای رسمی، گرفتن کد (Deploy key برای مخزن خصوصی)، پوشه‌ها و `.env` تولید، اولین اجرا و گواهی Let's Encrypt، انتقال داده لپ‌تاپ با Backup و Restore، آزمون دستی، cron بکاپ روزانه، کپی هفتگی بیرون از سرور با `scp`، Restore آزمایشی ماهانه، آزمون Restart سرور، به‌روزرسانی نسخه. `scripts/restore.sh` روی لینوکس مالک فایل‌ها را به کاربر ایمیج api برمی‌گرداند (بسته ساخته‌شده روی ویندوز). `scripts/check` سبز. آزمون واقعی Runbook با خود مالک محصول روی سرور است.
 
 ### P9-T04: انتشار MVP
 

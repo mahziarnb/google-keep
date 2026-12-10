@@ -126,6 +126,8 @@
 - 2026-12-10 — اسکریپت‌های `scripts/backup.sh` و `scripts/restore.sh` (ADR-009، A-48)، راهنما و گزارش Restore آزمایشی موفق در `docs/backup-restore.md`، متغیرهای `BACKUP_DIR`، `BACKUP_KEEP_DAILY` و `BACKUP_PASSPHRASE_FILE` در `.env.example` و `backups/` در `.gitignore` (P9-T01، منتظر بازبینی).
 - 2026-12-10 — P9-T01 با PR شماره ۶۱ Merge (merge `8fe529f`) و `APPROVED` شد؛ A-48 گزینه الف تأیید شد.
 - 2026-12-11 — آزمون Production روی کامپیوتر شخصی و گزارش `docs/production-test.md`؛ نگهبان CSP در همه تست‌های E2E (`e2e/tests/fixtures.ts`)؛ رفع نقض CSP ناشی از `eval` داخل `vuedraggable` با افزونه Build در `frontend/vite.config.ts` (F-03، A-49)؛ اجرای `scripts/e2e` روی Stack دیگر با `E2E_ENV_FILE` و `E2E_COMPOSE_FILES` (P9-T02، منتظر بازبینی).
+- 2026-12-11 — P9-T02 با PR شماره ۶۲ Merge (merge `dffe286`) و `APPROVED` شد؛ A-49 گزینه الف تأیید شد.
+- 2026-12-11 — Runbook استقرار روی VPS در `docs/deploy-runbook.md`؛ `scripts/restore.sh` روی لینوکس مالک فایل‌ها را به کاربر ایمیج api برمی‌گرداند (P9-T03، منتظر بازبینی).
 
 ## 2026-12-08 — مستندات معماری و طراحی
 
