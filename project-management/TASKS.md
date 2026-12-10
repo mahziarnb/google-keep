@@ -86,7 +86,7 @@
 | P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `APPROVED` | P8-T04، P1-T12 |
 | P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `APPROVED` | P9-T01 |
 | P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `APPROVED` | P9-T02 |
-| P9-T04 | انتشار MVP | P9 | بالا | S | `REVIEW REQUIRED` | P9-T03 |
+| P9-T04 | انتشار MVP | P9 | بالا | S | `APPROVED` | P9-T03 |
 
 ## فاز P0: مستندات و کنترل پروژه
 
@@ -1836,7 +1836,7 @@
 
 ### P9-T04: انتشار MVP
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** چک‌لیست انتشار، به‌روزرسانی CHANGELOG و تگ `v1.0.0-mvp`.
 - **فاز:** P9، آماده‌سازی استقرار
 - **اولویت:** بالا | **اندازه:** S
@@ -1852,3 +1852,4 @@
 - **تاریخچه:**
   - 2026-12-11 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P9-T03 با دستور مالک محصول.
   - 2026-12-11 — `IN PROGRESS` → `REVIEW REQUIRED` — چک‌لیست انتشار `docs/release-checklist.md` (دروازه‌های G0 تا G8 عبور، G9 منتظر تأیید؛ کیفیت و آزمون؛ کارهای بعد از استقرار: D-09، A-37، اجرای Runbook)؛ بخش `[Unreleased]` در CHANGELOG به `[v1.0.0-mvp]` تبدیل شد؛ G5 که در CHANGELOG جا مانده بود ثبت شد. تگ `v1.0.0-mvp` پس از Merge و تأیید G9 طبق A-50 (گزینه الف، تأییدشده) ساخته می‌شود. `scripts/check` سبز.
+  - 2026-12-11 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۶۴ را Merge کرد (merge `c453c7a`) و دروازه G9 و انتشار را در گفتگو تأیید کرد؛ تگ `v1.0.0-mvp` روی `c453c7a` ساخته شد (A-50).
