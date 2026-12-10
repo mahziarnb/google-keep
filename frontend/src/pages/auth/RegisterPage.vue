@@ -283,8 +283,8 @@ async function submitPassword(): Promise<void> {
     <div v-if="accountExists" role="alert" class="rounded-control bg-error-bg px-4 py-3 text-sm text-error">
       <p>{{ errorMessage('ACCOUNT_EXISTS') }}</p>
       <p class="mt-2 flex gap-4 font-bold">
-        <RouterLink :to="{ name: 'login' }" class="text-primary underline">ورود</RouterLink>
-        <RouterLink :to="{ name: 'recovery' }" class="text-primary underline">بازیابی رمز عبور</RouterLink>
+        <RouterLink :to="{ name: 'login' }" class="inline-flex min-h-11 items-center md:min-h-0 text-primary underline">ورود</RouterLink>
+        <RouterLink :to="{ name: 'recovery' }" class="inline-flex min-h-11 items-center md:min-h-0 text-primary underline">بازیابی رمز عبور</RouterLink>
       </p>
     </div>
 
@@ -330,7 +330,7 @@ async function submitPassword(): Promise<void> {
 
     <p v-if="!editing" class="text-center text-[13px] text-text-secondary">
       حساب دارید؟
-      <RouterLink :to="{ name: 'login' }" class="font-bold text-primary hover:text-primary-dark">ورود</RouterLink>
+      <RouterLink :to="{ name: 'login' }" class="inline-flex min-h-11 items-center md:min-h-0 font-bold text-primary hover:text-primary-dark">ورود</RouterLink>
     </p>
     <button
       v-else

@@ -222,7 +222,7 @@ async function submitPassword(): Promise<void> {
     </form>
 
     <p class="text-[13px] text-text-secondary">پس از تعیین رمز جدید، از همه دستگاه‌ها خارج می‌شوید.</p>
-    <RouterLink :to="{ name: 'login' }" class="self-center text-[13px] font-bold text-primary underline hover:text-primary-dark">
+    <RouterLink :to="{ name: 'login' }" class="inline-flex min-h-11 items-center md:min-h-0 self-center text-[13px] font-bold text-primary underline hover:text-primary-dark">
       بازگشت به ورود
     </RouterLink>
   </div>

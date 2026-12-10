@@ -940,7 +940,7 @@ defineExpose({ close, session })
               :aria-label="`حذف برچسب ${label.name} از یادداشت`"
               :title="`حذف برچسب ${label.name} از یادداشت`"
               :disabled="labelBusy"
-              class="inline-flex size-5 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-primary"
+              class="-my-3 inline-flex size-11 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-primary md:my-0 md:size-5"
               @click="setLabel(label.id, false)"
             >
               <AppIcon name="close" :size="12" />
