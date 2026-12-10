@@ -175,7 +175,9 @@ class RateLimiter:
                     continue
                 self._drop_old(hits, now, rate.window_seconds)
                 if len(hits) >= rate.limit:
-                    wait = hits[0] + rate.window_seconds - now
+                    # (hits[0] - now) first: a large monotonic clock value plus the
+                    # window, minus now, can round up past the window and add a second.
+                    wait = (hits[0] - now) + rate.window_seconds
                     retry_after = max(retry_after, max(1, math.ceil(wait)))
             if retry_after:
                 raise AppError(

@@ -82,7 +82,7 @@
 | P8-T02 | بررسی امنیت | P8 | بالا | M | `APPROVED` | P8-T01 |
 | P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `APPROVED` | P8-T01 |
 | P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `APPROVED` | P8-T02، P8-T03 |
-| P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `REVIEW REQUIRED` | P8-T04 |
+| P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `APPROVED` | P8-T04 |
 | P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `NOT STARTED` | P8-T04، P1-T12 |
 | P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `NOT STARTED` | P9-T01 |
 | P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `NOT STARTED` | P9-T02 |
@@ -1754,7 +1754,7 @@
 
 ### P8-T05: داده نمونه برای دمو
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** اسکریپت ساخت یک کاربر نمونه با چند یادداشت متنی، چک‌لیست، برچسب و رنگ.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** پایین | **اندازه:** S
@@ -1772,6 +1772,7 @@
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/scripts/seed.py` (اجرا با `uv run python -m scripts.seed`): کاربر نمونه با ۷ یادداشت (متنی، چک‌لیست، چهار رنگ و بیشتر، دو پین، یک آرشیو) و ۳ برچسب، از طریق سرویس‌های API. اجرای دوباره چیزی نمی‌سازد. فقط با `APP_ENV=development` اجرا می‌شود (A-47 گزینه الف، تأییدشده). تست‌ها: `test_seed_idempotent` و `test_seed_covers_text_checklist_labels_colours_pin_archive` در `backend/tests/test_seed.py`. روی دیتابیس Development اجرا و با ورود در مرورگر دیده شد. `scripts` به فایل‌های mypy اضافه شد. `scripts/check` سبز.
 
 ## فاز P9: آماده‌سازی استقرار
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول A-47 (گزینه الف) را تأیید و PR شماره ۵۹ را Merge کرد (merge `54bbe61`، CI سبز).
 
 ### P9-T01: اسکریپت‌های Backup و Restore
 
