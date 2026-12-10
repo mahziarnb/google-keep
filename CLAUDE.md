@@ -96,6 +96,11 @@ CA, are in `docs/dev-setup.md`.
 The database is published only on `127.0.0.1:${DB_HOST_PORT}`; set
 `DB_HOST_PORT=5433` when PostgreSQL already runs on 5432 (ADR-014).
 
+End-to-end tests (UC-001 to UC-006, Playwright in `e2e/`, needs the
+Development stack running and Node 22+): `scripts/e2e`. It restarts the `api`
+container first to clear the in-memory rate-limit counters (A-44); see
+`docs/dev-setup.md`, section 7.
+
 Production: `docker compose -f compose.yaml -f compose.prod.yaml up -d --build`.
 There is no `web` service; the proxy image (`docker/caddy/Dockerfile`) builds
 the frontend and serves it. Running it locally next to Development is
