@@ -72,8 +72,8 @@
 | P6-T09 | تصاویر یادداشت (فرانت‌اند) | P6 | بالا | M | `APPROVED` | P6-T03، P5-T11 |
 | P6-T10 | رنگ، برچسب‌ها، هشتگ و نمای برچسب (فرانت‌اند) | P6 | بالا | M | `APPROVED` | P6-T06، P6-T04، P6-T07، P5-T09 |
 | P6-T11 | چیدمان شبکه‌ای تصاویر روی کارت (فرانت‌اند) | P6 | متوسط | S | `APPROVED` | P6-T09 |
-| P7-T01 | جست‌وجو و فیلتر (API) | P7 | بالا | M | `REVIEW REQUIRED` | P6-T06 |
-| P7-T02 | آرشیو و خروج از آرشیو (API) | P7 | بالا | S | `NOT STARTED` | P5-T05 |
+| P7-T01 | جست‌وجو و فیلتر (API) | P7 | بالا | M | `APPROVED` | P6-T06 |
+| P7-T02 | آرشیو و خروج از آرشیو (API) | P7 | بالا | S | `REVIEW REQUIRED` | P5-T05 |
 | P7-T03 | سطل زباله، بازیابی و حذف دائمی (API) | P7 | بالا | M | `NOT STARTED` | P7-T02، P6-T03 |
 | P7-T04 | Jobهای Worker | P7 | بالا | M | `NOT STARTED` | P7-T03، P1-T09 |
 | P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T01، P6-T10 |
@@ -1530,7 +1530,7 @@
 
 ### P7-T01: جست‌وجو و فیلتر (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** جست‌وجوی Partial Match با نرمال‌سازی ي/ك روی عنوان، متن و چک‌لیست (بدون Trash)، فیلتر نوع، برچسب، رنگ و لینک، ترکیب AND و OR، مرتب‌سازی با `updated_at` نزولی.
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** M
@@ -1549,16 +1549,17 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از تأیید G6 و اجازه مالک محصول در گفتگو.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `GET /api/search` با پارامترهای `q`، `type` (CHECKLIST، IMAGE، LINK)، `label_id` و `color` (A-39)؛ سرویس `backend/app/services/search.py`. متن با `normalize_persian_search` دو طرف و Escape کردن `% _ \`؛ فیلتر لینک با الگوی `(https?://|www\.)` روی عنوان، متن ساده و آیتم‌ها؛ AND بین دسته‌ها و OR درون هر دسته؛ فقط ACTIVE و ARCHIVED؛ ترتیب `updated_at` و `id` نزولی؛ بدون صفحه‌بندی. ۱۴ تست در `backend/tests/test_search.py`؛ `scripts/check` سبز.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR #49 را Merge کرد (merge `322a853`، CI سبز؛ یک تست تصویر پس از رد شدن در CI اصلاح شد).
 
 ### P7-T02: آرشیو و خروج از آرشیو (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** آرشیو با `is_pinned=false`، خروج از آرشیو به بالای بخش، پین یادداشت آرشیوشده.
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** S
 - **وابستگی‌ها:** P5-T05
 - **نیازمندی‌های مرتبط:** FR-030، BR-024، BR-013، BR-023، UC-006
-- **فایل‌های مرتبط:** `backend/app/api/notes.py`
+- **فایل‌های مرتبط:** `backend/app/api/notes.py`، `backend/app/services/notes.py`
 - **معیار پذیرش:**
   - همه قواعد BR-024
   - آرشیو و خروج از آرشیو: `version` بررسی و یک واحد افزایش می‌یابد، `updated_at` تغییر نمی‌کند، Snapshot ساخته نمی‌شود
@@ -1569,7 +1570,9 @@
   - `test_uc006_archive_unpins`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T01 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/notes/{id}/archive` و `/unarchive` با `If-Match` (هم‌شکل pin و unpin)؛ سرویس `set_archived`. آرشیو: `ARCHIVED` و `is_pinned=false` و بالای بخش آرشیو؛ خروج از آرشیو: `ACTIVE` و `is_pinned=false` و بالای Others؛ `version` یکی زیاد می‌شود، `updated_at` ثابت می‌ماند و Snapshot ساخته نمی‌شود؛ حالت تکراری هیچ تغییری نمی‌دهد؛ یادداشت سطل زباله `409 NOTE_IS_TRASHED`؛ یادداشت کاربر دیگر `404`. فهرست آرشیو `GET /api/notes/archived` (A-40) با پاسخ `{notes}` و ترتیب `sort_order`، `created_at`، `id` نزولی (سند طراحی ۴.۲). ۱۵ تست در `backend/tests/test_notes_archive.py`؛ `scripts/check` سبز.
 
 ### P7-T03: سطل زباله، بازیابی و حذف دائمی (API)
 
