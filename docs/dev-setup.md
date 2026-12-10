@@ -155,3 +155,19 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d
    - **آیفون:** فایل را باز کنید تا Profile دانلود شود؛ Settings ← Profile Downloaded ← Install. بعد Settings ← General ← About ← Certificate Trust Settings و اعتماد کامل به این گواهی را روشن کنید.
 5. در مرورگر گوشی `https://<IP>` را باز کنید و وارد شوید.
 6. پس از آزمون، `.env` را به `localhost` برگردانید و دوباره `up -d` بزنید. در صورت تمایل گواهی را از گوشی و قانون فایروال را حذف کنید (`Remove-NetFirewallRule -DisplayName "Barg dev 443"`).
+
+## ۷. تست‌های End-to-End (P8-T01)
+
+سناریوهای UC-001 تا UC-006 با Playwright روی Stack کامل Development اجرا می‌شوند (پوشه `e2e/`، تصمیم A-44). پیش‌نیاز: Stack بالا باشد (بخش ۲) و Node 22 یا جدیدتر نصب باشد.
+
+```
+scripts/e2e
+```
+
+این دستور را در Git Bash از ریشه مخزن بزنید. کارهایی که انجام می‌دهد:
+
+1. کانتینر api را Restart می‌کند تا شمارنده‌های Rate Limit صفر شوند (یک اجرا چند بار ثبت‌نام و ورود دارد).
+2. وابستگی‌های `e2e/` و مرورگر Chromium مخصوص Playwright را نصب می‌کند (فقط بار اول دانلود می‌شود).
+3. هر شش سناریو را یکی‌یکی اجرا می‌کند و نتیجه هر کدام را با `ok` یا `x` نشان می‌دهد.
+
+هر اجرا چند حساب و یادداشت تازه با شماره و ایمیل یکتا (دامنه `example.com`) در دیتابیس Development می‌سازد و چیزی پاک نمی‌کند. برای اجرای فقط یک سناریو نام فایلش را بدهید، مثلاً `scripts/e2e tests/uc003.spec.ts`. اگر سناریویی رد شد، گزارش و Trace آن در `e2e/test-results/` است و با `npx playwright show-trace <مسیر trace.zip>` (از داخل `e2e/`) باز می‌شود.
