@@ -81,8 +81,8 @@
 | P8-T01 | تست‌های End-to-End | P8 | بالا | M | `APPROVED` | P7-T06، P7-T05، P4-T07 |
 | P8-T02 | بررسی امنیت | P8 | بالا | M | `APPROVED` | P8-T01 |
 | P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `APPROVED` | P8-T01 |
-| P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `REVIEW REQUIRED` | P8-T02، P8-T03 |
-| P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `NOT STARTED` | P8-T04 |
+| P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `APPROVED` | P8-T02، P8-T03 |
+| P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `REVIEW REQUIRED` | P8-T04 |
 | P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `NOT STARTED` | P8-T04، P1-T12 |
 | P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `NOT STARTED` | P9-T01 |
 | P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `NOT STARTED` | P9-T02 |
@@ -1734,7 +1734,7 @@
 
 ### P8-T04: تکمیل ماتریس ردیابی و رفع نواقص
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** اطمینان از اینکه هر FR، BR و NFR تست پاس‌شده دارد، و رفع نواقص باقی‌مانده.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1750,10 +1750,11 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T03 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — بررسی خودکار ۸۲۶ تست pytest، Vitest و Playwright: هر ۷۵ نیازمندی (۳۳ FR، ۱۱ NFR، ۲۵ BR، ۶ UC) دست‌کم یک تست با شناسه خودش در نام دارد و هیچ تستی Skip نشده (جز یک Skip شرطی Symlink در `test_storage.py`). ستون «تست‌ها» در TRACEABILITY با نام دقیق تست‌ها جایگزین شد (نام‌های پیشنهادی قدیمی بعضاً وجود نداشتند) و همه ردیف‌ها `پاس‌شده` شدند. کمبود پیداشده: حذف هم‌زمان ایمیل و موبایل در NFR-007 تست نداشت؛ `test_nfr007_concurrent_removals_keep_one_contact` اضافه شد (کد درست بود، قفل ردیف کاربر). `scripts/check` سبز (۶۵۴ بک‌اند، ۳۸۴ فرانت)؛ E2E بی‌تغییر از P8-T03 (۱۳ تست روی چهار مرورگر).
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR شماره ۵۸ را Merge کرد (merge `00ce320`).
 
 ### P8-T05: داده نمونه برای دمو
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** اسکریپت ساخت یک کاربر نمونه با چند یادداشت متنی، چک‌لیست، برچسب و رنگ.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** پایین | **اندازه:** S
@@ -1766,7 +1767,9 @@
   - `test_seed_idempotent`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T04 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/scripts/seed.py` (اجرا با `uv run python -m scripts.seed`): کاربر نمونه با ۷ یادداشت (متنی، چک‌لیست، چهار رنگ و بیشتر، دو پین، یک آرشیو) و ۳ برچسب، از طریق سرویس‌های API. اجرای دوباره چیزی نمی‌سازد. فقط با `APP_ENV=development` اجرا می‌شود (A-47 گزینه الف، تأییدشده). تست‌ها: `test_seed_idempotent` و `test_seed_covers_text_checklist_labels_colours_pin_archive` در `backend/tests/test_seed.py`. روی دیتابیس Development اجرا و با ورود در مرورگر دیده شد. `scripts` به فایل‌های mypy اضافه شد. `scripts/check` سبز.
 
 ## فاز P9: آماده‌سازی استقرار
 
