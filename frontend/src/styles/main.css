@@ -85,3 +85,32 @@ body {
   @apply bg-page font-sans text-text antialiased;
   line-height: 1.75;
 }
+
+/* TipTap / ProseMirror base rules. TipTap normally injects these as a
+   <style> tag, which the Production Content-Security-Policy (style-src 'self',
+   no 'unsafe-inline') would block, so the editor runs with injectCSS: false
+   and the rules it needs are here (P8-T02). */
+.ProseMirror {
+  position: relative;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+}
+.ProseMirror [contenteditable='false'] {
+  white-space: normal;
+}
+img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}

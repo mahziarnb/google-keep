@@ -116,6 +116,13 @@ describe('formatting (FR-018, A-31)', () => {
     }
     expect(ed.getHTML()).toBe('<p>متن</p>')
   })
+
+  it('test_nfr006_editor_adds_no_style_tag_for_strict_csp', async () => {
+    // The Production CSP has style-src 'self' without 'unsafe-inline' (P8-T02).
+    fakeServer({})
+    await mountEditor(note({ content_html: '<p>متن</p>' }))
+    expect(document.querySelectorAll('style').length).toBe(0)
+  })
 })
 
 describe('undo and redo (FR-019)', () => {

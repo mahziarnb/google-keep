@@ -235,3 +235,14 @@ def limit_contact(raw_contact: str | None) -> str | None:
     except AppError:
         return None
     return f"{contact_type}:{value}"
+
+
+def user_password_key(user_id: object) -> str:
+    """Bucket key for checks of a signed-in user's current password (P8-T02, A-45).
+
+    Changing the password, adding or changing a contact and removing one all
+    check the current password. They count against the "login" scope, keyed
+    by the user, so a stolen session cannot be used to guess the password
+    faster than the login page allows (NFR-011).
+    """
+    return f"user:{user_id}"

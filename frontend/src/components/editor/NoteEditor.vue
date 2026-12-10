@@ -127,6 +127,10 @@ const editedAt = computed(() => current.value?.updated_at ?? null)
 const editor = useEditor({
   content: session.initial.html ?? '',
   extensions: noteExtensions('یادداشت بنویسید…'),
+  // TipTap would add its base CSS as a <style> tag, which the Production
+  // Content-Security-Policy (style-src 'self') blocks; the same rules live in
+  // styles/main.css instead (P8-T02).
+  injectCSS: false,
   editorProps: {
     attributes: {
       class: 'note-body min-h-24 outline-none',

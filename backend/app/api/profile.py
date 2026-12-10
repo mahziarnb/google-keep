@@ -12,7 +12,9 @@ POST   /api/profile/contacts/{kind}/remove  {current_password}
 {kind} is "email" or "phone". Every endpoint needs a live session
 (`current_user`) and answers with the whole profile, so the page can redraw
 from one response. Starting and verifying a request count against the
-"otp" rate-limit scope (NFR-011), keyed by the new contact.
+"otp" rate-limit scope (NFR-011), keyed by the new contact. Every endpoint that
+checks the current password also counts against the "login" scope, keyed by
+the user (A-45).
 """
 
 from datetime import datetime
@@ -22,7 +24,13 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.ratelimit import RateLimiter, client_ip, get_rate_limiter, limit_contact
+from app.core.ratelimit import (
+    RateLimiter,
+    client_ip,
+    get_rate_limiter,
+    limit_contact,
+    user_password_key,
+)
 from app.db import get_session
 from app.security.deps import CurrentUser, current_user
 from app.services.avatar import avatar_version
@@ -124,6 +132,7 @@ async def start_change(
 ) -> ProfileOut:
     contact_type = KIND_TO_TYPE[kind]
     limiter.hit("otp", ip=client_ip(request), contact=limit_contact(body.value))
+    limiter.hit("login", ip=client_ip(request), contact=user_password_key(auth.id))
     return profile_out(
         await request_contact_change(
             session, auth.user, contact_type, body.current_password, body.value
@@ -159,9 +168,12 @@ async def cancel_change(
 async def remove(
     kind: ContactKind,
     body: RemoveContactIn,
+    request: Request,
     session: AsyncSession = Depends(get_session),
     auth: CurrentUser = Depends(current_user),
+    limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> ProfileOut:
+    limiter.hit("login", ip=client_ip(request), contact=user_password_key(auth.id))
     return profile_out(
         await remove_contact(session, auth.user, KIND_TO_TYPE[kind], body.current_password)
     )

@@ -25,7 +25,13 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, error_response
-from app.core.ratelimit import RateLimiter, client_ip, get_rate_limiter, limit_contact
+from app.core.ratelimit import (
+    RateLimiter,
+    client_ip,
+    get_rate_limiter,
+    limit_contact,
+    user_password_key,
+)
 from app.db import get_session
 from app.models import User
 from app.security.cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies
@@ -126,7 +132,9 @@ async def change_password_endpoint(
     request: Request,
     session: AsyncSession = Depends(get_session),
     auth: CurrentUser = Depends(current_user),
+    limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> Response:
+    limiter.hit("login", ip=client_ip(request), contact=user_password_key(auth.id))
     result = await change_password(
         session,
         request.app.state.settings.jwt_secret,
