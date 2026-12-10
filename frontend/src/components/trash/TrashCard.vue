@@ -45,7 +45,7 @@ const left = computed(() => daysLeftLabel(props.note.trashed_at, props.now))
       :images="images"
       class="-mx-3.5 -mt-3 mb-3 w-[calc(100%+1.75rem)] max-w-none overflow-hidden rounded-t-[11px] md:-mx-4 md:-mt-3.5 md:w-[calc(100%+2rem)]"
     />
-    <h3 v-if="note.title" class="note-text mb-1.5 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base">
+    <h3 v-if="note.title" class="note-text mb-1.5 line-clamp-3 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base">
       {{ note.title }}
     </h3>
     <!-- v-html is safe here: safeNoteHtml keeps six tags and escapes all text. -->

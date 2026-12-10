@@ -54,6 +54,15 @@ describe('trash page (FR-031)', () => {
     expect(cards[1]!.text()).toContain('امروز حذف می‌شود')
   })
 
+  it('test_nfr008_trash_page_has_a_visible_heading', async () => {
+    // UI-T01: on phones no sidebar names the page, so it has a heading like Archive.
+    fakeServer({ 'GET /api/trash': () => json(200, { notes: [] }) })
+    const wrapper = await mountPage()
+    const heading = wrapper.get('h1')
+    expect(heading.text()).toBe('سطل زباله')
+    expect(heading.classes()).not.toContain('sr-only')
+  })
+
   it('test_nfr008_trash_empty_state', async () => {
     fakeServer({ 'GET /api/trash': () => json(200, { notes: [] }) })
     const wrapper = await mountPage()

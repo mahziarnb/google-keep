@@ -387,7 +387,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
 </script>
 
 <template>
-  <section aria-labelledby="board-heading">
+  <!-- pb-20: the phone + button (84px from the bottom) must not cover the last cards. -->
+  <section aria-labelledby="board-heading" class="pb-20 md:pb-0">
     <h1 id="board-heading" class="sr-only">یادداشت‌ها</h1>
 
     <!-- New note (Board mockup): desktop box with "new checklist"; phones use the + button. -->

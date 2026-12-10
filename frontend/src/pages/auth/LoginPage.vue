@@ -95,7 +95,7 @@ async function submit(): Promise<void> {
 
     <p class="text-center text-[13px] text-text-secondary">
       حساب ندارید؟
-      <RouterLink :to="{ name: 'register' }" class="font-bold text-primary hover:text-primary-dark">ثبت‌نام</RouterLink>
+      <RouterLink :to="{ name: 'register' }" class="inline-flex min-h-11 items-center md:min-h-0 font-bold text-primary hover:text-primary-dark">ثبت‌نام</RouterLink>
     </p>
   </form>
 </template>

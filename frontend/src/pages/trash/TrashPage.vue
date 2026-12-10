@@ -7,6 +7,7 @@
 // (A-43). No toast here has an Undo (ADR-012).
 import { computed, onMounted, ref } from 'vue'
 
+import AppIcon from '../../components/base/AppIcon.vue'
 import AppToast from '../../components/base/AppToast.vue'
 import BaseButton from '../../components/base/BaseButton.vue'
 import BaseDialog from '../../components/base/BaseDialog.vue'
@@ -116,7 +117,11 @@ async function confirmed(): Promise<void> {
 
 <template>
   <section aria-labelledby="trash-heading">
-    <h1 id="trash-heading" class="sr-only">سطل زباله</h1>
+    <!-- Visible on phones, where no sidebar shows the page (like Archive); desktop keeps the mockup. -->
+    <div class="mx-1 mb-4 flex items-center gap-2.5 md:sr-only">
+      <AppIcon name="trash" :size="22" class="text-text-secondary" />
+      <h1 id="trash-heading" class="text-lg font-bold">سطل زباله</h1>
+    </div>
     <div
       class="mx-auto mb-5 flex max-w-[760px] flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-sm text-text-secondary md:mb-7"
     >

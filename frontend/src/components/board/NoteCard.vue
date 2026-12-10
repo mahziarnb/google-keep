@@ -14,7 +14,7 @@
 // A click (or Enter) on the card opens the editor (P5-T11).
 // In search results (P7-T05, FR-029) `highlight` marks the matching text in
 // the title, the body and the checklist items (Search mockup).
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
 import AppIcon from '../base/AppIcon.vue'
 import ColorPalette from '../notes/ColorPalette.vue'
@@ -44,6 +44,10 @@ const emit = defineEmits<{
 /** The colour popover or the "more" menu of the actions bar. */
 const popup = ref<'color' | 'more' | null>(null)
 const root = ref<HTMLElement | null>(null)
+const actions = ref<HTMLElement | null>(null)
+const popupEl = ref<HTMLElement | null>(null)
+/** Open the popup upward when it would run past the bottom of the window. */
+const dropUp = ref(false)
 
 function onOutside(event: Event): void {
   if (root.value && !root.value.contains(event.target as Node)) closePopup()
@@ -56,6 +60,15 @@ function openPopup(which: 'color' | 'more'): void {
   popup.value = which
   document.addEventListener('pointerdown', onOutside, true)
   document.addEventListener('keydown', onEscape)
+  void placePopup()
+}
+async function placePopup(): Promise<void> {
+  dropUp.value = false
+  await nextTick()
+  const menu = popupEl.value?.getBoundingClientRect()
+  const bar = actions.value?.getBoundingClientRect()
+  if (!menu || !bar) return
+  dropUp.value = menu.bottom > window.innerHeight && bar.top - menu.height - 4 >= 0
 }
 function closePopup(): void {
   popup.value = null
@@ -111,11 +124,12 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
       :images="images"
       class="-mx-3.5 -mt-3 mb-3 w-[calc(100%+1.75rem)] max-w-none overflow-hidden rounded-t-[11px] md:-mx-4 md:-mt-3.5 md:w-[calc(100%+2rem)]"
     />
+    <!-- At most three lines; only the first line leaves room for the pin and ⋮ buttons (top left). -->
     <h3
       v-if="note.title"
-      class="note-text mb-1.5 pl-7 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base"
+      class="note-text mb-1.5 line-clamp-3 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base"
     >
-      <template v-for="(part, i) in titleParts" :key="i"
+      <span aria-hidden="true" class="float-left h-6 w-7" /><template v-for="(part, i) in titleParts" :key="i"
         ><mark v-if="part.hit" class="search-hit">{{ part.text }}</mark
         ><template v-else>{{ part.text }}</template></template
       >
@@ -173,6 +187,7 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
 
     <!-- Desktop actions (Board mockup): on hover or keyboard focus; the space is kept so cards do not jump. -->
     <div
+      ref="actions"
       class="relative -ms-1.5 mt-1.5 hidden items-center gap-0.5 transition-opacity md:flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
       :class="popup ? 'md:opacity-100' : ''"
       @click.stop
@@ -217,7 +232,9 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
 
       <div
         v-if="popup === 'color'"
-        class="absolute top-full start-0 z-30 mt-1 w-[248px] cursor-default rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+        ref="popupEl"
+        class="absolute start-0 z-30 w-[248px] cursor-default rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+        :class="dropUp ? 'bottom-full mb-1' : 'top-full mt-1'"
       >
         <p class="mb-2 text-xs text-text-secondary">رنگ پس‌زمینه</p>
         <ColorPalette :value="note.color_code" :disabled="busy" @pick="pickColor" />
@@ -225,8 +242,10 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
       <ul
         v-if="popup === 'more'"
         role="menu"
+        ref="popupEl"
         aria-label="گزینه‌های بیشتر"
-        class="absolute top-full start-0 z-30 mt-1 min-w-44 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+        class="absolute start-0 z-30 min-w-44 rounded-menu border border-border bg-surface py-1.5 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+        :class="dropUp ? 'bottom-full mb-1' : 'top-full mt-1'"
       >
         <li role="none">
           <button

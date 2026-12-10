@@ -4,7 +4,7 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
-import { createNote, marker, phoneFor } from './helpers'
+import { addLabel, createLabel, createNote, marker, phoneFor } from './helpers'
 
 const WIDTHS = [
   { width: 360, height: 780 }, // small phone
@@ -14,6 +14,8 @@ const WIDTHS = [
 ]
 const APP_PAGES = ['/', '/archive', '/trash', '/search?q=e2e', '/profile']
 const AUTH_PAGES = ['/login', '/register']
+// The touch-target check also covers the recovery page's "back to login" link (UI-T01).
+const TOUCH_AUTH_PAGES = [...AUTH_PAGES, '/recovery']
 
 /** Page width beyond the window: a horizontal scroll bar. */
 async function overflowX(page: Page): Promise<number> {
@@ -21,20 +23,22 @@ async function overflowX(page: Page): Promise<number> {
 }
 
 /**
- * Visible controls smaller than 44px on a phone (ADR-012). Text fields and
- * links inside a sentence are left out: they are as wide as their text and
- * WCAG 2.5.8 exempts inline links.
+ * Visible controls smaller than 44px on a phone (ADR-012). Text fields are
+ * left out. Links inside a sentence are measured by height only: they are as
+ * wide as their text (UI-T01: they used to be about 20px tall).
  */
 async function smallTargets(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const sel = 'button, a[href], select, [role=button], [role=checkbox], [role=menuitem], [role=option], [role=tab], [role=radio], input[type=checkbox], input[type=radio]'
     const out: string[] = []
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
-      const r = el.getBoundingClientRect()
+      // A checkbox inside a <label> is tapped through its whole row (the label picker).
+      const box = el.tagName === 'INPUT' ? (el.closest('label') ?? el) : el
+      const r = box.getBoundingClientRect()
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue
       if (el.closest('[aria-hidden="true"], [inert]')) continue
-      if (el.tagName === 'A' && el.parentElement?.closest('p')) continue
-      if (r.width < 44 || r.height < 44) {
+      const inline = el.tagName === 'A' && el.parentElement?.closest('p')
+      if ((!inline && r.width < 44) || r.height < 44) {
         const name = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 30) || el.tagName
         out.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`)
       }
@@ -115,7 +119,9 @@ test('nfr008: sidebar is full, an icon rail or a drawer by width', async ({ page
 test('nfr008: touch targets are at least 44px on a phone', async ({ page, browser, browserName, baseURL }, testInfo) => {
   test.setTimeout(120_000)
   const tag = marker('touch')
-  await createNote(page, baseURL, { title: tag, content_html: '<p>متن</p>' })
+  const note = await createNote(page, baseURL, { title: tag, content_html: '<p>متن</p>' })
+  // A label, so the editor shows its chip and the × that unlinks it (UI-T01).
+  await addLabel(page, baseURL, note.id, await createLabel(page, baseURL, tag))
   await createNote(page, baseURL, { note_type: 'CHECKLIST', title: `${tag}-c`, items: [{ text: 'یک' }, { text: 'دو', is_checked: true }] })
   await page.context().storageState({ path: testInfo.outputPath('state.json') })
   const phone = await phonePage(browser, browserName, baseURL, testInfo.outputPath('state.json'))
@@ -162,13 +168,32 @@ test('nfr008: touch targets are at least 44px on a phone', async ({ page, browse
   await phone.context().close()
 
   const guest = await phonePage(browser, browserName, baseURL)
-  for (const path of AUTH_PAGES) {
+  for (const path of TOUCH_AUTH_PAGES) {
     await guest.goto(path)
     await guest.waitForLoadState('networkidle')
     for (const s of await smallTargets(guest)) problems.push(`${path}: ${s}`)
   }
   await guest.context().close()
   expect(problems).toEqual([])
+})
+
+test('nfr008: the phone + button leaves the last cards uncovered', async ({ page, browser, browserName, baseURL }, testInfo) => {
+  const tag = marker('fab')
+  for (let i = 0; i < 6; i++) await createNote(page, baseURL, { title: `${tag}-${i}`, content_html: '<p>متن</p>' })
+  await page.context().storageState({ path: testInfo.outputPath('state.json') })
+  const phone = await phonePage(browser, browserName, baseURL, testInfo.outputPath('state.json'))
+  await phone.goto('/')
+  await phone.waitForLoadState('networkidle')
+  await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const fab = (await phone.getByRole('button', { name: 'یادداشت جدید' }).boundingBox())!
+  const covered = await phone.evaluate((f) => {
+    return Array.from(document.querySelectorAll('article')).filter((a) => {
+      const r = a.getBoundingClientRect()
+      return r.bottom > f.y && r.top < f.y + f.height && r.left < f.x + f.width && r.right > f.x
+    }).length
+  }, fab)
+  expect(covered).toBe(0)
+  await phone.context().close()
 })
 
 test('nfr008: mixed Persian and English text keeps each line in order', async ({ page, baseURL }) => {
