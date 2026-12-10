@@ -4,6 +4,7 @@ POST /api/notes             create a note; 201 with ETag: "1". JSON, or multipar
                             (file, title, content_html) for a new note whose first
                             content is an image (P6-T03, design document 4.7)
 GET  /api/notes             the active board: {pinned: [...], others: [...]}, no paging
+GET  /api/notes/archived    the archive: {notes: [...]}, latest archived first, no paging
 GET  /api/notes/{note_id}   one note, with ETag: "<version>" (design document 4.3)
 PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or the
                             whole checklist (items, P6-T01), or
@@ -11,6 +12,8 @@ PATCH /api/notes/{note_id}  If-Match: "<version>"; edit title and/or body, or th
                             emptied note (design document 4.5)
 POST /api/notes/{note_id}/pin     If-Match; top of Pinned (archived: back to ACTIVE)
 POST /api/notes/{note_id}/unpin   If-Match; top of Others
+POST /api/notes/{note_id}/archive   If-Match; status ARCHIVED, unpinned (FR-030)
+POST /api/notes/{note_id}/unarchive If-Match; back to ACTIVE, top of Others
 POST /api/notes/{note_id}/convert  If-Match; {to_type}: TEXT <-> CHECKLIST (FR-024)
 POST /api/notes/{note_id}/color    If-Match; {color_code} from the palette (FR-026)
 POST /api/notes/{note_id}/copy     a new note copied from this one; 201 (FR-020)
@@ -57,8 +60,10 @@ from app.services.notes import (
     create_note,
     finalize_to_trash,
     get_note,
+    list_archived,
     list_board,
     move_note,
+    set_archived,
     set_color,
     set_pinned,
     update_content,
@@ -287,6 +292,19 @@ async def board(
     )
 
 
+class ArchiveOut(BaseModel):
+    notes: list[NoteOut]
+
+
+# Declared before /{note_id} so "archived" is never read as a note id.
+@router.get("/archived")
+async def archived(
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArchiveOut:
+    return ArchiveOut(notes=[note_out(v) for v in await list_archived(session, user.id)])
+
+
 @router.get("/{note_id}")
 async def read(
     note_id: uuid.UUID,
@@ -368,6 +386,41 @@ async def unpin(
     session: AsyncSession = Depends(get_session),
 ) -> NoteOut:
     return await _pin(note_id, False, response, user, version, session)
+
+
+async def _archive(
+    note_id: uuid.UUID,
+    archived: bool,
+    response: Response,
+    user: CurrentUser,
+    version: int,
+    session: AsyncSession,
+) -> NoteOut:
+    view = await set_archived(session, user.id, note_id, version, archived=archived)
+    response.headers["ETag"] = etag(view.version)
+    return note_out(view)
+
+
+@router.post("/{note_id}/archive")
+async def archive(
+    note_id: uuid.UUID,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    return await _archive(note_id, True, response, user, version, session)
+
+
+@router.post("/{note_id}/unarchive")
+async def unarchive(
+    note_id: uuid.UUID,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    version: int = Depends(expected_version),
+    session: AsyncSession = Depends(get_session),
+) -> NoteOut:
+    return await _archive(note_id, False, response, user, version, session)
 
 
 @router.post("/{note_id}/color")

@@ -332,6 +332,28 @@ async def list_board(session: AsyncSession, user_id: uuid.UUID) -> Board:
     )
 
 
+async def list_archived(session: AsyncSession, user_id: uuid.UUID) -> list[NoteView]:
+    """The archive (FR-030, P7-T02), without paging.
+
+    Order (design document 4.2, idx_notes_archived_board): sort_order, then
+    created_at, then id, all descending; the latest archived note is first.
+    """
+    async with transaction(session):
+        notes = (
+            (
+                await session.execute(
+                    select(Note)
+                    .where(Note.user_id == user_id, Note.status == "ARCHIVED")
+                    .order_by(Note.sort_order.desc(), Note.created_at.desc(), Note.id.desc())
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return await note_views(session, list(notes))
+
+
 # --- Editing (P5-T02) ---------------------------------------------------------
 
 
@@ -626,6 +648,47 @@ async def set_pinned(
             if not note.is_pinned:
                 return await note_view(session, note, items)
             values = {
+                "is_pinned": False,
+                "sort_order": await top_of_section(session, user_id, "OTHERS"),
+            }
+        updated = await _bump(session, note, expected_version, values, touch_updated_at=False)
+        return await note_view(session, updated, items)
+
+
+async def set_archived(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    note_id: uuid.UUID,
+    expected_version: int,
+    *,
+    archived: bool,
+) -> NoteView:
+    """FR-030 steps 3 and 4, BR-024.
+
+    Archive: status ARCHIVED, is_pinned false, on top of the archive section.
+    Unarchive: status ACTIVE, is_pinned stays false, on top of Others. Either
+    way the version goes up by one, updated_at stays (BR-023) and no snapshot
+    is taken (SRS 4.6). Asking for the state the note is already in changes
+    nothing. A trashed note is read-only (409 NOTE_IS_TRASHED).
+    """
+    async with transaction(session):
+        await lock_board(session, user_id)
+        note = await _lock_note(session, user_id, note_id)
+        _check_writable(note, expected_version)
+        items = (await _items_by_note(session, [note.id])).get(note.id, [])
+        if archived:
+            if note.status == "ARCHIVED":
+                return await note_view(session, note, items)
+            values: dict[str, object] = {
+                "status": "ARCHIVED",
+                "is_pinned": False,
+                "sort_order": await top_of_section(session, user_id, "ARCHIVED"),
+            }
+        else:
+            if note.status != "ARCHIVED":
+                return await note_view(session, note, items)
+            values = {
+                "status": "ACTIVE",
                 "is_pinned": False,
                 "sort_order": await top_of_section(session, user_id, "OTHERS"),
             }
