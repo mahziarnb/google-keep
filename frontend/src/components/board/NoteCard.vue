@@ -3,7 +3,7 @@
 // the text or of the open checklist items, and "+ N done". Desktop: the pin
 // button shows on hover or keyboard focus. Mobile: the ⋮ button opens the
 // card menu (MCardMenu). The first image, if any, sits edge to edge at
-// the top (P6-T09, FR-025). Linked labels show as chips under the text;
+// the top (P6-T09, FR-025); several images form a grid (CardImages, A-38). Linked labels show as chips under the text;
 // in the label view an archived note also shows «آرشیو» (LabelView mockup).
 // Desktop actions bar (Board mockup), on hover or keyboard focus: colour
 // (palette), labels, and more (copy). Archive and trash join in P7.
@@ -12,9 +12,10 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 
 import AppIcon from '../base/AppIcon.vue'
 import ColorPalette from '../notes/ColorPalette.vue'
+import CardImages from './CardImages.vue'
 import { toPersianDigits } from '../../lib/digits'
 import { NOTE_COLOR_BG_CLASS, type NoteColor } from '../../lib/notePalette'
-import { imageUrl, type Note } from '../../lib/notes'
+import type { Note } from '../../lib/notes'
 import { safeNoteHtml } from '../../lib/richText'
 
 const props = withDefaults(defineProps<{ note: Note; busy?: boolean }>(), { busy: false })
@@ -67,7 +68,7 @@ const shownItems = computed(() => openItems.value.slice(0, MAX_OPEN_ITEMS))
 const moreOpen = computed(() => openItems.value.length - shownItems.value.length)
 const doneCount = computed(() => props.note.items.length - openItems.value.length)
 const pinLabel = computed(() => (props.note.is_pinned ? 'برداشتن پین' : 'پین کردن'))
-const cover = computed(() => props.note.images?.[0] ?? null)
+const images = computed(() => props.note.images ?? [])
 const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 'bg-note-default')
 const labels = computed(() => props.note.labels ?? [])
 const archived = computed(() => props.note.status === 'ARCHIVED')
@@ -83,12 +84,11 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
     @click="emit('open')"
     @keydown.enter.self="emit('open')"
   >
-    <img
-      v-if="cover"
-      :src="imageUrl(note.id, cover.id)"
-      alt="تصویر یادداشت"
-      loading="lazy"
-      class="-mx-3.5 -mt-3 mb-3 block h-32 w-[calc(100%+1.75rem)] max-w-none rounded-t-[11px] object-cover md:-mx-4 md:-mt-3.5 md:w-[calc(100%+2rem)]"
+    <CardImages
+      v-if="images.length"
+      :note-id="note.id"
+      :images="images"
+      class="-mx-3.5 -mt-3 mb-3 w-[calc(100%+1.75rem)] max-w-none overflow-hidden rounded-t-[11px] md:-mx-4 md:-mt-3.5 md:w-[calc(100%+2rem)]"
     />
     <h3
       v-if="note.title"
