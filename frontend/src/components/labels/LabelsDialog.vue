@@ -94,7 +94,7 @@ async function remove(label: Label): Promise<void> {
         type="button"
         aria-label="انصراف"
         title="انصراف"
-        class="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary"
+        class="inline-flex size-11 shrink-0 md:size-10 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary"
         @click="cancelNew"
       >
         <AppIcon name="close" :size="20" />
@@ -109,7 +109,7 @@ async function remove(label: Label): Promise<void> {
         placeholder="ایجاد برچسب جدید"
         :aria-invalid="createError ? 'true' : undefined"
         :aria-describedby="createError ? 'new-label-error' : undefined"
-        class="h-10 min-w-0 flex-1 border-b border-input-border bg-transparent px-1 text-sm focus:border-primary focus:outline-none"
+        class="h-11 min-w-0 flex-1 md:h-10 border-b border-input-border bg-transparent px-1 text-sm focus:border-primary focus:outline-none"
         @keydown.enter.prevent="create"
       />
       <button
@@ -117,7 +117,7 @@ async function remove(label: Label): Promise<void> {
         aria-label="ذخیره"
         title="ذخیره"
         :disabled="busy || newName.trim() === ''"
-        class="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:text-text-muted disabled:hover:bg-transparent"
+        class="inline-flex size-11 shrink-0 md:size-10 items-center justify-center rounded-full text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:text-text-muted disabled:hover:bg-transparent"
         @click="create"
       >
         <AppIcon name="check" :size="20" />
@@ -140,7 +140,7 @@ async function remove(label: Label): Promise<void> {
             :aria-label="`حذف برچسب ${label.name}`"
             :title="`حذف برچسب ${label.name}`"
             :disabled="busy"
-            class="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
+            class="inline-flex size-11 shrink-0 md:size-10 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
             @click="remove(label)"
           >
             <AppIcon name="trash" :size="18" />
@@ -154,7 +154,7 @@ async function remove(label: Label): Promise<void> {
               :maxlength="MAX_LABEL_NAME"
               autocomplete="off"
               :aria-invalid="editing.error ? 'true' : undefined"
-              class="h-10 min-w-0 flex-1 border-b border-primary bg-transparent px-1 text-sm focus:outline-none"
+              class="h-11 min-w-0 flex-1 md:h-10 border-b border-primary bg-transparent px-1 text-sm focus:outline-none"
               @keydown="onRenameKey"
             />
             <button
@@ -162,7 +162,7 @@ async function remove(label: Label): Promise<void> {
               aria-label="ذخیره نام"
               title="ذخیره نام"
               :disabled="busy"
-              class="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+              class="inline-flex size-11 shrink-0 md:size-10 items-center justify-center rounded-full text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
               @click="saveRename"
             >
               <AppIcon name="check" :size="18" />
@@ -175,7 +175,7 @@ async function remove(label: Label): Promise<void> {
               :aria-label="`تغییر نام ${label.name}`"
               :title="`تغییر نام ${label.name}`"
               :disabled="busy"
-              class="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
+              class="inline-flex size-11 shrink-0 md:size-10 items-center justify-center rounded-full text-text-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
               @click="startRename(label)"
             >
               <AppIcon name="pencil" :size="18" />
@@ -192,7 +192,7 @@ async function remove(label: Label): Promise<void> {
     <template #actions>
       <button
         type="button"
-        class="h-10 rounded-[10px] px-4 text-sm font-bold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        class="h-11 rounded-[10px] px-4 md:h-10 text-sm font-bold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         @click="emit('close')"
       >
         تمام

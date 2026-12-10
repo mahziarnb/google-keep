@@ -1,11 +1,9 @@
 // UC-003: the same note edited on a laptop and a phone at once; the stale
 // save gets 409 and the phone keeps its text (FR-017, NFR-009).
-import { devices } from '@playwright/test'
-
 import { expect, test } from './fixtures'
-import { changeNote, createNote, getNote, loginByUi, marker, searchNotes } from './helpers'
+import { changeNote, createNote, getNote, loginByUi, marker, phoneFor, searchNotes } from './helpers'
 
-test('uc003: concurrent edit shows the conflict and loses nothing', async ({ page, account, browser, baseURL }) => {
+test('uc003: concurrent edit shows the conflict and loses nothing', async ({ page, account, browser, browserName, baseURL }) => {
   const title = marker('uc003')
   let note = await createNote(page, baseURL, { title, content_html: '<p>نسخه اول</p>' })
   note = await changeNote(page, baseURL, note, '', { content_html: '<p>نسخه دوم</p>' }, 'PATCH')
@@ -13,8 +11,7 @@ test('uc003: concurrent edit shows the conflict and loses nothing', async ({ pag
   expect(note.version).toBe(3)
 
   // The phone is a second device with its own session.
-  const { defaultBrowserType: _, ...phoneDevice } = devices['Pixel 7']
-  const phoneContext = await browser.newContext({ ...phoneDevice })
+  const phoneContext = await browser.newContext(phoneFor(browserName))
   const phone = await phoneContext.newPage()
   await loginByUi(phone, account.phone)
 

@@ -114,3 +114,13 @@ img.ProseMirror-separator {
 .ProseMirror-hideselection {
   caret-color: transparent;
 }
+
+/* Mixed Persian and English note text (ADR-012, design review item 15): each
+   paragraph, title and checklist item takes its direction from its first
+   strong letter, so a line that starts in English reads left to right and
+   the word order of mixed lines stays correct (P8-T03). */
+.note-text,
+.note-html :is(p, h1, h2),
+.note-body :is(p, h1, h2) {
+  unicode-bidi: plaintext;
+}

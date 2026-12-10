@@ -91,7 +91,7 @@ function closeSearch(): void {
         type="button"
         aria-label="بستن جست‌وجو"
         title="بستن جست‌وجو"
-        class="absolute top-1/2 left-1.5 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
+        class="absolute top-1/2 left-0 inline-flex size-11 -translate-y-1/2 md:left-1.5 md:size-9 items-center justify-center rounded-full text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
         @click="closeSearch"
       >
         <AppIcon name="close" :size="20" />

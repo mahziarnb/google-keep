@@ -79,8 +79,8 @@
 | P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `APPROVED` | P7-T01، P6-T10 |
 | P7-T06 | آرشیو و سطل زباله (فرانت‌اند) | P7 | بالا | M | `APPROVED` | P7-T03، P5-T09 |
 | P8-T01 | تست‌های End-to-End | P8 | بالا | M | `APPROVED` | P7-T06، P7-T05، P4-T07 |
-| P8-T02 | بررسی امنیت | P8 | بالا | M | `REVIEW REQUIRED` | P8-T01 |
-| P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `NOT STARTED` | P8-T01 |
+| P8-T02 | بررسی امنیت | P8 | بالا | M | `APPROVED` | P8-T01 |
+| P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `REVIEW REQUIRED` | P8-T01 |
 | P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `NOT STARTED` | P8-T02، P8-T03 |
 | P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `NOT STARTED` | P8-T04 |
 | P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `NOT STARTED` | P8-T04، P1-T12 |
@@ -1691,7 +1691,7 @@
 
 ### P8-T02: بررسی امنیت
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** تست‌های IDOR برای همه Endpointها، هدرهای امنیتی، کوکی‌ها، CSRF، آپلود، Rate Limit، و بررسی وابستگی‌ها.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1709,10 +1709,11 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T01 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — گزارش `docs/security-review.md` با شش یافته (بدون یافته باز با شدت بالا یا متوسط) و چک‌لیست NFR-001 تا NFR-006، NFR-010، NFR-011، CSRF و هدرها. تست‌های تازه در `backend/tests/security/`: ماتریس IDOR با ۳۰ درخواست روی همه Endpointهای دارای شناسه (`test_nfr010_idor_matrix`، `test_nfr010_idor_answer_equals_unknown_id`، `test_nfr010_idor_ids_in_bodies_and_queries`) و تست نگهبانی که Endpoint تازه بیرون از ماتریس را رد می‌کند (`test_nfr010_idor_matrix_covers_every_id_route`)؛ CSRF روی همه ۴۰ عملیات تغییردهنده (`test_csrf_every_state_changing_route_refuses_foreign_origin`)؛ Rate Limit OTP پروفایل و بررسی رمز فعلی (`test_nfr011_profile_contact_otp_limits`، `test_nfr011_profile_contact_verify_limits`، `test_nfr011_current_password_checks_are_limited`). رفع F-01: ویرایشگر با `injectCSS: false` و قواعد پایه در `main.css` (`test_nfr006_editor_adds_no_style_tag_for_strict_csp`). رفع F-02 طبق A-45 (گزینه الف، تأییدشده). وابستگی‌ها: پایتون از OSV و npm audit، بدون آسیب‌پذیری در وابستگی‌های اجرایی.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول گزارش امنیت و A-45 (گزینه الف) را تأیید و PR شماره ۵۶ را Merge کرد (merge `644fa5e`).
 
 ### P8-T03: Responsive، مرورگرها و دسترس‌پذیری پایه
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** بررسی تبلت، اهداف لمسی، متن LTR و ترکیبی، و اجرا در Chrome، Firefox، Edge و Safari.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1726,7 +1727,9 @@
   - آزمون دستی (تصمیم D-09)
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تأیید ظاهر
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T02 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — پروژه‌های Playwright برای Chromium، Firefox، WebKit (جایگزین Safari، D-09) و Edge نصب‌شده؛ `scripts/e2e` هر مرورگر را جدا و با Restart api اجرا می‌کند (`E2E_BROWSERS`). شش تست تازه در e2e/tests/layout.spec.ts: `nfr008: no horizontal scroll from phone to desktop width`، `nfr008: sidebar is full, an icon rail or a drawer by width`، `nfr008: touch targets are at least 44px on a phone`، `nfr008: mixed Persian and English text keeps each line in order`، `nfr008: email and phone fields are typed left to right`، `a11y: Persian rtl pages with named controls, labelled fields and image alt`. یافته‌ها و رفع: (۱) `unicode-bidi: plaintext` طبق ADR-012 روی متن یادداشت‌ها اعمال نشده بود (کارت، سطل، پیش‌نمایش، عنوان و موارد چک‌لیست در ویرایشگر)؛ (۲) هدف لمسی زیر ۴۴ پیکسل در موبایل: نوار ابزار و دکمه‌های گرد ویرایشگر (کلاس `size-11` به‌خاطر CSS اسکوپ‌شده اثر نداشت)، پالت رنگ، منوها، چک‌لیست، برچسب‌ها، تب‌های ثبت‌نام، فیلترهای جست‌وجو و پیوند «فراموشی رمز»؛ ظاهر دسکتاپ (از md به بالا) تغییری نکرد. اسکرول افقی در هیچ عرضی نبود. نتیجه: ۱۳ تست E2E روی Chromium، WebKit و Edge پاس؛ Firefox مخصوص Playwright روی ویندوز این دستگاه اجرا نمی‌شود (خطای side-by-side)؛ طبق A-46 (گزینه الف، تأییدشده) داخل ایمیج رسمی Playwright در Docker اجرا می‌شود و ۱۳ تست آن هم پاس شد. آزمون روی iPhone واقعی (D-09) و دوربین گوشی (A-37) پس از استقرار روی سرور. `scripts/check` سبز (۶۵۳ بک‌اند، ۳۸۴ فرانت). مالک محصول ظاهر را تأیید کرد و اجازه پوش داد (منتظر Merge).
 
 ### P8-T04: تکمیل ماتریس ردیابی و رفع نواقص
 

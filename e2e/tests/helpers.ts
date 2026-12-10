@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { devices, expect, type APIRequestContext, type BrowserContextOptions, type Page } from '@playwright/test'
 
 /** A fresh, valid Iranian mobile number for this run (local form 09xxxxxxxxx). */
 export function uniquePhone(): string {
@@ -126,4 +126,19 @@ export async function createLabel(page: Page, baseURL: string | undefined, name:
 export async function addLabel(page: Page, baseURL: string | undefined, noteId: string, labelId: string): Promise<void> {
   const res = await page.request.put(`/api/notes/${noteId}/labels/${labelId}`, { headers: originHeaders(baseURL) })
   expect(res.ok(), await res.text()).toBe(true)
+}
+
+/**
+ * A phone for this browser engine: Android Chrome for Chromium and Edge,
+ * an iPhone for WebKit. Firefox has no mobile mode in Playwright, so it gets
+ * a phone-sized window only.
+ */
+export function phoneFor(browserName: string): BrowserContextOptions {
+  const pick = (name: string): BrowserContextOptions => {
+    const { defaultBrowserType: _, ...options } = devices[name]
+    return options
+  }
+  if (browserName === 'webkit') return pick('iPhone 15')
+  if (browserName === 'firefox') return { viewport: { width: 393, height: 852 } }
+  return pick('Pixel 7')
 }

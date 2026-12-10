@@ -78,13 +78,13 @@ onBeforeUnmount(() => {
       <div class="min-h-0 flex-1 overflow-y-auto">
         <CardImages v-if="images.length" :note-id="note.id" :images="images" class="w-full overflow-hidden" />
         <div class="px-5 pt-4 pb-2">
-          <h2 v-if="note.title" class="mb-2 text-xl leading-[1.6] font-bold break-words">{{ note.title }}</h2>
+          <h2 v-if="note.title" class="note-text mb-2 text-xl leading-[1.6] font-bold break-words">{{ note.title }}</h2>
           <!-- v-html is safe here: safeNoteHtml keeps six tags and escapes all text. -->
           <div v-if="html" class="note-html text-[15px] leading-[1.85] break-words text-text" v-html="html" />
           <ul v-if="note.note_type === 'CHECKLIST'" class="flex flex-col">
             <li v-for="item in note.items" :key="item.id" class="flex min-h-9 items-start gap-2.5 text-[15px] text-text">
               <AppIcon :name="item.is_checked ? 'check-square' : 'square'" :size="18" class="mt-1.5 text-text-muted" />
-              <span class="min-w-0 break-words pt-1" :class="item.is_checked ? 'text-text-muted line-through' : ''">
+              <span class="note-text min-w-0 break-words pt-1" :class="item.is_checked ? 'text-text-muted line-through' : ''">
                 {{ item.text }}
               </span>
             </li>

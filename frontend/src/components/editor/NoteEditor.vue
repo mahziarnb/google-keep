@@ -827,7 +827,7 @@ defineExpose({ close, session })
             :maxlength="TITLE_MAX"
             placeholder="عنوان"
             aria-label="عنوان یادداشت"
-            class="min-w-0 flex-1 resize-none bg-transparent text-[22px] leading-[1.6] font-bold text-text outline-none [field-sizing:content] placeholder:font-normal placeholder:text-text-muted md:text-xl"
+            class="note-text min-w-0 flex-1 resize-none bg-transparent text-[22px] leading-[1.6] font-bold text-text outline-none [field-sizing:content] placeholder:font-normal placeholder:text-text-muted md:text-xl"
             @input="onTitleInput"
             @keydown.enter="onTitleEnter"
           />
@@ -962,7 +962,7 @@ defineExpose({ close, session })
           type="button"
           :aria-label="tool.label"
           :aria-pressed="tool.active()"
-          class="tool min-w-10 shrink-0"
+          class="tool min-w-11 shrink-0"
           :class="tool.active() ? 'tool-on' : ''"
           @mousedown.prevent
           @click="tool.run"
@@ -982,7 +982,7 @@ defineExpose({ close, session })
             aria-label="افزودن تصویر یا چک‌لیست"
             aria-haspopup="menu"
             :aria-expanded="addOpen"
-            class="tool-round size-11"
+            class="tool-round"
             @click="addOpen = !addOpen"
           >
             <AppIcon name="plus" :size="22" />
@@ -1026,7 +1026,7 @@ defineExpose({ close, session })
             title="رنگ پس‌زمینه"
             aria-haspopup="true"
             :aria-expanded="paletteOpen === 'mobile'"
-            class="tool-round size-11"
+            class="tool-round"
             :class="paletteOpen === 'mobile' ? 'bg-primary-soft text-primary-dark' : ''"
             :disabled="!current || actionBusy"
             @click="togglePalette('mobile')"
@@ -1035,7 +1035,7 @@ defineExpose({ close, session })
           </button>
           <div
             v-if="paletteOpen === 'mobile' && current"
-            class="absolute bottom-full start-0 z-20 mb-1 w-[248px] rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
+            class="absolute bottom-full start-0 z-20 mb-1 w-[290px] rounded-xl border border-border bg-surface p-3 shadow-[0_10px_30px_rgba(28,32,36,.18)]"
           >
             <p class="mb-2 text-xs text-text-secondary">رنگ پس‌زمینه</p>
             <ColorPalette :value="current.color_code" :disabled="actionBusy" @pick="pickColor" />
@@ -1045,7 +1045,7 @@ defineExpose({ close, session })
           type="button"
           aria-label="برچسب"
           title="برچسب‌ها"
-          class="tool-round size-11"
+          class="tool-round"
           :disabled="!current"
           @click="openPicker"
         >
@@ -1054,13 +1054,13 @@ defineExpose({ close, session })
         <span class="flex-1 text-center text-xs text-text-muted">
           <template v-if="editedAt">ویرایش: {{ formatTime(editedAt) }}</template>
         </span>
-        <button type="button" aria-label="واگرد" class="tool-round size-11" :disabled="!canUndo" @mousedown.prevent @click="undo">
+        <button type="button" aria-label="واگرد" class="tool-round" :disabled="!canUndo" @mousedown.prevent @click="undo">
           <AppIcon name="undo" :size="20" />
         </button>
         <button
           type="button"
           aria-label="انجام دوباره"
-          class="tool-round size-11"
+          class="tool-round"
           :disabled="!canRedo"
           @mousedown.prevent
           @click="redo"
@@ -1074,7 +1074,7 @@ defineExpose({ close, session })
             title="گزینه‌های بیشتر"
             aria-haspopup="menu"
             :aria-expanded="moreOpen"
-            class="tool-round size-11"
+            class="tool-round"
             @click="toggleMore"
           >
             <AppIcon name="more" :size="20" />
@@ -1092,7 +1092,7 @@ defineExpose({ close, session })
                   type="button"
                   role="menuitem"
                   :disabled="entry.disabled || actionBusy"
-                  class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
+                  class="flex h-11 w-full items-center gap-3 px-4 md:h-10 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
                   @click="entry.run"
                 >
                   <AppIcon :name="entry.icon" :size="18" class="text-text-secondary" />
@@ -1184,7 +1184,7 @@ defineExpose({ close, session })
                   type="button"
                   role="menuitem"
                   :disabled="entry.disabled || actionBusy"
-                  class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
+                  class="flex h-11 w-full items-center gap-3 px-4 md:h-10 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
                   @click="entry.run"
                 >
                   <AppIcon :name="entry.icon" :size="18" class="text-text-secondary" />
@@ -1340,13 +1340,14 @@ defineExpose({ close, session })
 @reference "../../styles/main.css";
 
 .tool {
-  @apply inline-flex h-9 items-center justify-center rounded-lg text-sm text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary;
+  /* 44px touch targets below md, as the mobile toolbars need (ADR-012). */
+  @apply inline-flex h-11 items-center justify-center rounded-lg text-sm md:h-9 text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary;
 }
 .tool-on {
   @apply bg-primary-soft text-primary-dark hover:bg-primary-soft;
 }
 .tool-round {
-  @apply inline-flex size-9 items-center justify-center rounded-full text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40;
+  @apply inline-flex size-11 items-center justify-center rounded-full text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 md:size-9;
 }
 
 /* Body formatting (EditorText mockup). */
