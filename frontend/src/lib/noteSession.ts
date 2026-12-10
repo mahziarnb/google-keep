@@ -85,6 +85,12 @@ export type CloseResult =
   | { kind: 'trashed'; note: Note } // emptied note moved to the trash
   | { kind: 'failed'; code: string } // could not save; the editor stays open
 
+/**
+ * What the user asked for when leaving the editor with archive or trash
+ * (P7-T06): the page runs it on the saved note, as it would from a card.
+ */
+export type EditorRequest = 'archive' | 'unarchive' | 'trash'
+
 /** Why saving stopped and the user has to choose (FR-017). */
 export type Conflict =
   | { kind: 'version'; server: Note } // changed on another device

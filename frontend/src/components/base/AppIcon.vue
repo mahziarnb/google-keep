@@ -38,11 +38,13 @@ export type IconName =
   | 'user'
   | 'note'
   | 'refresh'
+  | 'restore'
   | 'search'
   | 'square'
   | 'tag'
   | 'text'
   | 'trash'
+  | 'unarchive'
   | 'undo'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 20 })
@@ -98,6 +100,8 @@ const PATHS: Record<IconName, string[]> = {
   drag: ['M9 6v.1', 'M15 6v.1', 'M9 12v.1', 'M15 12v.1', 'M9 18v.1', 'M15 18v.1'],
   note: ['M6 3.5h8l4 4v13H6z', 'M14 3.5v4h4', 'M9 12h6', 'M9 15.5h6'],
   refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
+  restore: ['M4.5 12a7.5 7.5 0 1 0 2.2-5.3', 'M4.5 4.5v4h4'],
+  unarchive: ['M3.5 4.5h17v4h-17z', 'M5 8.5v11h14v-11', 'M12 17v-5.5', 'm9.5 14 2.5-2.5 2.5 2.5'],
   search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z', 'm16 16 4 4'],
   square: ['M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z'],
   tag: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.1'],

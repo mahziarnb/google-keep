@@ -26,7 +26,8 @@ import { findDraft, type NoteDraft } from '../../lib/drafts'
 import { errorMessage } from '../../lib/errors.fa'
 import { NOTE_COLOR_BG_CLASS, NOTE_COLOR_NAMES, NOTE_COLORS, type NoteColor } from '../../lib/notePalette'
 import { copyNote, setColor, setNoteLabel, setPinned, type Note } from '../../lib/notes'
-import type { CloseResult } from '../../lib/noteSession'
+import { leaveActions, type LeaveToast } from '../../lib/leaveNote'
+import type { CloseResult, EditorRequest } from '../../lib/noteSession'
 import {
   CONTENT_TYPE_NAMES,
   CONTENT_TYPES,
@@ -57,7 +58,7 @@ const notes = ref<Note[]>([])
 const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const errorCode = ref<string | null>(null)
 const busy = ref<Set<string>>(new Set())
-const toast = ref<{ id: number; message: string; tone: 'error' | 'info' } | null>(null)
+const toast = ref<{ id: number; message: string; tone: 'error' | 'info'; action?: LeaveToast['action'] } | null>(null)
 let toastId = 0
 let requestId = 0
 
@@ -154,6 +155,13 @@ const colorNote = async (note: Note, color: NoteColor): Promise<void> => {
   if (note.color_code !== color) showError(await act(note, () => setColor(note, color)))
 }
 const copy = async (note: Note): Promise<void> => showError(await act(note, () => copyNote(note.id)))
+// Archive (with «برگرداندن»), unarchive and trash (P7-T06).
+const leave = leaveActions(act, (t) => (toast.value = { id: ++toastId, tone: 'info', ...t }), showError)
+function runToastAction(): void {
+  const run = toast.value?.action?.run
+  toast.value = null
+  if (run) void run()
+}
 
 const find = (id: string | null): Note | null => (id === null ? null : (notes.value.find((n) => n.id === id) ?? null))
 const menuNoteId = ref<string | null>(null)
@@ -216,7 +224,7 @@ watch(
   },
 )
 
-function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void {
+function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>, request?: EditorRequest): void {
   editing.value = null
   if (noteInAddress() !== null) {
     if (addressPushed) router.back()
@@ -233,7 +241,9 @@ function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void 
   if (result.kind === 'trashed') {
     toast.value = { id: ++toastId, message: 'یادداشت خالی به سطل زباله منتقل شد.', tone: 'info' }
   }
-  void load(true)
+  if (result.kind === 'kept' && (request === 'archive' || request === 'unarchive')) void leave.archive(result.note)
+  else if (result.kind === 'kept' && request === 'trash') void leave.trash(result.note)
+  else void load(true)
 }
 
 const chipBase =
@@ -385,6 +395,8 @@ const chipOff = 'border-border bg-surface text-text-secondary hover:bg-hover'
         @color="colorNote(note, $event)"
         @labels="openPicker(note)"
         @copy="copy(note)"
+        @archive="leave.archive(note)"
+        @trash="leave.trash(note)"
       />
     </div>
 
@@ -397,6 +409,8 @@ const chipOff = 'border-border bg-surface text-text-secondary hover:bg-hover'
       @color="colorNote(menuNote, $event)"
       @labels="openPicker(menuNote)"
       @copy="copy(menuNote)"
+      @archive="leave.archive(menuNote)"
+      @trash="leave.trash(menuNote)"
     />
 
     <LabelPicker
@@ -426,6 +440,8 @@ const chipOff = 'border-border bg-surface text-text-secondary hover:bg-hover'
         class="pointer-events-auto"
         :message="toast.message"
         :tone="toast.tone"
+        :action-label="toast.action?.label"
+        @action="runToastAction"
         @close="toast = null"
       />
     </div>

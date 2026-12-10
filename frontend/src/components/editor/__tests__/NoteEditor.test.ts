@@ -265,6 +265,7 @@ describe('checklist notes (P6-T08)', () => {
       'حذف موارد تیک‌خورده',
       'تبدیل به یادداشت متنی',
       'تاریخچه نسخه‌ها',
+      'انتقال به سطل زباله',
     ])
     await menuItem(wrapper, 'برداشتن تیک همه').trigger('click')
     expect(wrapper.findAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(0)
@@ -341,7 +342,7 @@ describe('checklist notes (P6-T08)', () => {
     })
     const wrapper = await mountEditor(note({ content_html: '<p>نان</p><p>شیر</p>' }))
     await openMore(wrapper)
-    expect(menuItems(wrapper).map((b) => b.text())).toEqual(['تبدیل به چک‌لیست', 'تاریخچه نسخه‌ها'])
+    expect(menuItems(wrapper).map((b) => b.text())).toEqual(['تبدیل به چک‌لیست', 'تاریخچه نسخه‌ها', 'انتقال به سطل زباله'])
     await menuItem(wrapper, 'تبدیل به چک‌لیست').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
@@ -634,7 +635,7 @@ describe('more menu (P5-T08)', () => {
     const more = wrapper.findAll('button[aria-label="گزینه‌های بیشتر"]')
     expect(more.length).toBeGreaterThan(0)
     await more[0]!.trigger('click')
-    const item = wrapper.find('[role="menu"]').findAll('[role="menuitem"]').at(-1)!
+    const item = wrapper.find('[role="menu"]').findAll('[role="menuitem"]').at(-2)!
     expect(item.text()).toBe('تاریخچه نسخه‌ها')
     await item.trigger('click')
     await flushPromises()

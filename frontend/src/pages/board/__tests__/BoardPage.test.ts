@@ -663,7 +663,91 @@ describe('card colour, labels and copy (P6-T10)', () => {
     expect([...sheet.querySelectorAll('button')].map((b) => b.textContent?.trim()).filter(Boolean)).toEqual([
       'پین کردن',
       'برچسب‌ها',
+      'آرشیو',
       'کپی کردن',
+      'انتقال به سطل زباله',
     ])
+  })
+})
+
+describe('archive and trash from the board (P7-T06)', () => {
+  const button = (text: string) =>
+    [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement
+
+  it('test_fr030_archive_hides_card_and_undo_brings_it_back', async () => {
+    const a = note({ title: 'الف', version: 2 })
+    const b = note({ title: 'ب' })
+    const { calls, headers } = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [b, a] }),
+      [`POST /api/notes/${a.id}/archive`]: () => json(200, { ...a, status: 'ARCHIVED', version: 3 }),
+      [`POST /api/notes/${a.id}/unarchive`]: () => json(200, { ...a, status: 'ACTIVE', version: 4 }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.findAll('button[aria-label="آرشیو"]')[1]!.trigger('click')
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(['ب'])
+    expect(document.body.textContent).toContain('یادداشت آرشیو شد')
+    const i = calls.findIndex((c) => c.route === `POST /api/notes/${a.id}/archive`)
+    expect(headers[i]?.['If-Match']).toBe('"2"')
+    button('برگرداندن').click()
+    await flushPromises()
+    const j = calls.findIndex((c) => c.route === `POST /api/notes/${a.id}/unarchive`)
+    expect(headers[j]?.['If-Match']).toBe('"3"')
+    // Back on top of Others (FR-030 step 4).
+    expect(titles(wrapper)).toEqual(['الف', 'ب'])
+    expect(button('برگرداندن')).toBeUndefined()
+  })
+
+  it('test_fr031_trash_from_card_has_no_undo', async () => {
+    const a = note({ title: 'الف' })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      [`POST /api/notes/${a.id}/trash`]: () => json(200, { ...a, status: 'TRASHED', version: 2 }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="گزینه‌های بیشتر"]').trigger('click')
+    await wrapper.findAll('[role="menuitem"]').find((m) => m.text() === 'انتقال به سطل زباله')!.trigger('click')
+    await flushPromises()
+    expect(titles(wrapper)).toEqual([])
+    expect(document.body.textContent).toContain('یادداشت به سطل زباله منتقل شد')
+    expect(button('برگرداندن')).toBeUndefined()
+  })
+
+  it('test_fr030_mobile_menu_archives', async () => {
+    const a = note({ title: 'الف' })
+    fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      [`POST /api/notes/${a.id}/archive`]: () => json(200, { ...a, status: 'ARCHIVED', version: 2 }),
+    })
+    const wrapper = await mountBoard()
+    await wrapper.find('button[aria-label="گزینه‌های یادداشت"]').trigger('click')
+    const sheet = document.querySelector('[role="dialog"]')!
+    ;[...sheet.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'آرشیو')!.click()
+    await flushPromises()
+    expect(titles(wrapper)).toEqual([])
+  })
+
+  it('test_fr030_archive_from_editor_saves_then_archives', async () => {
+    const a = note({ title: 'الف' })
+    const { calls } = fakeServer({
+      'GET /api/notes': () => json(200, { pinned: [], others: [a] }),
+      [`PATCH /api/notes/${a.id}`]: (body) => json(200, { ...a, ...(body as object), version: 2 }),
+      [`POST /api/notes/${a.id}/versions/flush`]: () => json(200, { created: true }),
+      [`POST /api/notes/${a.id}/archive`]: () => json(200, { ...a, title: 'الف تازه', status: 'ARCHIVED', version: 3 }),
+    })
+    const wrapper = await mountBoard()
+    ;(document.querySelector('article') as HTMLElement).click()
+    await flushPromises()
+    const title = document.querySelector('textarea[aria-label="عنوان یادداشت"]') as HTMLTextAreaElement
+    title.value = 'الف تازه'
+    title.dispatchEvent(new Event('input'))
+    const archive = document.querySelector('[aria-label="ویرایش یادداشت"] button[title="آرشیو"]') as HTMLButtonElement
+    archive.click()
+    await flushPromises()
+    const routes = calls.map((c) => c.route)
+    expect(routes.indexOf(`PATCH /api/notes/${a.id}`)).toBeLessThan(routes.indexOf(`POST /api/notes/${a.id}/archive`))
+    expect(document.querySelector('[aria-label="ویرایش یادداشت"]')).toBeNull()
+    expect(titles(wrapper)).toEqual([])
+    expect(document.body.textContent).toContain('یادداشت آرشیو شد')
   })
 })

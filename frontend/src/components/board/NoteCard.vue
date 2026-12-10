@@ -6,7 +6,11 @@
 // the top (P6-T09, FR-025); several images form a grid (CardImages, A-38). Linked labels show as chips under the text;
 // in the label view an archived note also shows «آرشیو» (LabelView mockup).
 // Desktop actions bar (Board mockup), on hover or keyboard focus: colour
-// (palette), labels, and more (copy). Archive and trash join in P7.
+// (palette), labels, archive (or «خروج از آرشیو» for an archived note), and
+// more (copy, move to the trash; P7-T06, FR-030, FR-031). On the archive
+// page (`inArchive`) an archived note shows the pin button, since pinning
+// takes it out of the archive (FR-030 step 1), and no «آرشیو» chip
+// (ArchiveFull mockup).
 // A click (or Enter) on the card opens the editor (P5-T11).
 // In search results (P7-T05, FR-029) `highlight` marks the matching text in
 // the title, the body and the checklist items (Search mockup).
@@ -21,9 +25,10 @@ import { NOTE_COLOR_BG_CLASS, type NoteColor } from '../../lib/notePalette'
 import type { Note } from '../../lib/notes'
 import { safeNoteHtml } from '../../lib/richText'
 
-const props = withDefaults(defineProps<{ note: Note; busy?: boolean; highlight?: string }>(), {
+const props = withDefaults(defineProps<{ note: Note; busy?: boolean; highlight?: string; inArchive?: boolean }>(), {
   busy: false,
   highlight: '',
+  inArchive: false,
 })
 const emit = defineEmits<{
   togglePin: []
@@ -32,6 +37,8 @@ const emit = defineEmits<{
   color: [color: NoteColor]
   labels: []
   copy: []
+  archive: []
+  trash: []
 }>()
 
 /** The colour popover or the "more" menu of the actions bar. */
@@ -64,6 +71,10 @@ function copy(): void {
   closePopup()
   emit('copy')
 }
+function trash(): void {
+  closePopup()
+  emit('trash')
+}
 
 /** Open items shown on the card; the rest only count. */
 const MAX_OPEN_ITEMS = 6
@@ -79,6 +90,9 @@ const images = computed(() => props.note.images ?? [])
 const colorClass = computed(() => NOTE_COLOR_BG_CLASS[props.note.color_code] ?? 'bg-note-default')
 const labels = computed(() => props.note.labels ?? [])
 const archived = computed(() => props.note.status === 'ARCHIVED')
+const archiveLabel = computed(() => (archived.value ? 'خروج از آرشیو' : 'آرشیو'))
+const showPin = computed(() => !archived.value || props.inArchive)
+const archiveChip = computed(() => archived.value && !props.inArchive)
 </script>
 
 <template>
@@ -140,7 +154,7 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
     </template>
 
     <!-- Labels (Board, LabelView mockups). -->
-    <ul v-if="labels.length || archived" class="mt-2 flex flex-wrap gap-1.5" aria-label="برچسب‌ها">
+    <ul v-if="labels.length || archiveChip" class="mt-2 flex flex-wrap gap-1.5" aria-label="برچسب‌ها">
       <li
         v-for="label in labels"
         :key="label.id"
@@ -149,7 +163,7 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
         {{ label.name }}
       </li>
       <li
-        v-if="archived"
+        v-if="archiveChip"
         class="inline-flex items-center gap-1 rounded-full bg-black/[.07] px-2.5 py-[5px] text-xs leading-none text-text-secondary"
       >
         <AppIcon name="archive" :size="12" />
@@ -178,6 +192,16 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
       </button>
       <button type="button" aria-label="برچسب‌ها" title="برچسب‌ها" :disabled="busy" class="card-tool" @click="emit('labels')">
         <AppIcon name="tag" :size="18" />
+      </button>
+      <button
+        type="button"
+        :aria-label="archiveLabel"
+        :title="archiveLabel"
+        :disabled="busy"
+        class="card-tool"
+        @click="emit('archive')"
+      >
+        <AppIcon :name="archived ? 'unarchive' : 'archive'" :size="18" />
       </button>
       <button
         type="button"
@@ -215,12 +239,24 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
             کپی کردن
           </button>
         </li>
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            :disabled="busy"
+            class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:opacity-40"
+            @click="trash"
+          >
+            <AppIcon name="trash" :size="18" class="text-text-secondary" />
+            انتقال به سطل زباله
+          </button>
+        </li>
       </ul>
     </div>
 
     <!-- Desktop pin button (Board mockup: top left, on hover). -->
     <button
-      v-if="!archived"
+      v-if="showPin"
       type="button"
       :aria-label="pinLabel"
       :title="pinLabel"
