@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+(هنوز چیزی نیست.)
+
+## [v1.0.0-mvp] — 2026-12-11
+
+نخستین نسخه MVP «برگ»: همه FR، NFR، BR و UC نسخه ۱.۲ SRS پیاده و آزموده شده‌اند (`project-management/TRACEABILITY.md`). چک‌لیست انتشار: `docs/release-checklist.md`.
+
 ### Added
 - 2026-12-08 — پیش‌نویس سیستم کنترل پروژه در `project-management/`: ROADMAP، TASKS، TRACEABILITY، PROJECT-CONTROL، DECISIONS و CHANGELOG (P0-T01، منتظر بازبینی).
 - 2026-12-08 — پیش‌نویس اسکیل `keep-project-workflow` و پیشنهاد خط الزامی ابتدای `CLAUDE.md` (P0-T01، منتظر بازبینی).
@@ -128,6 +134,9 @@
 - 2026-12-11 — آزمون Production روی کامپیوتر شخصی و گزارش `docs/production-test.md`؛ نگهبان CSP در همه تست‌های E2E (`e2e/tests/fixtures.ts`)؛ رفع نقض CSP ناشی از `eval` داخل `vuedraggable` با افزونه Build در `frontend/vite.config.ts` (F-03، A-49)؛ اجرای `scripts/e2e` روی Stack دیگر با `E2E_ENV_FILE` و `E2E_COMPOSE_FILES` (P9-T02، منتظر بازبینی).
 - 2026-12-11 — P9-T02 با PR شماره ۶۲ Merge (merge `dffe286`) و `APPROVED` شد؛ A-49 گزینه الف تأیید شد.
 - 2026-12-11 — Runbook استقرار روی VPS در `docs/deploy-runbook.md`؛ `scripts/restore.sh` روی لینوکس مالک فایل‌ها را به کاربر ایمیج api برمی‌گرداند (P9-T03، منتظر بازبینی).
+- 2026-12-11 — P9-T03 با PR شماره ۶۳ Merge (merge `67412e8`) و `APPROVED` شد.
+- 2026-12-11 — ثبت عقب‌افتاده: عبور از دروازه G5 در 2026-12-09 با تأیید مالک محصول (UC-003 با دو مرورگر هم‌زمان)، طبق تاریخچه شروع P6-T01 در `TASKS.md`؛ در زمان خودش اینجا ثبت نشده بود.
+- 2026-12-11 — چک‌لیست انتشار `docs/release-checklist.md` و بستن این بخش به‌عنوان نسخه `v1.0.0-mvp` (P9-T04، منتظر بازبینی، تأیید G9 و ساخت تگ طبق A-50 گزینه الف، تأییدشده).
 
 ## 2026-12-08 — مستندات معماری و طراحی
 
