@@ -75,8 +75,8 @@
 | P7-T01 | جست‌وجو و فیلتر (API) | P7 | بالا | M | `APPROVED` | P6-T06 |
 | P7-T02 | آرشیو و خروج از آرشیو (API) | P7 | بالا | S | `APPROVED` | P5-T05 |
 | P7-T03 | سطل زباله، بازیابی و حذف دائمی (API) | P7 | بالا | M | `APPROVED` | P7-T02، P6-T03 |
-| P7-T04 | Jobهای Worker | P7 | بالا | M | `REVIEW REQUIRED` | P7-T03، P1-T09 |
-| P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T01، P6-T10 |
+| P7-T04 | Jobهای Worker | P7 | بالا | M | `APPROVED` | P7-T03، P1-T09 |
+| P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `REVIEW REQUIRED` | P7-T01، P6-T10 |
 | P7-T06 | آرشیو و سطل زباله (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T03، P5-T09 |
 | P8-T01 | تست‌های End-to-End | P8 | بالا | M | `NOT STARTED` | P7-T06، P7-T05، P4-T07 |
 | P8-T02 | بررسی امنیت | P8 | بالا | M | `NOT STARTED` | P8-T01 |
@@ -1602,7 +1602,7 @@
 
 ### P7-T04: Jobهای Worker
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** `purge_trash` (اول فایل، بعد ردیف)، `purge_pending_registrations`، `purge_contact_change_requests`، `purge_expired_sessions` و `sweep_orphan_files`، همه Idempotent و Batchدار.
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** M
@@ -1622,16 +1622,17 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T03 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — پنج Job به ترتیب در `JOBS`: `purge_trash` (سند طراحی ۵.۲: Batch ۲۰تایی با `FOR UPDATE SKIP LOCKED` و `lock_timeout` پنج ثانیه، «اول فایل، بعد ردیف»؛ یادداشتی که حذف فایلش شکست بخورد با ردیف‌هایش می‌ماند و دور بعد دوباره تلاش می‌شود)، `purge_pending_registrations`، `purge_contact_change_requests` و `purge_expired_sessions` (۵.۴: Batch ۵۰۰تایی؛ نشست با توکن‌هایش آبشاری حذف می‌شود)، و `sweep_orphan_files` (ADR-005: فایل بدون ارجاع در `note_images` و `users.avatar_url` که بیش از ۲۴ ساعت از تغییرش گذشته). هر Batch تراکنش خودش را دارد. ۱۳ تست در `backend/tests/test_worker_jobs.py` و تست ترتیب Jobها در `test_worker.py`؛ یک دور واقعی Worker روی دیتابیس موقت اجرا شد؛ `scripts/check` سبز.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — PR شماره ۵۲ Merge شد (merge `0d73fae`)؛ CI روی main سبز.
 
 ### P7-T05: صفحه جست‌وجو و فیلترها (فرانت‌اند)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** جست‌وجو با ردیف فیلترها، هایلایت نتایج، Empty و Error، مطابق ماکاپ Search و MSearch.
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** M
 - **وابستگی‌ها:** P7-T01، P6-T10
 - **نیازمندی‌های مرتبط:** FR-029، NFR-008
-- **فایل‌های مرتبط:** `frontend/src/pages/search/`
+- **فایل‌های مرتبط:** `frontend/src/pages/search/SearchPage.vue`، `frontend/src/lib/search.ts`، `frontend/src/lib/highlight.ts`، `frontend/src/lib/richText.ts`، `frontend/src/components/board/NoteCard.vue`، `frontend/src/components/shell/AppTopBar.vue`، `frontend/src/router/routes.ts`
 - **معیار پذیرش:**
   - مطابق ماکاپ
 - **تست‌ها:**
@@ -1639,7 +1640,10 @@
   - سناریوی E2E UC-005
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تأیید ظاهر
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T04 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — صفحه جست‌وجو مطابق ماکاپ Search و MSearch: متن از نوار بالا، ردیف فیلترهای نوع، برچسب و رنگ (روی موبایل با اسکرول افقی)، «پاک کردن همه»، خط تعداد نتیجه، هایلایت عبارت در عنوان، متن و آیتم‌ها با همان نرمال‌سازی ي/ك و حروف انگلیسی، و حالت‌های Loading، Empty و Error. متن و فیلترها در آدرس می‌مانند؛ بدون متن و فیلتر درخواستی فرستاده نمی‌شود (A-42، منتظر تأیید). ۱۲ تست Vitest؛ `scripts/check` سبز؛ ظاهر روی دسکتاپ و موبایل در مرورگر بررسی شد. سناریوی E2E UC-005 در P8-T01 نوشته می‌شود.
+
 
 ### P7-T06: آرشیو و سطل زباله (فرانت‌اند)
 

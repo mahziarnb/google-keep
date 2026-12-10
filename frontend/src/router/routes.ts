@@ -17,8 +17,9 @@ declare module 'vue-router' {
 }
 
 const ShellPlaceholder = () => import('../pages/app/ShellPlaceholderPage.vue')
+const SearchPage = () => import('../pages/search/SearchPage.vue')
 
-// Archive, trash and search are placeholders until P7.
+// Archive and trash are placeholders until P7-T06.
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -57,7 +58,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'search',
         name: 'search',
-        component: ShellPlaceholder,
+        component: SearchPage,
         meta: { title: 'جست‌وجو', icon: 'search', emptyTitle: 'نتیجه‌ای پیدا نشد' },
       },
     ],
