@@ -2,7 +2,7 @@
 # End-to-end tests for UC-001 to UC-006 with Playwright (P8-T01, ADR-010).
 #
 # Usage (from the repository root, in bash / Git Bash):  scripts/e2e [playwright args]
-# Needs: the Development stack running (docker compose -f compose.yaml
+# Needs: the Development stack (or the stack picked below) running (docker compose -f compose.yaml
 # -f compose.dev.yaml up -d), Node 22 or newer, Microsoft Edge for the
 # "edge" run, and Docker for the "firefox" run (A-46). The tests use
 # https://localhost unless E2E_BASE_URL is set.
@@ -15,7 +15,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE_URL="${E2E_BASE_URL:-https://localhost}"
-COMPOSE=(docker compose -f "$ROOT/compose.yaml" -f "$ROOT/compose.dev.yaml")
+# Another stack, such as the local Production run (P9-T02, F-03):
+#   E2E_ENV_FILE=prod.env E2E_COMPOSE_FILES="compose.yaml compose.prod.yaml" \
+#   COMPOSE_PROJECT_NAME=barg-prod scripts/e2e
+ENV_FILE="${E2E_ENV_FILE:-$ROOT/.env}"
+case "$ENV_FILE" in /*|?:*) ;; *) ENV_FILE="$PWD/$ENV_FILE" ;; esac  # the script cd's to e2e/ later
+COMPOSE=(docker compose --env-file "$ENV_FILE")
+for f in ${E2E_COMPOSE_FILES:-compose.yaml compose.dev.yaml}; do
+  case "$f" in /*|?:*) ;; *) f="$ROOT/$f" ;; esac
+  COMPOSE+=(-f "$f")
+done
 
 step() { printf '\n==> %s\n' "$1"; }
 

@@ -1,7 +1,6 @@
 // UC-001: unfinished registration, mock OTP, and coming back later with the
 // continuation cookie (FR-001 to FR-003, BR-005, BR-006, NFR-002).
-import { expect, test } from '@playwright/test'
-
+import { expect, test } from './fixtures'
 import { enterOtp, loginByUi, PASSWORD, uniquePhone } from './helpers'
 
 test('uc001: unfinished registration resumes at the password step', async ({ browser, baseURL }) => {

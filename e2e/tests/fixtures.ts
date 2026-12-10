@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { test as base, type Page } from '@playwright/test'
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
 
 const AUTH_DIR = join(import.meta.dirname, '..', '.auth')
 export const STATE_FILE = join(AUTH_DIR, 'state.json')
@@ -28,11 +28,53 @@ export function readAccount(): SharedAccount {
  * token (FR-005), and the next test must not send the old one, which would
  * count as reuse and end the session (UC-004).
  */
-export const test = base.extend<{ account: SharedAccount; page: Page }>({
+const CSP_MARK = '[csp-violation]'
+
+/**
+ * Reports every Content-Security-Policy violation of the context's pages as a
+ * console message with CSP_MARK. The `securitypolicyviolation` event is the
+ * same in every engine, unlike the browsers' own console texts.
+ */
+async function watchCsp(context: BrowserContext, found: string[]): Promise<void> {
+  context.on('console', (message) => {
+    if (message.text().startsWith(CSP_MARK)) found.push(message.text())
+  })
+  await context.addInitScript((mark) => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(`${mark} ${event.violatedDirective} blocked=${event.blockedURI || 'inline'} on ${location.pathname}`)
+    })
+  }, CSP_MARK)
+}
+
+export const test = base.extend<{ account: SharedAccount; page: Page; cspGuard: void }>({
+  /**
+   * Fails a test whose pages broke the Content-Security-Policy (F-03). Runs
+   * for every test and watches every context it opens, including contexts a
+   * test makes itself with browser.newContext().
+   */
+  cspGuard: [
+    async ({ browser }, use) => {
+      const found: string[] = []
+      const original = browser.newContext.bind(browser)
+      browser.newContext = async (options) => {
+        const context = await original(options)
+        await watchCsp(context, found)
+        return context
+      }
+      try {
+        await use()
+      } finally {
+        browser.newContext = original
+      }
+      expect(found, 'Content-Security-Policy violations (F-03)').toEqual([])
+    },
+    { auto: true },
+  ],
   account: async ({}, use) => {
     await use(readAccount())
   },
-  page: async ({ browser }, use) => {
+  // Depends on cspGuard so the shared page is watched too.
+  page: async ({ browser, cspGuard: _ }, use) => {
     const context = await browser.newContext({ storageState: STATE_FILE })
     const page = await context.newPage()
     await use(page)

@@ -83,8 +83,8 @@
 | P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `APPROVED` | P8-T01 |
 | P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `APPROVED` | P8-T02، P8-T03 |
 | P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `APPROVED` | P8-T04 |
-| P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `REVIEW REQUIRED` | P8-T04، P1-T12 |
-| P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `NOT STARTED` | P9-T01 |
+| P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `APPROVED` | P8-T04، P1-T12 |
+| P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `REVIEW REQUIRED` | P9-T01 |
 | P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `NOT STARTED` | P9-T02 |
 | P9-T04 | انتشار MVP | P9 | بالا | S | `NOT STARTED` | P9-T03 |
 
@@ -1776,7 +1776,7 @@
 
 ### P9-T01: اسکریپت‌های Backup و Restore
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** `backup.sh` و `restore.sh` با توقف کوتاه api و worker، `pg_dump`، آرشیو فایل‌ها، رمزگذاری `gpg`، چرخش ۷ نسخه، و یک Restore آزمایشی واقعی.
 - **فاز:** P9، آماده‌سازی استقرار
 - **اولویت:** بالا | **اندازه:** M
@@ -1792,10 +1792,11 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع فاز P9 با دستور مالک محصول (G8 تأییدشده).
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `scripts/backup.sh` و `scripts/restore.sh` طبق ADR-009 (توقف کوتاه api و worker، `pg_dump --format=custom`، `tar` فایل‌ها، `gpg --symmetric` با AES256، چرخش `BACKUP_KEEP_DAILY=7`، Restore با `pg_restore --clean --if-exists` در یک تراکنش و اجرای `migrate`). راهنما و گزارش Restore آزمایشی در `docs/backup-restore.md`: دو Restore روی Stack جدای `barg-restore-test` با شمارش جدول‌ها و هش فایل‌های برابر، ورود، یادداشت‌ها و تصویر دیده شد، پاسخ ۵۰۳ نگهداری در زمان Backup دیده شد. متغیرهای `BACKUP_*` در `.env.example` و `backups/` در `.gitignore`. تصمیم A-48 گزینه الف با تأیید مالک محصول. خط تاریخچه P8-T05 که زیر عنوان فاز P9 افتاده بود سر جایش رفت. `scripts/check` سبز.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول A-48 (گزینه الف) را تأیید و PR شماره ۶۱ را Merge کرد (merge `8fe529f`، CI سبز).
 
 ### P9-T02: آزمون Production روی کامپیوتر شخصی
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** اجرای کامل `compose.prod.yaml` روی localhost، بررسی Healthcheckها، Restart، محدودیت لاگ و نبود `/api/docs`.
 - **فاز:** P9، آماده‌سازی استقرار
 - **اولویت:** بالا | **اندازه:** S
@@ -1808,7 +1809,9 @@
   - چک‌لیست دستی
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P9-T01 با دستور مالک محصول.
+  - 2026-12-11 — `IN PROGRESS` → `REVIEW REQUIRED` — Stack پروداکشن (`barg-prod`) روی localhost اجرا و چک‌لیست ۱۳ بندی در `docs/production-test.md` ثبت شد: Healthcheckها، Restart پس از خاموشی هر سرویس، لاگ `10m×3`، یک پروسه Uvicorn، نبود `/api/docs` و پورت دیتابیس، هدرها، سرو فایل فقط از API. F-03: نگهبان CSP تازه در `e2e/tests/fixtures.ts` یک `eval` داخل `vuedraggable` را پیدا کرد؛ با افزونه Build در `frontend/vite.config.ts` رفع شد (A-49 گزینه الف با تأیید مالک محصول). سپس E2E روی پروداکشن و Development، هر کدام ۵۲ از ۵۲ در چهار مرورگر. `scripts/e2e` با `E2E_ENV_FILE` و `E2E_COMPOSE_FILES` روی Stack دیگر هم اجرا می‌شود. `scripts/check` سبز.
 
 ### P9-T03: Runbook استقرار روی VPS
 
