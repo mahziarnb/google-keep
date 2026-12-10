@@ -83,7 +83,7 @@
 | P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `APPROVED` | P8-T01 |
 | P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `APPROVED` | P8-T02، P8-T03 |
 | P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `APPROVED` | P8-T04 |
-| P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `NOT STARTED` | P8-T04، P1-T12 |
+| P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `REVIEW REQUIRED` | P8-T04، P1-T12 |
 | P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `NOT STARTED` | P9-T01 |
 | P9-T03 | Runbook استقرار روی VPS | P9 | متوسط | S | `NOT STARTED` | P9-T02 |
 | P9-T04 | انتشار MVP | P9 | بالا | S | `NOT STARTED` | P9-T03 |
@@ -1770,13 +1770,13 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T04 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `backend/scripts/seed.py` (اجرا با `uv run python -m scripts.seed`): کاربر نمونه با ۷ یادداشت (متنی، چک‌لیست، چهار رنگ و بیشتر، دو پین، یک آرشیو) و ۳ برچسب، از طریق سرویس‌های API. اجرای دوباره چیزی نمی‌سازد. فقط با `APP_ENV=development` اجرا می‌شود (A-47 گزینه الف، تأییدشده). تست‌ها: `test_seed_idempotent` و `test_seed_covers_text_checklist_labels_colours_pin_archive` در `backend/tests/test_seed.py`. روی دیتابیس Development اجرا و با ورود در مرورگر دیده شد. `scripts` به فایل‌های mypy اضافه شد. `scripts/check` سبز.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول A-47 (گزینه الف) را تأیید و PR شماره ۵۹ را Merge کرد (merge `54bbe61`، CI سبز).
 
 ## فاز P9: آماده‌سازی استقرار
-  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول A-47 (گزینه الف) را تأیید و PR شماره ۵۹ را Merge کرد (merge `54bbe61`، CI سبز).
 
 ### P9-T01: اسکریپت‌های Backup و Restore
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** `backup.sh` و `restore.sh` با توقف کوتاه api و worker، `pg_dump`، آرشیو فایل‌ها، رمزگذاری `gpg`، چرخش ۷ نسخه، و یک Restore آزمایشی واقعی.
 - **فاز:** P9، آماده‌سازی استقرار
 - **اولویت:** بالا | **اندازه:** M
@@ -1789,7 +1789,9 @@
   - آزمون دستی Restore و گزارش
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع فاز P9 با دستور مالک محصول (G8 تأییدشده).
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `scripts/backup.sh` و `scripts/restore.sh` طبق ADR-009 (توقف کوتاه api و worker، `pg_dump --format=custom`، `tar` فایل‌ها، `gpg --symmetric` با AES256، چرخش `BACKUP_KEEP_DAILY=7`، Restore با `pg_restore --clean --if-exists` در یک تراکنش و اجرای `migrate`). راهنما و گزارش Restore آزمایشی در `docs/backup-restore.md`: دو Restore روی Stack جدای `barg-restore-test` با شمارش جدول‌ها و هش فایل‌های برابر، ورود، یادداشت‌ها و تصویر دیده شد، پاسخ ۵۰۳ نگهداری در زمان Backup دیده شد. متغیرهای `BACKUP_*` در `.env.example` و `backups/` در `.gitignore`. تصمیم A-48 گزینه الف با تأیید مالک محصول. خط تاریخچه P8-T05 که زیر عنوان فاز P9 افتاده بود سر جایش رفت. `scripts/check` سبز.
 
 ### P9-T02: آزمون Production روی کامپیوتر شخصی
 

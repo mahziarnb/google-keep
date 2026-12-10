@@ -123,6 +123,7 @@
 - 2026-12-10 — عبور از دروازه G8 با تأیید مالک محصول در گفتگو (ماتریس ردیابی کامل با ۷۵ ردیف «پاس‌شده»، گزارش امنیت تأییدشده، P8-T01 تا P8-T05 Merge شده، CI روی main سبز).
 - 2026-12-10 — حذف `frontend/src/pages/app/ShellPlaceholderPage.vue` (صفحه موقت بی‌استفاده از P3) با اجازه مالک محصول.
 - 2026-12-10 — رفع خطای گرد کردن در `Retry-After` محدودکننده نرخ: `wait` به‌صورت `(hits[0] - now) + window` حساب می‌شود، چون جمع مقدار بزرگ ساعت Monotonic با پنجره گاهی یک ثانیه اضافه می‌داد و `test_ratelimit_config_from_settings` را حدود یک‌سوم اجراها (روی `main` هم) رد می‌کرد (NFR-011).
+- 2026-12-10 — اسکریپت‌های `scripts/backup.sh` و `scripts/restore.sh` (ADR-009، A-48)، راهنما و گزارش Restore آزمایشی موفق در `docs/backup-restore.md`، متغیرهای `BACKUP_DIR`، `BACKUP_KEEP_DAILY` و `BACKUP_PASSPHRASE_FILE` در `.env.example` و `backups/` در `.gitignore` (P9-T01، منتظر بازبینی).
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

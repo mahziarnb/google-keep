@@ -99,6 +99,12 @@
 | UC-005 | تبدیل چک‌لیست به متن، هشتگ مستقل و جست‌وجوی ترکیبی | P6-T02، P6-T06، P7-T01، P7-T05، P8-T01 | **pytest:** `test_uc005_convert`، `test_uc005_hashtag`<br>**E2E (چهار مرورگر):** `uc005: hashtag, checklist round trip and combined filters` | پاس‌شده |
 | UC-006 | پین/Unpin، آرشیو، سطل زباله، بازیابی و دانلود تاریخچه متنی | P5-T04، P5-T05، P7-T02، P7-T03، P7-T06، P8-T01 | **pytest:** `test_uc006_archive_unpins`، `test_uc006_download_txt`، `test_uc006_unpin_to_top`، `test_uc006_restore_archived`<br>**E2E (چهار مرورگر):** `uc006: pin, archive, trash, restore and version download` | پاس‌شده |
 
+## تصمیم‌های معماری با آزمون دستی
+
+| مرجع | شرح | تسک | آزمون | وضعیت پوشش |
+| --- | --- | --- | --- | --- |
+| ADR-009 | Backup رمزشده دیتابیس و فایل‌ها با چرخش ۷ نسخه، و Restore | P9-T01 | Restore آزمایشی دستی، گزارش در `docs/backup-restore.md` بخش ۶ (شمارش جدول‌ها، هش فایل‌ها، ورود، یادداشت و تصویر) | نوشته‌شده |
+
 ## ماتریس اثر تغییرات (SRS بخش ۴.۶)
 
 هر ردیف ماتریس ۴.۶ یک تست جدا دارد که هر سه ستون را بررسی می‌کند: تغییر یا عدم تغییر `updated_at`، بررسی و افزایش یا عدم افزایش `version` (و ۴۰۹ با نسخه قدیمی)، و ساخت یا عدم ساخت Snapshot. این تست‌ها پوشش BR-013 و BR-023 را هم تشکیل می‌دهند. هر ۱۱ تست در `backend/tests` هست و در CI سبز است (P8-T04).
