@@ -91,6 +91,8 @@ class NoteView:
     version: int
     created_at: datetime
     updated_at: datetime
+    # When the note went to the trash; None outside the trash (P7-T03).
+    trashed_at: datetime | None
     # Display order: unchecked first, then checked, each by sort_order.
     items: list[ItemView]
     # Display order (created_at, id), design document 4.7 (P6-T03).
@@ -213,6 +215,7 @@ def _view(
         version=note.version,
         created_at=note.created_at,
         updated_at=note.updated_at,
+        trashed_at=note.trashed_at,
         items=items,
         images=images,
         labels=labels,

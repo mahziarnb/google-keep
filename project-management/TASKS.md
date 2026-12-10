@@ -73,8 +73,8 @@
 | P6-T10 | رنگ، برچسب‌ها، هشتگ و نمای برچسب (فرانت‌اند) | P6 | بالا | M | `APPROVED` | P6-T06، P6-T04، P6-T07، P5-T09 |
 | P6-T11 | چیدمان شبکه‌ای تصاویر روی کارت (فرانت‌اند) | P6 | متوسط | S | `APPROVED` | P6-T09 |
 | P7-T01 | جست‌وجو و فیلتر (API) | P7 | بالا | M | `APPROVED` | P6-T06 |
-| P7-T02 | آرشیو و خروج از آرشیو (API) | P7 | بالا | S | `REVIEW REQUIRED` | P5-T05 |
-| P7-T03 | سطل زباله، بازیابی و حذف دائمی (API) | P7 | بالا | M | `NOT STARTED` | P7-T02، P6-T03 |
+| P7-T02 | آرشیو و خروج از آرشیو (API) | P7 | بالا | S | `APPROVED` | P5-T05 |
+| P7-T03 | سطل زباله، بازیابی و حذف دائمی (API) | P7 | بالا | M | `REVIEW REQUIRED` | P7-T02، P6-T03 |
 | P7-T04 | Jobهای Worker | P7 | بالا | M | `NOT STARTED` | P7-T03، P1-T09 |
 | P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T01، P6-T10 |
 | P7-T06 | آرشیو و سطل زباله (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T03، P5-T09 |
@@ -1553,7 +1553,7 @@
 
 ### P7-T02: آرشیو و خروج از آرشیو (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** آرشیو با `is_pinned=false`، خروج از آرشیو به بالای بخش، پین یادداشت آرشیوشده.
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** S
@@ -1573,16 +1573,17 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T01 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — `POST /api/notes/{id}/archive` و `/unarchive` با `If-Match` (هم‌شکل pin و unpin)؛ سرویس `set_archived`. آرشیو: `ARCHIVED` و `is_pinned=false` و بالای بخش آرشیو؛ خروج از آرشیو: `ACTIVE` و `is_pinned=false` و بالای Others؛ `version` یکی زیاد می‌شود، `updated_at` ثابت می‌ماند و Snapshot ساخته نمی‌شود؛ حالت تکراری هیچ تغییری نمی‌دهد؛ یادداشت سطل زباله `409 NOTE_IS_TRASHED`؛ یادداشت کاربر دیگر `404`. فهرست آرشیو `GET /api/notes/archived` (A-40) با پاسخ `{notes}` و ترتیب `sort_order`، `created_at`، `id` نزولی (سند طراحی ۴.۲). ۱۵ تست در `backend/tests/test_notes_archive.py`؛ `scripts/check` سبز.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR #50 را Merge کرد (merge `915b4d9`).
 
 ### P7-T03: سطل زباله، بازیابی و حذف دائمی (API)
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** انتقال به سطل با `previous_status`، فقط‌خواندنی بودن، بازیابی تا ۷ روز (`410 NOTE_EXPIRED` پس از آن)، حذف دائمی تکی و خالی کردن سطل («اول ردیف، بعد فایل»).
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** M
 - **وابستگی‌ها:** P7-T02، P6-T03
 - **نیازمندی‌های مرتبط:** FR-031، BR-025، BR-013، BR-023، UC-006
-- **فایل‌های مرتبط:** `backend/app/api/trash.py`
+- **فایل‌های مرتبط:** `backend/app/api/trash.py`، `backend/app/services/trash.py`
 - **معیار پذیرش:**
   - بازیابی همان وضعیت قبلی را برمی‌گرداند (UC-006: یادداشت آرشیوشده با `ARCHIVED` و `is_pinned=false` برمی‌گردد)
   - ویرایش یادداشت سطل زباله رد می‌شود
@@ -1594,7 +1595,9 @@
   - `test_uc006_restore_archived`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T02 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — API طبق A-41: `POST /api/notes/{id}/trash` و `/restore` با `If-Match`، `DELETE /api/notes/{id}` (فقط یادداشت سطل، وگرنه `409 NOTE_NOT_TRASHED`)، `GET /api/trash` (جدیدترین حذف اول) و `DELETE /api/trash` (`{deleted}`)؛ فیلد `trashed_at` در پاسخ همه یادداشت‌ها. انتقال: `previous_status`، `is_pinned=false`، `trashed_at`؛ بازیابی به وضعیت قبلی و بالای همان بخش، پس از ۱۶۸ ساعت `410 NOTE_EXPIRED`؛ هر دو `version` را یکی زیاد می‌کنند، `updated_at` ثابت و بدون Snapshot. حذف دائمی «اول ردیف، بعد فایل» (سند طراحی ۵.۳). کد خطای تازه در `errors.fa.ts`. ۲۰ تست در `backend/tests/test_trash.py`؛ `scripts/check` سبز.
 
 ### P7-T04: Jobهای Worker
 

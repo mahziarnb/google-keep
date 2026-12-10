@@ -171,6 +171,8 @@ class NoteOut(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+    # Set only in the trash; the client shows the days left from it (P7-T03).
+    trashed_at: datetime | None
     items: list[ItemOut]
     # Display order; each is served by GET .../images/{id} (P6-T03).
     images: list[ImageOut]
@@ -195,6 +197,7 @@ def note_out(view: NoteView) -> NoteOut:
         version=view.version,
         created_at=view.created_at,
         updated_at=view.updated_at,
+        trashed_at=view.trashed_at,
         items=[
             ItemOut(id=i.id, text=i.text, is_checked=i.is_checked, sort_order=i.sort_order)
             for i in view.items
