@@ -8,17 +8,23 @@
 // Desktop actions bar (Board mockup), on hover or keyboard focus: colour
 // (palette), labels, and more (copy). Archive and trash join in P7.
 // A click (or Enter) on the card opens the editor (P5-T11).
+// In search results (P7-T05, FR-029) `highlight` marks the matching text in
+// the title, the body and the checklist items (Search mockup).
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import AppIcon from '../base/AppIcon.vue'
 import ColorPalette from '../notes/ColorPalette.vue'
 import CardImages from './CardImages.vue'
 import { toPersianDigits } from '../../lib/digits'
+import { splitHighlight } from '../../lib/highlight'
 import { NOTE_COLOR_BG_CLASS, type NoteColor } from '../../lib/notePalette'
 import type { Note } from '../../lib/notes'
 import { safeNoteHtml } from '../../lib/richText'
 
-const props = withDefaults(defineProps<{ note: Note; busy?: boolean }>(), { busy: false })
+const props = withDefaults(defineProps<{ note: Note; busy?: boolean; highlight?: string }>(), {
+  busy: false,
+  highlight: '',
+})
 const emit = defineEmits<{
   togglePin: []
   openMenu: []
@@ -62,7 +68,8 @@ function copy(): void {
 /** Open items shown on the card; the rest only count. */
 const MAX_OPEN_ITEMS = 6
 
-const html = computed(() => safeNoteHtml(props.note.content_html))
+const html = computed(() => safeNoteHtml(props.note.content_html, props.highlight))
+const titleParts = computed(() => splitHighlight(props.note.title, props.highlight))
 const openItems = computed(() => props.note.items.filter((i) => !i.is_checked))
 const shownItems = computed(() => openItems.value.slice(0, MAX_OPEN_ITEMS))
 const moreOpen = computed(() => openItems.value.length - shownItems.value.length)
@@ -94,7 +101,10 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
       v-if="note.title"
       class="mb-1.5 pl-7 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base"
     >
-      {{ note.title }}
+      <template v-for="(part, i) in titleParts" :key="i"
+        ><mark v-if="part.hit" class="search-hit">{{ part.text }}</mark
+        ><template v-else>{{ part.text }}</template></template
+      >
     </h3>
 
     <!-- v-html is safe here: safeNoteHtml keeps six tags and escapes all text. -->
@@ -113,7 +123,12 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
           class="flex items-start gap-2 text-sm leading-[1.7] text-text-secondary"
         >
           <AppIcon name="square" :size="16" class="mt-1 text-text-muted" />
-          <span class="min-w-0 break-words">{{ item.text }}</span>
+          <span class="min-w-0 break-words"
+            ><template v-for="(part, i) in splitHighlight(item.text, highlight)" :key="i"
+              ><mark v-if="part.hit" class="search-hit">{{ part.text }}</mark
+              ><template v-else>{{ part.text }}</template></template
+            ></span
+          >
         </li>
       </ul>
       <p v-if="moreOpen > 0" class="mt-1 text-xs text-text-muted">
@@ -248,6 +263,13 @@ const archived = computed(() => props.note.status === 'ARCHIVED')
 }
 .card-tool:disabled {
   opacity: 0.4;
+}
+/* Search match (Search mockup: #FFE28A, ui-design-review "هایلایت"). */
+.search-hit,
+.note-html :deep(mark) {
+  border-radius: 3px;
+  background: var(--color-highlight);
+  color: inherit;
 }
 .note-html :deep(p) {
   min-height: 1lh;

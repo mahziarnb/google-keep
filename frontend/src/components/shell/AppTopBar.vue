@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Top bar (Board, MBoard mockups): menu button, logo (hidden on mobile),
-// search field, Grid/List toggle and the profile avatar. Search and the
-// toggle get their behavior in later phases (FR-021, FR-029).
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+// search field, Grid/List toggle and the profile avatar. On the search page
+// (FR-029) the field shows the current text, a new search keeps the chosen
+// filters, and the close button (Search mockup) goes back to the notes.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import AppIcon from '../base/AppIcon.vue'
 import IconButton from '../base/IconButton.vue'
@@ -13,7 +14,18 @@ import BrandLogo from './BrandLogo.vue'
 const emit = defineEmits<{ menu: [] }>()
 const ui = useUiStore()
 const router = useRouter()
+const route = useRoute()
 const query = ref('')
+const onSearchPage = computed(() => route.name === 'search')
+
+// The field follows the address on the search page and empties elsewhere.
+watch(
+  () => [route.name, route.query.q] as const,
+  ([name, q]) => {
+    query.value = name === 'search' && typeof q === 'string' ? q : ''
+  },
+  { immediate: true },
+)
 
 // Short placeholder on phones (MBoard mockup), full text from 768px up.
 const wideQuery = typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)') : null
@@ -26,7 +38,19 @@ onBeforeUnmount(() => wideQuery?.removeEventListener('change', onWide))
 
 function search(): void {
   const q = query.value.trim()
-  void router.push({ name: 'search', query: q ? { q } : {} })
+  if (onSearchPage.value) {
+    // Same page: keep the filters, drop an open editor.
+    const rest = { ...route.query }
+    delete rest.note
+    delete rest.q
+    void router.replace({ name: 'search', query: q ? { ...rest, q } : rest })
+  } else {
+    void router.push({ name: 'search', query: q ? { q } : {} })
+  }
+}
+
+function closeSearch(): void {
+  void router.push({ name: 'notes' })
 }
 </script>
 
@@ -43,7 +67,7 @@ function search(): void {
       <BrandLogo />
     </RouterLink>
 
-    <form role="search" class="mx-auto min-w-0 flex-1 md:max-w-[720px]" @submit.prevent="search">
+    <form role="search" class="relative mx-auto min-w-0 flex-1 md:max-w-[720px]" @submit.prevent="search">
       <label class="relative block">
         <span class="sr-only">جست‌وجو در یادداشت‌ها</span>
         <AppIcon
@@ -55,9 +79,23 @@ function search(): void {
           v-model="query"
           type="search"
           :placeholder="wide ? 'جست‌وجو در یادداشت‌ها' : 'جست‌وجو'"
-          class="h-12 w-full rounded-control bg-[#edece8] pe-4 ps-12 text-[15px] placeholder:text-text-muted focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-primary max-md:h-11 max-md:rounded-full"
+          maxlength="200"
+          enterkeyhint="search"
+          class="h-12 w-full rounded-control bg-[#edece8] ps-12 text-[15px] [&::-webkit-search-cancel-button]:appearance-none placeholder:text-text-muted focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-primary max-md:h-11 max-md:rounded-full"
+          :class="onSearchPage ? 'pe-12' : 'pe-4'"
         />
       </label>
+      <!-- Search mockup: «بستن جست‌وجو» goes back to the notes. -->
+      <button
+        v-if="onSearchPage"
+        type="button"
+        aria-label="بستن جست‌وجو"
+        title="بستن جست‌وجو"
+        class="absolute top-1/2 left-1.5 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
+        @click="closeSearch"
+      >
+        <AppIcon name="close" :size="20" />
+      </button>
     </form>
 
     <div class="flex shrink-0 items-center gap-1 md:gap-3">

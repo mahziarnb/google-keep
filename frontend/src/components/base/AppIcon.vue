@@ -22,6 +22,7 @@ export type IconName =
   | 'drag'
   | 'eye'
   | 'eye-off'
+  | 'filter'
   | 'grid'
   | 'history'
   | 'image'
@@ -69,6 +70,7 @@ const PATHS: Record<IconName, string[]> = {
     'M6.4 7.4A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.3-1.1',
     'M9.9 9.9a3 3 0 0 0 4.2 4.2',
   ],
+  filter: ['M4 5h16l-6 8v6l-4-2v-4z'],
   grid: ['M4.5 4.5h6v6h-6z', 'M13.5 4.5h6v6h-6z', 'M4.5 13.5h6v6h-6z', 'M13.5 13.5h6v6h-6z'],
   list: ['M4.5 5h15v5h-15z', 'M4.5 14h15v5h-15z'],
   logout: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4', 'M6 12h10'],
