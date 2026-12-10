@@ -399,3 +399,45 @@ async def test_fr012_remove_missing_contact(api_client, db_session):
     response = await _remove(api_client, access, "email")
     assert response.status_code == 404
     assert response.json()["code"] == "CONTACT_NOT_SET"
+
+
+async def test_nfr007_concurrent_removals_keep_one_contact(
+    client_for, migrated_engine: AsyncEngine, test_database_url
+):
+    # Removing the email and the phone at the same moment: the user row lock
+    # makes the second removal see the first, so one wins and the other gets
+    # LAST_CONTACT; the account never ends up without a contact (NFR-007, BR-009).
+    phone = "+989177770003"
+    async with migrated_engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO users (name, phone_e164, email, password_hash) "
+                "VALUES ('هم‌زمان', :p, 'race@example.com', :h)"
+            ),
+            {"p": phone, "h": PASSWORD_HASH},
+        )
+    client = client_for(create_app(make_settings(database_url=test_database_url)))
+    try:
+        access, _ = await _login(client, "0" + phone[3:])
+        responses = await asyncio.gather(
+            _remove(client, access, "email"), _remove(client, access, "phone")
+        )
+        assert sorted(r.status_code for r in responses) == [200, 409]
+        assert [r.json()["code"] for r in responses if r.status_code == 409] == ["LAST_CONTACT"]
+        async with migrated_engine.connect() as conn:
+            row = (
+                await conn.execute(
+                    text(
+                        "SELECT email, phone_e164 FROM users WHERE name = 'هم‌زمان' "
+                        "AND (email = 'race@example.com' OR phone_e164 = :p)"
+                    ),
+                    {"p": phone},
+                )
+            ).one()
+            assert (row.email is None) != (row.phone_e164 is None)
+    finally:
+        async with migrated_engine.begin() as conn:
+            await conn.execute(
+                text("DELETE FROM users WHERE email = 'race@example.com' OR phone_e164 = :p"),
+                {"p": phone},
+            )

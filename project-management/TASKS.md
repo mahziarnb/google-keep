@@ -80,8 +80,8 @@
 | P7-T06 | آرشیو و سطل زباله (فرانت‌اند) | P7 | بالا | M | `APPROVED` | P7-T03، P5-T09 |
 | P8-T01 | تست‌های End-to-End | P8 | بالا | M | `APPROVED` | P7-T06، P7-T05، P4-T07 |
 | P8-T02 | بررسی امنیت | P8 | بالا | M | `APPROVED` | P8-T01 |
-| P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `REVIEW REQUIRED` | P8-T01 |
-| P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `NOT STARTED` | P8-T02، P8-T03 |
+| P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `APPROVED` | P8-T01 |
+| P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `REVIEW REQUIRED` | P8-T02، P8-T03 |
 | P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `NOT STARTED` | P8-T04 |
 | P9-T01 | اسکریپت‌های Backup و Restore | P9 | بالا | M | `NOT STARTED` | P8-T04، P1-T12 |
 | P9-T02 | آزمون Production روی کامپیوتر شخصی | P9 | بالا | S | `NOT STARTED` | P9-T01 |
@@ -1713,7 +1713,7 @@
 
 ### P8-T03: Responsive، مرورگرها و دسترس‌پذیری پایه
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** بررسی تبلت، اهداف لمسی، متن LTR و ترکیبی، و اجرا در Chrome، Firefox، Edge و Safari.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1730,10 +1730,11 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T02 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — پروژه‌های Playwright برای Chromium، Firefox، WebKit (جایگزین Safari، D-09) و Edge نصب‌شده؛ `scripts/e2e` هر مرورگر را جدا و با Restart api اجرا می‌کند (`E2E_BROWSERS`). شش تست تازه در e2e/tests/layout.spec.ts: `nfr008: no horizontal scroll from phone to desktop width`، `nfr008: sidebar is full, an icon rail or a drawer by width`، `nfr008: touch targets are at least 44px on a phone`، `nfr008: mixed Persian and English text keeps each line in order`، `nfr008: email and phone fields are typed left to right`، `a11y: Persian rtl pages with named controls, labelled fields and image alt`. یافته‌ها و رفع: (۱) `unicode-bidi: plaintext` طبق ADR-012 روی متن یادداشت‌ها اعمال نشده بود (کارت، سطل، پیش‌نمایش، عنوان و موارد چک‌لیست در ویرایشگر)؛ (۲) هدف لمسی زیر ۴۴ پیکسل در موبایل: نوار ابزار و دکمه‌های گرد ویرایشگر (کلاس `size-11` به‌خاطر CSS اسکوپ‌شده اثر نداشت)، پالت رنگ، منوها، چک‌لیست، برچسب‌ها، تب‌های ثبت‌نام، فیلترهای جست‌وجو و پیوند «فراموشی رمز»؛ ظاهر دسکتاپ (از md به بالا) تغییری نکرد. اسکرول افقی در هیچ عرضی نبود. نتیجه: ۱۳ تست E2E روی Chromium، WebKit و Edge پاس؛ Firefox مخصوص Playwright روی ویندوز این دستگاه اجرا نمی‌شود (خطای side-by-side)؛ طبق A-46 (گزینه الف، تأییدشده) داخل ایمیج رسمی Playwright در Docker اجرا می‌شود و ۱۳ تست آن هم پاس شد. آزمون روی iPhone واقعی (D-09) و دوربین گوشی (A-37) پس از استقرار روی سرور. `scripts/check` سبز (۶۵۳ بک‌اند، ۳۸۴ فرانت). مالک محصول ظاهر را تأیید کرد و اجازه پوش داد (منتظر Merge).
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول ظاهر را تأیید و PR شماره ۵۷ را Merge کرد (merge `993c4da`، CI سبز).
 
 ### P8-T04: تکمیل ماتریس ردیابی و رفع نواقص
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** اطمینان از اینکه هر FR، BR و NFR تست پاس‌شده دارد، و رفع نواقص باقی‌مانده.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1746,7 +1747,9 @@
   - اجرای کامل تست‌ها
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T03 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — بررسی خودکار ۸۲۶ تست pytest، Vitest و Playwright: هر ۷۵ نیازمندی (۳۳ FR، ۱۱ NFR، ۲۵ BR، ۶ UC) دست‌کم یک تست با شناسه خودش در نام دارد و هیچ تستی Skip نشده (جز یک Skip شرطی Symlink در `test_storage.py`). ستون «تست‌ها» در TRACEABILITY با نام دقیق تست‌ها جایگزین شد (نام‌های پیشنهادی قدیمی بعضاً وجود نداشتند) و همه ردیف‌ها `پاس‌شده` شدند. کمبود پیداشده: حذف هم‌زمان ایمیل و موبایل در NFR-007 تست نداشت؛ `test_nfr007_concurrent_removals_keep_one_contact` اضافه شد (کد درست بود، قفل ردیف کاربر). `scripts/check` سبز (۶۵۴ بک‌اند، ۳۸۴ فرانت)؛ E2E بی‌تغییر از P8-T03 (۱۳ تست روی چهار مرورگر).
 
 ### P8-T05: داده نمونه برای دمو
 
