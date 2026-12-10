@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.test_labels import _new_label
-from tests.test_note_images import _upload
+from tests.test_note_images import _upload, storage_root  # noqa: F401 (fixture: files go to a temp dir)
 from tests.test_note_labels import _link
 from tests.test_notes import _headers, _signed_in
 from tests.test_notes_color import _color
@@ -159,7 +159,8 @@ async def test_br022_link_filter_patterns(api_client, db_session):
     assert plain not in found and no_scheme not in found
 
 
-async def test_fr029_type_filter_checklist_and_image(api_client, db_session, tmp_path):
+@pytest.mark.usefixtures("storage_root")
+async def test_fr029_type_filter_checklist_and_image(api_client, db_session):
     access = await _signed_in(api_client, db_session)
     checklist = await _new(api_client, access, note_type="CHECKLIST", items=[{"text": "a"}])
     with_image = await _new(api_client, access, title="عکس")
