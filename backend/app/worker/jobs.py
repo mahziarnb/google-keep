@@ -3,9 +3,7 @@
 Each job is an idempotent async function: running it twice, or after a
 partial run, must cause no extra effect or damage. Jobs open their own
 database connections and work in batches, each batch in its own transaction.
-The real jobs (purge_trash, purge_pending_registrations,
-purge_contact_change_requests, purge_expired_sessions, sweep_orphan_files)
-arrive in later phases; the skeleton registers none.
+The jobs (P7-T04) live in app.worker.purge and app.worker.orphans.
 """
 
 from __future__ import annotations
@@ -33,5 +31,21 @@ class Job:
     run: Callable[[JobContext], Awaitable[None]]
 
 
-# Run in this order on every round.
-JOBS: tuple[Job, ...] = ()
+# Imported here, after JobContext, because the job modules refer to it.
+from app.worker.orphans import sweep_orphan_files  # noqa: E402
+from app.worker.purge import (  # noqa: E402
+    purge_contact_change_requests,
+    purge_expired_sessions,
+    purge_pending_registrations,
+    purge_trash,
+)
+
+# Run in this order on every round. The trash goes before the orphan sweep,
+# so files of purged notes are deleted directly rather than left to the sweep.
+JOBS: tuple[Job, ...] = (
+    Job("purge_trash", purge_trash),
+    Job("purge_pending_registrations", purge_pending_registrations),
+    Job("purge_contact_change_requests", purge_contact_change_requests),
+    Job("purge_expired_sessions", purge_expired_sessions),
+    Job("sweep_orphan_files", sweep_orphan_files),
+)
