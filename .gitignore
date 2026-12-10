@@ -16,6 +16,9 @@ dist/
 # Local Development data (user files)
 data/
 
+# Backup bundles (scripts/backup.sh)
+backups/
+
 # IDE
 .vscode/
 .idea/
