@@ -52,8 +52,15 @@ async def lock_is_free(url: str) -> bool:
         await engine.dispose()
 
 
-def test_worker_skeleton_has_no_real_jobs() -> None:
-    assert JOBS == ()
+def test_worker_registers_the_jobs_in_order() -> None:
+    """P7-T04 (ADR-006): the trash goes before the orphan sweep."""
+    assert [job.name for job in JOBS] == [
+        "purge_trash",
+        "purge_pending_registrations",
+        "purge_contact_change_requests",
+        "purge_expired_sessions",
+        "sweep_orphan_files",
+    ]
 
 
 async def test_worker_single_lock(

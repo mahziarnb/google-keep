@@ -66,6 +66,7 @@
 - 2026-12-10 — جست‌وجو و فیلتر (P7-T01، A-39): `GET /api/search` با `q`، `type`، `label_id` و `color`؛ جست‌وجوی Partial Match با نرمال‌سازی ي/ك و حروف کوچک، فیلتر لینک، ترکیب AND/OR، فقط یادداشت‌های فعال و آرشیوی، ترتیب `updated_at` نزولی؛ ۱۴ تست در `backend/tests/test_search.py`.
 - 2026-12-10 — آرشیو و خروج از آرشیو (P7-T02): `POST /api/notes/{id}/archive` و `/unarchive` با `If-Match`؛ آرشیو یادداشت را بدون پین به بالای بخش آرشیو می‌برد و خروج از آرشیو آن را به بالای Others برمی‌گرداند؛ `version` زیاد می‌شود، `updated_at` ثابت می‌ماند و Snapshot ساخته نمی‌شود؛ فهرست آرشیو `GET /api/notes/archived` (A-40)؛ ۱۵ تست در `backend/tests/test_notes_archive.py`.
 - 2026-12-10 — سطل زباله، بازیابی و حذف دائمی (P7-T03، A-41): `POST /api/notes/{id}/trash` و `/restore`، `DELETE /api/notes/{id}`، `GET` و `DELETE /api/trash`، فیلد `trashed_at` در پاسخ یادداشت‌ها؛ بازیابی پس از ۷ روز `410 NOTE_EXPIRED`؛ کد خطای `NOTE_NOT_TRASHED`؛ ۲۰ تست در `backend/tests/test_trash.py`.
+- 2026-12-10 — Jobهای Worker (P7-T04): `purge_trash` (پس از ۱۶۸ ساعت، «اول فایل، بعد ردیف» با تلاش دوباره در دور بعد)، `purge_pending_registrations`، `purge_contact_change_requests`، `purge_expired_sessions` و `sweep_orphan_files` (فایل بی‌ارجاع بالای ۲۴ ساعت)؛ همه Batchدار و Idempotent؛ ۱۳ تست در `backend/tests/test_worker_jobs.py`.
 - 2026-12-09 — تصمیم A-35 (D-11، گزینه الف): تغییر رنگ با مسیر جدای `POST /api/notes/{id}/color`.
 
 ### Changed
@@ -102,6 +103,7 @@
 - 2026-12-10 — عبور از دروازه G6 با تأیید مالک محصول در گفتگو.
 - 2026-12-10 — P7-T01 با PR شماره ۴۹ Merge (merge `322a853`) و `APPROVED` شد.
 - 2026-12-10 — P7-T02 با PR شماره ۵۰ Merge (merge `915b4d9`) و `APPROVED` شد.
+- 2026-12-10 — P7-T03 با PR شماره ۵۱ Merge (merge `af9c3cb`) و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

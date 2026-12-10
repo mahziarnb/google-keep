@@ -74,8 +74,8 @@
 | P6-T11 | چیدمان شبکه‌ای تصاویر روی کارت (فرانت‌اند) | P6 | متوسط | S | `APPROVED` | P6-T09 |
 | P7-T01 | جست‌وجو و فیلتر (API) | P7 | بالا | M | `APPROVED` | P6-T06 |
 | P7-T02 | آرشیو و خروج از آرشیو (API) | P7 | بالا | S | `APPROVED` | P5-T05 |
-| P7-T03 | سطل زباله، بازیابی و حذف دائمی (API) | P7 | بالا | M | `REVIEW REQUIRED` | P7-T02، P6-T03 |
-| P7-T04 | Jobهای Worker | P7 | بالا | M | `NOT STARTED` | P7-T03، P1-T09 |
+| P7-T03 | سطل زباله، بازیابی و حذف دائمی (API) | P7 | بالا | M | `APPROVED` | P7-T02، P6-T03 |
+| P7-T04 | Jobهای Worker | P7 | بالا | M | `REVIEW REQUIRED` | P7-T03، P1-T09 |
 | P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T01، P6-T10 |
 | P7-T06 | آرشیو و سطل زباله (فرانت‌اند) | P7 | بالا | M | `NOT STARTED` | P7-T03، P5-T09 |
 | P8-T01 | تست‌های End-to-End | P8 | بالا | M | `NOT STARTED` | P7-T06، P7-T05، P4-T07 |
@@ -1577,7 +1577,7 @@
 
 ### P7-T03: سطل زباله، بازیابی و حذف دائمی (API)
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** انتقال به سطل با `previous_status`، فقط‌خواندنی بودن، بازیابی تا ۷ روز (`410 NOTE_EXPIRED` پس از آن)، حذف دائمی تکی و خالی کردن سطل («اول ردیف، بعد فایل»).
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** M
@@ -1598,16 +1598,17 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T02 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — API طبق A-41: `POST /api/notes/{id}/trash` و `/restore` با `If-Match`، `DELETE /api/notes/{id}` (فقط یادداشت سطل، وگرنه `409 NOTE_NOT_TRASHED`)، `GET /api/trash` (جدیدترین حذف اول) و `DELETE /api/trash` (`{deleted}`)؛ فیلد `trashed_at` در پاسخ همه یادداشت‌ها. انتقال: `previous_status`، `is_pinned=false`، `trashed_at`؛ بازیابی به وضعیت قبلی و بالای همان بخش، پس از ۱۶۸ ساعت `410 NOTE_EXPIRED`؛ هر دو `version` را یکی زیاد می‌کنند، `updated_at` ثابت و بدون Snapshot. حذف دائمی «اول ردیف، بعد فایل» (سند طراحی ۵.۳). کد خطای تازه در `errors.fa.ts`. ۲۰ تست در `backend/tests/test_trash.py`؛ `scripts/check` سبز.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول PR #51 را Merge کرد (merge `af9c3cb`، CI سبز).
 
 ### P7-T04: Jobهای Worker
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** `purge_trash` (اول فایل، بعد ردیف)، `purge_pending_registrations`، `purge_contact_change_requests`، `purge_expired_sessions` و `sweep_orphan_files`، همه Idempotent و Batchدار.
 - **فاز:** P7، جست‌وجو، فیلتر، آرشیو، سطل زباله و Worker
 - **اولویت:** بالا | **اندازه:** M
 - **وابستگی‌ها:** P7-T03، P1-T09
 - **نیازمندی‌های مرتبط:** FR-032، FR-033، BR-005، BR-025، ADR-005، ADR-006
-- **فایل‌های مرتبط:** `backend/app/worker/jobs/`
+- **فایل‌های مرتبط:** `backend/app/worker/purge.py`، `backend/app/worker/orphans.py`، `backend/app/worker/jobs.py` (به‌جای پوشه `jobs/`، چون `jobs.py` از P1-T09 وجود دارد و حذف یا جایگزینی فایل بدون اجازه ممنوع است)
 - **معیار پذیرش:**
   - شکست حذف فایل ردیف را نگه می‌دارد و دور بعد دوباره تلاش می‌شود
   - فایل یتیم زیر ۲۴ ساعت حذف نمی‌شود
@@ -1618,7 +1619,9 @@
   - `test_jobs_idempotent`
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T03 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — پنج Job به ترتیب در `JOBS`: `purge_trash` (سند طراحی ۵.۲: Batch ۲۰تایی با `FOR UPDATE SKIP LOCKED` و `lock_timeout` پنج ثانیه، «اول فایل، بعد ردیف»؛ یادداشتی که حذف فایلش شکست بخورد با ردیف‌هایش می‌ماند و دور بعد دوباره تلاش می‌شود)، `purge_pending_registrations`، `purge_contact_change_requests` و `purge_expired_sessions` (۵.۴: Batch ۵۰۰تایی؛ نشست با توکن‌هایش آبشاری حذف می‌شود)، و `sweep_orphan_files` (ADR-005: فایل بدون ارجاع در `note_images` و `users.avatar_url` که بیش از ۲۴ ساعت از تغییرش گذشته). هر Batch تراکنش خودش را دارد. ۱۳ تست در `backend/tests/test_worker_jobs.py` و تست ترتیب Jobها در `test_worker.py`؛ یک دور واقعی Worker روی دیتابیس موقت اجرا شد؛ `scripts/check` سبز.
 
 ### P7-T05: صفحه جست‌وجو و فیلترها (فرانت‌اند)
 

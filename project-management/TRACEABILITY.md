@@ -39,8 +39,8 @@
 | FR-029 | جست‌وجوی متنی، فیلتر لینک و ترکیب فیلترها | P7-T01، P7-T05 | `test_fr029_partial_match_in_title_body_and_items`، `test_fr029_includes_archived_and_excludes_trash`، `test_fr029_type_filter_checklist_and_image` و `test_fr029_invalid_filter_values_are_422` (P7-T01)<br>تست‌های P7-T05 | برنامه‌ریزی‌شده |
 | FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T09، P7-T02، P7-T06 | `test_fr030_*` (P5-T05)<br>`test_fr030_*` (P5-T09)<br>`test_fr030_archive_hides_the_note_from_the_board`، `test_fr030_unarchive_goes_on_top_of_others`، `test_fr030_archive_needs_if_match_and_checks_the_version`، `test_fr030_trashed_note_cannot_be_archived` ، `test_fr030_archive_lands_on_top_of_the_archive`، `test_fr030_archive_list_latest_archived_first`، `test_fr030_archive_list_ignores_updated_at` و `test_fr030_archive_list_needs_a_session` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-031 | انتقال به سطل زباله، بازیابی با حفظ وضعیت قبلی و حذف دائمی | P7-T03، P7-T06 | `test_fr031_move_to_trash`، `test_fr031_trashed_note_is_read_only`، `test_fr031_restore_active_note_to_top_of_others`، `test_fr031_trash_list_latest_first`، `test_fr031_delete_forever_removes_everything`، `test_fr031_delete_forever_needs_the_trash`، `test_fr031_file_delete_failure_keeps_the_row_deleted`، `test_fr031_empty_trash` و دیگر `test_fr031_*` (P7-T03)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
-| FR-032 | حذف خودکار یادداشت‌های سطل زباله پس از ۷ روز | P7-T04 | `test_fr032_*` (P7-T04) | برنامه‌ریزی‌شده |
-| FR-033 | حذف خودکار ثبت‌نام‌ها و درخواست‌های موقت منقضی‌شده پس از ۲۴ ساعت | P4-T01، P7-T04 | `test_fr033_expired_request_is_not_shown` (P4-T01)<br>`test_fr033_*` (P7-T04) | برنامه‌ریزی‌شده |
+| FR-032 | حذف خودکار یادداشت‌های سطل زباله پس از ۷ روز | P7-T04 | `test_fr032_purge_trash_after_168_hours`، `test_fr032_file_delete_failure_keeps_the_row_for_next_round`، `test_fr032_purge_trash_works_in_batches` و `test_fr032_missing_file_counts_as_deleted` (P7-T04) | برنامه‌ریزی‌شده |
+| FR-033 | حذف خودکار ثبت‌نام‌ها و درخواست‌های موقت منقضی‌شده پس از ۲۴ ساعت | P4-T01، P7-T04 | `test_fr033_expired_request_is_not_shown` (P4-T01)<br>`test_fr033_purge_pending_registrations`، `test_fr033_purge_contact_change_requests`، `test_fr033_purge_expired_sessions_with_their_tokens` و `test_fr033_purge_expired_works_in_batches` (P7-T04) | برنامه‌ریزی‌شده |
 
 ## نیازمندی‌های غیرعملکردی (NFR)
 
@@ -66,7 +66,7 @@
 | BR-002 | قوانین رمز عبور | P3-T01 | `test_br002_password_policy` (P3-T01) | نوشته‌شده |
 | BR-003 | استانداردسازی ایمیل | P3-T01 | `test_br003_email_normalization` (P3-T01) | نوشته‌شده |
 | BR-004 | استانداردسازی موبایل | P3-T01 | `test_br004_mobile_e164` (P3-T01) | نوشته‌شده |
-| BR-005 | ثبت‌نام موقت ۲۴ ساعته | P3-T03، P3-T04، P7-T04 | `test_br005_no_extension` (P3-T03)<br>`test_br005_expiry_invalidates_cookie_and_record` (P3-T04)<br>تست‌های P7-T04 | برنامه‌ریزی‌شده |
+| BR-005 | ثبت‌نام موقت ۲۴ ساعته | P3-T03، P3-T04، P7-T04 | `test_br005_no_extension` (P3-T03)<br>`test_br005_expiry_invalidates_cookie_and_record` (P3-T04)<br>`test_fr033_purge_pending_registrations` (P7-T04) | برنامه‌ریزی‌شده |
 | BR-006 | قوانین OTP (MVP و واقعی) | P3-T04، P3-T09 | `test_br006_mock_otp` (P3-T04)<br>`test_fr008_mock_otp_needs_six_digits` (P3-T09) | برنامه‌ریزی‌شده |
 | BR-007 | سیاست نشست و توکن | P3-T02، P3-T05، P3-T07، P3-T08، P3-T09 | تست‌های P3-T02<br>`test_br007_expiry_values` (P3-T05)<br>`test_fr005_rotation`، `test_br007_refresh_never_past_session_end` (P3-T07)<br>`test_fr006_*`، `test_fr007_*` (P3-T08)<br>`test_fr008_full_recovery_revokes_all_sessions` (P3-T09) | برنامه‌ریزی‌شده |
 | BR-008 | درخواست موقت پروفایل | P4-T02 | `test_br008_*` (P4-T02) | برنامه‌ریزی‌شده |
@@ -86,7 +86,7 @@
 | BR-022 | جست‌وجو و فیلتر لینک | P7-T01 | `test_br022_normalizes_arabic_letters_and_english_case`، `test_br022_wildcards_in_query_match_literally` و `test_br022_link_filter_patterns` (P7-T01) | برنامه‌ریزی‌شده |
 | BR-023 | ترکیب فیلترها و updated_at | P5-T02، P5-T05، P6-T06، P7-T01، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` و `test_matrix_46_trash_on_exit` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_label` (P6-T06)<br>`test_br023_colour_label_and_link_combine_with_and_or` و `test_br023_results_ordered_by_updated_at_desc_not_by_pin` (P7-T01)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
 | BR-024 | قوانین پین، Unpin و آرشیو | P5-T05، P7-T02 | `test_br024_*` (P5-T05)<br>`test_br024_archive_unpins_the_note` و `test_br024_pin_archived` (P7-T02) | برنامه‌ریزی‌شده |
-| BR-025 | سطل زباله و بازیابی | P7-T03، P7-T04 | `test_br025_restore_keeps_content_colour_and_labels`، `test_br025_restore_after_7_days_is_410` و `test_br025_restore_just_before_7_days` (P7-T03)<br>تست‌های P7-T04 | برنامه‌ریزی‌شده |
+| BR-025 | سطل زباله و بازیابی | P7-T03، P7-T04 | `test_br025_restore_keeps_content_colour_and_labels`، `test_br025_restore_after_7_days_is_410` و `test_br025_restore_just_before_7_days` (P7-T03)<br>`test_fr032_purge_trash_after_168_hours` (P7-T04) | برنامه‌ریزی‌شده |
 
 ## سناریوهای کاربری (UC)
 
