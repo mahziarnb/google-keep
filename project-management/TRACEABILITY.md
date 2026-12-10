@@ -36,7 +36,7 @@
 | FR-026 | تغییر رنگ پس‌زمینه یادداشت (پالت ثابت ۱۲ رنگ) | P6-T04، P6-T10 | `test_fr026_*` (P6-T04)<br>`test_fr026_*` در `noteSession.test.ts`، `NoteEditor.test.ts` و `BoardPage.test.ts` (P6-T10) | پیاده‌سازی شد |
 | FR-027 | ایجاد، ویرایش نام و حذف برچسب (Label) | P6-T05، P6-T10 | `test_fr027_*` (P6-T05)<br>`test_fr027_*` در `labels.test.ts` و `LabelPage.test.ts` (P6-T10) | پیاده‌سازی شد |
 | FR-028 | تخصیص برچسب، فیلتر و مدیریت برچسب از طریق هشتگ (#) | P6-T06، P6-T10 | `test_fr028_*` (P6-T06)<br>`test_fr028_*` در `noteSession.test.ts`، `NoteEditor.test.ts`، `BoardPage.test.ts`، `labels.test.ts`، `LabelPage.test.ts` و `shell.test.ts` (P6-T10) | پیاده‌سازی شد؛ فیلتر ترکیبی جست‌وجو در P7-T01 |
-| FR-029 | جست‌وجوی متنی، فیلتر لینک و ترکیب فیلترها | P7-T01، P7-T05 | `test_fr029_*` (P7-T01)<br>تست‌های P7-T05 | برنامه‌ریزی‌شده |
+| FR-029 | جست‌وجوی متنی، فیلتر لینک و ترکیب فیلترها | P7-T01، P7-T05 | `test_fr029_partial_match_in_title_body_and_items`، `test_fr029_includes_archived_and_excludes_trash`، `test_fr029_type_filter_checklist_and_image` و `test_fr029_invalid_filter_values_are_422` (P7-T01)<br>تست‌های P7-T05 | برنامه‌ریزی‌شده |
 | FR-030 | پین کردن، برداشتن پین و آرشیو یادداشت (Pin / Unpin / Archive / Unarchive) | P5-T05، P5-T09، P7-T02، P7-T06 | `test_fr030_*` (P5-T05)<br>`test_fr030_*` (P5-T09)<br>`test_fr030_archive_*` (P7-T02)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-031 | انتقال به سطل زباله، بازیابی با حفظ وضعیت قبلی و حذف دائمی | P7-T03، P7-T06 | `test_fr031_*` (P7-T03)<br>تست‌های P7-T06 | برنامه‌ریزی‌شده |
 | FR-032 | حذف خودکار یادداشت‌های سطل زباله پس از ۷ روز | P7-T04 | `test_fr032_*` (P7-T04) | برنامه‌ریزی‌شده |
@@ -55,7 +55,7 @@
 | NFR-007 | عملیات اتمیک (Atomicity) | P3-T04، P3-T07، P4-T02، P4-T03، P5-T02 | `test_nfr007_register_atomic` (P3-T04)<br>`test_nfr007_rotation_atomic` (P3-T07)<br>`test_nfr007_contact_replace_atomic` (P4-T02)<br>`test_nfr007_contact_delete_atomic` (P4-T03)<br>`test_nfr007_version_update_atomic` (P5-T02) | برنامه‌ریزی‌شده |
 | NFR-008 | واکنش‌گرایی و RTL | P1-T02، P1-T10، P1-T11، P3-T12، P3-T13، P4-T06، P4-T07، P5-T09، P5-T10، P5-T11، P6-T08، P6-T09، P6-T10، P7-T05، P7-T06، P8-T03 | تست‌های P1-T02<br>تست‌های P1-T10<br>تست‌های P1-T11<br>تست‌های P3-T12، P3-T13<br>تست‌های P4-T06، P4-T07<br>`test_nfr008_*` (P5-T09)<br>تست‌های P5-T10<br>تست‌های P5-T11<br>تست‌های P6-T08<br>تست‌های P6-T09<br>تست‌های P6-T10<br>تست‌های P7-T05<br>تست‌های P7-T06<br>تست‌های P8-T03 | برنامه‌ریزی‌شده |
 | NFR-009 | تاب‌آوری ذخیره خودکار | P5-T12 | `test_nfr009_*`، `test_fr016_*` (P5-T12) | برنامه‌ریزی‌شده |
-| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>`test_nfr010_label_idor` (P6-T05)<br>`test_nfr010_note_label_idor` (P6-T06)<br>`test_nfr010_copy_other_users_note` (P6-T07)<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
+| NFR-010 | ایزوله‌سازی داده‌ها (Authorization) | P3-T06، P4-T04، P5-T01، P6-T03، P6-T05، P8-T02 | `test_nfr010_session_of_another_user_401` (P3-T06)<br>`test_nfr010_avatar_idor` (P4-T04)<br>`test_nfr010_notes_idor` (P5-T01)<br>`test_nfr010_image_idor` (P6-T03)<br>`test_nfr010_label_idor` (P6-T05)<br>`test_nfr010_note_label_idor` (P6-T06)<br>`test_nfr010_search_never_returns_another_users_notes` (P7-T01)<br>`test_nfr010_copy_other_users_note` (P6-T07)<br>`test_nfr010_idor_matrix` (P8-T02) | برنامه‌ریزی‌شده |
 | NFR-011 | محدودیت نرخ (Rate Limiting) | P1-T07، P3-T10، P8-T02 | `test_ratelimit_threshold`، `test_ratelimit_config` (P1-T07)<br>`test_nfr011_login_limits` (P3-T10)<br>`test_nfr011_register_limits` (P3-T10)<br>`test_nfr011_recovery_limits` (P3-T10)<br>`test_nfr011_registration_otp_limits`، `test_nfr011_limits_are_configurable` (P3-T10)<br>تست‌های P8-T02 | برنامه‌ریزی‌شده |
 
 ## قوانین کسب‌وکار (BR)
@@ -83,8 +83,8 @@
 | BR-019 | پالت رنگ ثابت (۱۲ مقدار) | P6-T04 | `test_br019_palette` (P6-T04) | پیاده‌سازی شد |
 | BR-020 | سقف و طول برچسب | P6-T05، P6-T10 | `test_br020_*` (P6-T05)<br>`test_br020_limit_error` (P6-T10) | پیاده‌سازی شد |
 | BR-021 | یکتایی برچسب و هشتگ | P6-T05، P6-T06، P6-T10 | `test_br021_*` (P6-T05)<br>تست‌های P6-T06<br>`test_br021_same_name_error_under_field`، `test_fr028_hashtag_*` (P6-T10) | پیاده‌سازی شد |
-| BR-022 | جست‌وجو و فیلتر لینک | P7-T01 | `test_br022_*` (P7-T01) | برنامه‌ریزی‌شده |
-| BR-023 | ترکیب فیلترها و updated_at | P5-T02، P5-T05، P6-T06، P7-T01، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` و `test_matrix_46_trash_on_exit` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_label` (P6-T06)<br>`test_br023_*` (P7-T01)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
+| BR-022 | جست‌وجو و فیلتر لینک | P7-T01 | `test_br022_normalizes_arabic_letters_and_english_case`، `test_br022_wildcards_in_query_match_literally` و `test_br022_link_filter_patterns` (P7-T01) | برنامه‌ریزی‌شده |
+| BR-023 | ترکیب فیلترها و updated_at | P5-T02، P5-T05، P6-T06، P7-T01، P7-T02، P7-T03 | `test_matrix_46_title_body` (P5-T02)<br>`test_matrix_46_formatting` و `test_matrix_46_trash_on_exit` (P5-T02)<br>`test_matrix_46_pin_unpin` (P5-T05)<br>`test_matrix_46_sort_order` (P5-T05)<br>`test_matrix_46_label` (P6-T06)<br>`test_br023_colour_label_and_link_combine_with_and_or` و `test_br023_results_ordered_by_updated_at_desc_not_by_pin` (P7-T01)<br>`test_matrix_46_archive` (P7-T02)<br>`test_matrix_46_trash` (P7-T03) | برنامه‌ریزی‌شده |
 | BR-024 | قوانین پین، Unpin و آرشیو | P5-T05، P7-T02 | `test_br024_*` (P5-T05)<br>`test_br024_pin_archived` (P7-T02) | برنامه‌ریزی‌شده |
 | BR-025 | سطل زباله و بازیابی | P7-T03، P7-T04 | `test_br025_*` (P7-T03)<br>تست‌های P7-T04 | برنامه‌ریزی‌شده |
 
@@ -96,7 +96,7 @@
 | UC-002 | تغییر ایمیل در پروفایل بدون رزرو انحصاری و با تضمین اتمیک | P4-T02، P4-T06، P8-T01 | `test_uc002_email_change_keeps_old_until_verified`، `test_br008_no_reservation_and_atomic_recheck`، `test_fr010_concurrent_verifications_one_wins` (P4-T02)<br>`e2e/uc002.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-003 | ویرایش هم‌زمان یادداشت در دو دستگاه و مدیریت خطای تعارض (409) | P5-T02، P5-T12، P8-T01 | `test_uc003_two_devices` (P5-T02)<br>`test_uc003_*` و سناریوی دستی UC-003 (P5-T12)<br>`e2e/uc003.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-004 | تشخیص استفاده مجدد از Refresh Token مصرف‌شده (Reuse Detection) | P3-T07، P8-T01 | `test_uc004_reuse_detection` (P3-T07)<br>`e2e/uc004.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
-| UC-005 | تبدیل چک‌لیست به متن، هشتگ مستقل و جست‌وجوی ترکیبی | P6-T02، P6-T06، P7-T01، P8-T01 | `test_uc005_convert` (P6-T02)<br>`test_uc005_hashtag` (P6-T06)<br>تست‌های P7-T01<br>`e2e/uc005.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
+| UC-005 | تبدیل چک‌لیست به متن، هشتگ مستقل و جست‌وجوی ترکیبی | P6-T02، P6-T06، P7-T01، P8-T01 | `test_uc005_convert` (P6-T02)<br>`test_uc005_hashtag` (P6-T06)<br>`test_br023_colour_label_and_link_combine_with_and_or` (P7-T01)<br>`e2e/uc005.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 | UC-006 | پین/Unpin، آرشیو، سطل زباله، بازیابی و دانلود تاریخچه متنی | P5-T04، P5-T05، P7-T02، P7-T03، P7-T06، P8-T01 | `test_uc006_download_txt` (P5-T04)<br>`test_uc006_unpin_to_top` (P5-T05)<br>`test_uc006_archive_unpins` (P7-T02)<br>`test_uc006_restore_archived` (P7-T03)<br>سناریوی E2E UC-006 (P7-T06)<br>`e2e/uc006.spec.ts` (P8-T01) | برنامه‌ریزی‌شده |
 
 ## ماتریس اثر تغییرات (SRS بخش ۴.۶)
