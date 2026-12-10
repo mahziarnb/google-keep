@@ -34,7 +34,7 @@ function onKey(event: KeyboardEvent): void {
       :aria-checked="model === tab.value"
       :tabindex="model === tab.value ? 0 : -1"
       :disabled="disabled"
-      class="h-10 flex-1 rounded-[8px] text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+      class="h-11 flex-1 rounded-[8px] md:h-10 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
       :class="model === tab.value ? 'bg-surface font-bold text-text shadow-sm' : 'text-text-secondary hover:text-text'"
       @click="model = tab.value"
       @keydown="onKey"

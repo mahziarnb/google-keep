@@ -161,7 +161,7 @@ defineExpose({ focusStart })
       <li
         v-for="item in open"
         :key="item.key"
-        class="item group flex min-h-10 items-center gap-1.5 rounded-lg ps-1 pe-2 focus-within:bg-black/5"
+        class="item group flex min-h-11 items-center md:min-h-10 gap-1.5 rounded-lg ps-1 pe-2 focus-within:bg-black/5"
       >
         <span class="drag-handle inline-flex cursor-grab touch-none text-text-muted" title="کشیدن برای جابه‌جایی">
           <AppIcon name="drag" :size="18" />
@@ -171,7 +171,7 @@ defineExpose({ focusStart })
           role="checkbox"
           :aria-checked="false"
           :aria-label="item.text || 'مورد خالی'"
-          class="inline-flex rounded-md p-1.5 text-text-secondary focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex rounded-md p-3 text-text-secondary focus-visible:outline-2 focus-visible:outline-primary md:p-1.5"
           @click="toggle(item)"
         >
           <AppIcon name="square" :size="20" />
@@ -182,7 +182,7 @@ defineExpose({ focusStart })
           :maxlength="ITEM_MAX"
           type="text"
           aria-label="متن مورد"
-          class="min-w-0 flex-1 bg-transparent py-1.5 text-base text-text outline-none md:text-[15px]"
+          class="note-text min-w-0 flex-1 bg-transparent py-1.5 text-base text-text outline-none md:text-[15px]"
           @input="onText(item, $event)"
           @keydown.enter="onEnter(item, $event)"
           @keydown.backspace="onBackspace(item, $event)"
@@ -191,7 +191,7 @@ defineExpose({ focusStart })
           type="button"
           aria-label="حذف مورد"
           title="حذف مورد"
-          class="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex size-11 shrink-0 items-center md:size-8 justify-center rounded-full text-text-muted hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
           @click="remove(item)"
         >
           <AppIcon name="close" :size="18" />
@@ -200,7 +200,7 @@ defineExpose({ focusStart })
     </ul>
 
     <!-- New item. -->
-    <label class="flex min-h-10 items-center gap-2.5 ps-[34px] pe-2 text-text-muted">
+    <label class="flex min-h-11 items-center gap-2.5 ps-[46px] pe-2 md:min-h-10 md:ps-[34px] text-text-muted">
       <AppIcon name="plus" :size="20" />
       <input
         ref="newField"
@@ -210,11 +210,11 @@ defineExpose({ focusStart })
         :disabled="full"
         placeholder="مورد جدید"
         aria-label="مورد جدید"
-        class="min-w-0 flex-1 bg-transparent py-1.5 text-base text-text outline-none placeholder:text-text-muted disabled:cursor-not-allowed md:text-[15px]"
+        class="note-text min-w-0 flex-1 bg-transparent py-1.5 text-base text-text outline-none placeholder:text-text-muted disabled:cursor-not-allowed md:text-[15px]"
         @input="onNewText"
       />
     </label>
-    <p v-if="full" role="status" class="ps-[34px] text-xs text-text-muted">
+    <p v-if="full" role="status" class="ps-[46px] text-xs md:ps-[34px] text-text-muted">
       چک‌لیست حداکثر {{ toPersianDigits(ITEMS_MAX) }} مورد دارد.
     </p>
 
@@ -224,7 +224,7 @@ defineExpose({ focusStart })
       <button
         type="button"
         :aria-expanded="doneOpen"
-        class="mx-2 mt-2.5 mb-1 inline-flex items-center gap-2 rounded-md py-1.5 text-[13px] text-text-secondary focus-visible:outline-2 focus-visible:outline-primary"
+        class="mx-2 mt-2.5 mb-1 inline-flex min-h-11 items-center gap-2 rounded-md text-[13px] md:min-h-0 md:py-1.5 text-text-secondary focus-visible:outline-2 focus-visible:outline-primary"
         @click="doneOpen = !doneOpen"
       >
         <AppIcon name="chevron-down" :size="18" :class="doneOpen ? '' : 'rotate-90'" class="transition-transform" />
@@ -235,7 +235,7 @@ defineExpose({ focusStart })
       <li
         v-for="item in done"
         :key="item.key"
-        class="item group flex min-h-10 items-center gap-1.5 rounded-lg ps-1 pe-2 focus-within:bg-black/5"
+        class="item group flex min-h-11 items-center md:min-h-10 gap-1.5 rounded-lg ps-1 pe-2 focus-within:bg-black/5"
       >
         <span class="drag-handle inline-flex cursor-grab touch-none text-text-muted" title="کشیدن برای جابه‌جایی">
           <AppIcon name="drag" :size="18" />
@@ -245,7 +245,7 @@ defineExpose({ focusStart })
           role="checkbox"
           :aria-checked="true"
           :aria-label="item.text || 'مورد خالی'"
-          class="inline-flex rounded-md p-1.5 text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex rounded-md p-3 text-primary focus-visible:outline-2 focus-visible:outline-primary md:p-1.5"
           @click="toggle(item)"
         >
           <AppIcon name="check-square" :size="20" />
@@ -256,7 +256,7 @@ defineExpose({ focusStart })
           :maxlength="ITEM_MAX"
           type="text"
           aria-label="متن مورد"
-          class="min-w-0 flex-1 bg-transparent py-1.5 text-base text-text-muted line-through outline-none md:text-[15px]"
+          class="note-text min-w-0 flex-1 bg-transparent py-1.5 text-base text-text-muted line-through outline-none md:text-[15px]"
           @input="onText(item, $event)"
           @keydown.enter="onEnter(item, $event)"
           @keydown.backspace="onBackspace(item, $event)"
@@ -265,7 +265,7 @@ defineExpose({ focusStart })
           type="button"
           aria-label="حذف مورد"
           title="حذف مورد"
-          class="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex size-11 shrink-0 items-center md:size-8 justify-center rounded-full text-text-muted hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary"
           @click="remove(item)"
         >
           <AppIcon name="close" :size="18" />

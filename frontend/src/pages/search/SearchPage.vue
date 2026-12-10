@@ -247,7 +247,7 @@ function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>, reques
 }
 
 const chipBase =
-  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:h-9'
 const chipOn = 'border-primary bg-primary-soft font-bold text-primary-dark'
 const chipOff = 'border-border bg-surface text-text-secondary hover:bg-hover'
 </script>
@@ -325,7 +325,7 @@ const chipOff = 'border-border bg-surface text-text-secondary hover:bg-hover'
               :aria-pressed="filters.colors.includes(c)"
               :aria-label="NOTE_COLOR_NAMES[c]"
               :title="NOTE_COLOR_NAMES[c]"
-              class="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-primary-dark md:size-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               :class="[
                 NOTE_COLOR_BG_CLASS[c],
                 filters.colors.includes(c) ? 'border-2 border-primary' : 'border border-black/[.18]',
@@ -348,7 +348,7 @@ const chipOff = 'border-border bg-surface text-text-secondary hover:bg-hover'
       <button
         v-if="anyFilter"
         type="button"
-        class="shrink-0 rounded-control p-1 text-[13px] font-bold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+        class="min-h-11 shrink-0 rounded-control px-2 text-[13px] font-bold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary md:hidden"
         @click="clearFilters"
       >
         پاک کردن همه

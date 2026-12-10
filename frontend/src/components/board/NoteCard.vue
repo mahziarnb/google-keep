@@ -113,7 +113,7 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
     />
     <h3
       v-if="note.title"
-      class="mb-1.5 pl-7 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base"
+      class="note-text mb-1.5 pl-7 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base"
     >
       <template v-for="(part, i) in titleParts" :key="i"
         ><mark v-if="part.hit" class="search-hit">{{ part.text }}</mark
@@ -137,7 +137,7 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
           class="flex items-start gap-2 text-sm leading-[1.7] text-text-secondary"
         >
           <AppIcon name="square" :size="16" class="mt-1 text-text-muted" />
-          <span class="min-w-0 break-words"
+          <span class="note-text min-w-0 break-words"
             ><template v-for="(part, i) in splitHighlight(item.text, highlight)" :key="i"
               ><mark v-if="part.hit" class="search-hit">{{ part.text }}</mark
               ><template v-else>{{ part.text }}</template></template
@@ -232,7 +232,7 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
           <button
             type="button"
             role="menuitem"
-            class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+            class="flex h-11 w-full items-center gap-3 px-4 md:h-10 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
             @click="copy"
           >
             <AppIcon name="copy" :size="18" class="text-text-secondary" />
@@ -244,7 +244,7 @@ const archiveChip = computed(() => archived.value && !props.inArchive)
             type="button"
             role="menuitem"
             :disabled="busy"
-            class="flex h-10 w-full items-center gap-3 px-4 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:opacity-40"
+            class="flex h-11 w-full items-center gap-3 px-4 md:h-10 text-start text-sm text-text hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:opacity-40"
             @click="trash"
           >
             <AppIcon name="trash" :size="18" class="text-text-secondary" />

@@ -45,7 +45,7 @@ const left = computed(() => daysLeftLabel(props.note.trashed_at, props.now))
       :images="images"
       class="-mx-3.5 -mt-3 mb-3 w-[calc(100%+1.75rem)] max-w-none overflow-hidden rounded-t-[11px] md:-mx-4 md:-mt-3.5 md:w-[calc(100%+2rem)]"
     />
-    <h3 v-if="note.title" class="mb-1.5 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base">
+    <h3 v-if="note.title" class="note-text mb-1.5 text-[15px] leading-[1.6] font-bold break-words text-text md:text-base">
       {{ note.title }}
     </h3>
     <!-- v-html is safe here: safeNoteHtml keeps six tags and escapes all text. -->
@@ -58,7 +58,7 @@ const left = computed(() => daysLeftLabel(props.note.trashed_at, props.now))
       <ul class="flex flex-col gap-1">
         <li v-for="item in shownItems" :key="item.id" class="flex items-start gap-2 text-sm leading-[1.7] text-text-secondary">
           <AppIcon name="square" :size="16" class="mt-1 text-text-muted" />
-          <span class="min-w-0 break-words">{{ item.text }}</span>
+          <span class="note-text min-w-0 break-words">{{ item.text }}</span>
         </li>
       </ul>
       <p v-if="doneCount > 0" class="mt-1.5 text-xs text-text-muted">+ {{ toPersianDigits(doneCount) }} مورد انجام‌شده</p>

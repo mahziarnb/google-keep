@@ -87,7 +87,7 @@ async function submit(): Promise<void> {
       :disabled="loading"
     />
 
-    <RouterLink :to="{ name: 'recovery' }" class="self-start text-[13px] font-medium text-primary hover:text-primary-dark">
+    <RouterLink :to="{ name: 'recovery' }" class="inline-flex min-h-11 items-center self-start text-[13px] md:min-h-0 font-medium text-primary hover:text-primary-dark">
       رمز عبور را فراموش کرده‌اید؟
     </RouterLink>
 

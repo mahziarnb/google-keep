@@ -38,7 +38,7 @@ const emit = defineEmits<{
         aria-label="حذف تصویر"
         title="حذف تصویر"
         :disabled="busy"
-        class="absolute top-2 left-2 inline-flex size-8 items-center justify-center rounded-lg bg-[rgba(28,32,36,.6)] text-white hover:bg-[rgba(28,32,36,.75)] focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50"
+        class="absolute top-2 left-2 inline-flex size-11 items-center justify-center rounded-lg md:size-8 bg-[rgba(28,32,36,.6)] text-white hover:bg-[rgba(28,32,36,.75)] focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50"
         @click="emit('remove', image.id)"
       >
         <AppIcon name="trash" :size="18" />

@@ -53,7 +53,7 @@ defineExpose({ clear: () => (query.value = '') })
         :maxlength="MAX_LABEL_NAME"
         autocomplete="off"
         placeholder="نام برچسب را وارد کنید"
-        class="h-10 w-full rounded-control border border-input-border bg-surface ps-3 pe-9 text-sm focus:border-primary focus:outline-none"
+        class="h-11 w-full rounded-control md:h-10 border border-input-border bg-surface ps-3 pe-9 text-sm focus:border-primary focus:outline-none"
         @keydown.enter.prevent="onEnter"
       />
       <AppIcon name="search" :size="18" class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-text-muted" />
@@ -69,7 +69,7 @@ defineExpose({ clear: () => (query.value = '') })
     <template v-else>
       <ul class="-mx-2 max-h-64 overflow-y-auto" aria-label="برچسب‌ها">
         <li v-for="label in shown" :key="label.id">
-          <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-hover">
+          <label class="flex min-h-11 cursor-pointer md:min-h-10 items-center gap-3 rounded-md px-2 text-sm hover:bg-hover">
             <input
               type="checkbox"
               class="size-4 accent-primary"
@@ -85,7 +85,7 @@ defineExpose({ clear: () => (query.value = '') })
       <button
         v-if="canCreate"
         type="button"
-        class="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 text-start text-sm font-bold text-primary-dark hover:bg-hover disabled:opacity-50"
+        class="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 text-start text-sm font-bold text-primary-dark hover:bg-hover disabled:opacity-50 md:min-h-10"
         :disabled="busy"
         @click="create"
       >
@@ -97,7 +97,7 @@ defineExpose({ clear: () => (query.value = '') })
     <template #actions>
       <button
         type="button"
-        class="h-10 rounded-[10px] px-4 text-sm font-bold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        class="h-11 rounded-[10px] px-4 md:h-10 text-sm font-bold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         @click="emit('close')"
       >
         تمام

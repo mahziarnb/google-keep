@@ -25,8 +25,14 @@ export default defineConfig({
     timezoneId: 'Asia/Tehran',
     trace: 'retain-on-failure',
   },
+  // NFR-008: Chrome, Firefox, Edge and Safari. Safari is WebKit here (D-09);
+  // Edge is the Edge installed on the machine. scripts/e2e runs one browser
+  // at a time and restarts the api in between (rate limits, A-44).
   projects: [
     { name: 'setup', testMatch: /account\.setup\.ts/ },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, dependencies: ['setup'] },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, dependencies: ['setup'] },
+    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' }, dependencies: ['setup'] },
   ],
 })
