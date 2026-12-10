@@ -51,6 +51,8 @@ describe('errors.fa', () => {
       'PRECONDITION_REQUIRED',
       'INVALID_IF_MATCH_HEADER',
       'NOTE_IS_TRASHED',
+      'NOTE_EXPIRED',
+      'NOTE_NOT_TRASHED',
       'NOTE_EMPTY',
       'TITLE_TOO_LONG',
       'CONTENT_TOO_LONG',

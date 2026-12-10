@@ -65,6 +65,7 @@
 - 2026-12-10 — تصاویر کارت به‌صورت شبکه (P6-T11، A-38): کارت با چند تصویر همه را در ردیف‌های مرتب نشان می‌دهد.
 - 2026-12-10 — جست‌وجو و فیلتر (P7-T01، A-39): `GET /api/search` با `q`، `type`، `label_id` و `color`؛ جست‌وجوی Partial Match با نرمال‌سازی ي/ك و حروف کوچک، فیلتر لینک، ترکیب AND/OR، فقط یادداشت‌های فعال و آرشیوی، ترتیب `updated_at` نزولی؛ ۱۴ تست در `backend/tests/test_search.py`.
 - 2026-12-10 — آرشیو و خروج از آرشیو (P7-T02): `POST /api/notes/{id}/archive` و `/unarchive` با `If-Match`؛ آرشیو یادداشت را بدون پین به بالای بخش آرشیو می‌برد و خروج از آرشیو آن را به بالای Others برمی‌گرداند؛ `version` زیاد می‌شود، `updated_at` ثابت می‌ماند و Snapshot ساخته نمی‌شود؛ فهرست آرشیو `GET /api/notes/archived` (A-40)؛ ۱۵ تست در `backend/tests/test_notes_archive.py`.
+- 2026-12-10 — سطل زباله، بازیابی و حذف دائمی (P7-T03، A-41): `POST /api/notes/{id}/trash` و `/restore`، `DELETE /api/notes/{id}`، `GET` و `DELETE /api/trash`، فیلد `trashed_at` در پاسخ یادداشت‌ها؛ بازیابی پس از ۷ روز `410 NOTE_EXPIRED`؛ کد خطای `NOTE_NOT_TRASHED`؛ ۲۰ تست در `backend/tests/test_trash.py`.
 - 2026-12-09 — تصمیم A-35 (D-11، گزینه الف): تغییر رنگ با مسیر جدای `POST /api/notes/{id}/color`.
 
 ### Changed
@@ -100,6 +101,7 @@
 - 2026-12-10 — P6-T11 با PR شماره ۴۸ Merge (merge `12f0dad`) و `APPROVED` شد.
 - 2026-12-10 — عبور از دروازه G6 با تأیید مالک محصول در گفتگو.
 - 2026-12-10 — P7-T01 با PR شماره ۴۹ Merge (merge `322a853`) و `APPROVED` شد.
+- 2026-12-10 — P7-T02 با PR شماره ۵۰ Merge (merge `915b4d9`) و `APPROVED` شد.
 
 ## 2026-12-08 — مستندات معماری و طراحی
 

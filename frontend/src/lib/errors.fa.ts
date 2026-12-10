@@ -25,6 +25,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   INVALID_IF_MATCH_HEADER: 'نسخه یادداشت نامعتبر است. صفحه را دوباره بارگذاری کنید.',
   NOTE_IS_TRASHED: 'این یادداشت در سطل زباله است و قابل ویرایش نیست.',
   NOTE_EXPIRED: 'این یادداشت برای همیشه حذف شده است.',
+  NOTE_NOT_TRASHED: 'فقط یادداشت‌های سطل زباله را می‌توان برای همیشه حذف کرد.',
   CONTENT_TOO_LONG: 'متن یادداشت از حد مجاز طولانی‌تر است.',
   NOTE_NOT_FOUND: 'یادداشت پیدا نشد.',
   MOVE_ACROSS_SECTIONS: 'یادداشت پین‌شده و سایر یادداشت‌ها را نمی‌توان بین هم جابه‌جا کرد.',

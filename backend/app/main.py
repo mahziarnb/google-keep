@@ -21,6 +21,7 @@ from app.api import (
     profile,
     profile_avatar,
     search,
+    trash,
 )
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.errors import install_error_handlers
@@ -77,5 +78,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(labels.router)
     api.include_router(note_labels.router)
     api.include_router(search.router)
+    api.include_router(trash.router)
     app.include_router(api)
     return app
