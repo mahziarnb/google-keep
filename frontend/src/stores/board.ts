@@ -5,7 +5,17 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import { ApiError } from '../lib/api'
-import { copyNote, fetchBoard, moveNote, setColor, setNoteLabel, setPinned, type Note } from '../lib/notes'
+import {
+  copyNote,
+  fetchBoard,
+  moveNote,
+  setArchived,
+  setColor,
+  setNoteLabel,
+  setPinned,
+  trashNote,
+  type Note,
+} from '../lib/notes'
 import type { NoteColor } from '../lib/notePalette'
 
 export type BoardStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -149,6 +159,27 @@ export const useBoardStore = defineStore('board', () => {
     }
   }
 
+  /**
+   * Archive, take out of the archive (the archive toast's Undo) or move to
+   * the trash (FR-030, FR-031). The card leaves the board, or comes back on
+   * top of Others. Returns the server's note, or the error code.
+   */
+  async function leave(note: Note, action: 'archive' | 'unarchive' | 'trash'): Promise<{ note: Note } | { code: string }> {
+    if (busy.value.has(note.id)) return { code: 'BUSY' }
+    busy.value.add(note.id)
+    try {
+      const updated = await (action === 'trash' ? trashNote(note) : setArchived(note, action === 'archive'))
+      placeOnTop(updated)
+      return { note: updated }
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
+      if (RELOAD_ON.has(code)) await load()
+      return { code }
+    } finally {
+      busy.value.delete(note.id)
+    }
+  }
+
   /** A label was renamed (name) or deleted (null): update the cards' chips. */
   function relabel(labelId: string, name: string | null): void {
     const fix = (n: Note): Note => {
@@ -166,5 +197,5 @@ export const useBoardStore = defineStore('board', () => {
     others.value = others.value.filter((n) => n.id !== noteId)
   }
 
-  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove, color, label, copy, relabel }
+  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove, color, label, copy, leave, relabel }
 })

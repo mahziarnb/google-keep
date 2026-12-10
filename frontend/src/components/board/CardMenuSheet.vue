@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Mobile card menu (MCardMenu mockup): a bottom sheet with the note's
 // title, the colour palette (FR-026; the sheet stays open so the new colour
-// shows), then pin (FR-030), labels (FR-028) and copy (FR-020). Archive
-// and trash join in P7. Escape or the backdrop closes it; focus moves into
+// shows), then pin (FR-030), labels (FR-028), archive or «خروج از آرشیو»
+// (FR-030), copy (FR-020) and move to the trash (FR-031, P7-T06). An
+// archived note shows pin only with `inArchive` (the archive page).
+// Escape or the backdrop closes it; focus moves into
 // the sheet and back to the ⋮ button after.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -11,8 +13,19 @@ import ColorPalette from '../notes/ColorPalette.vue'
 import type { NoteColor } from '../../lib/notePalette'
 import type { Note } from '../../lib/notes'
 
-const props = withDefaults(defineProps<{ note: Note; busy?: boolean }>(), { busy: false })
-const emit = defineEmits<{ close: []; togglePin: []; color: [color: NoteColor]; labels: []; copy: [] }>()
+const props = withDefaults(defineProps<{ note: Note; busy?: boolean; inArchive?: boolean }>(), {
+  busy: false,
+  inArchive: false,
+})
+const emit = defineEmits<{
+  close: []
+  togglePin: []
+  color: [color: NoteColor]
+  labels: []
+  copy: []
+  archive: []
+  trash: []
+}>()
 
 const sheet = ref<HTMLElement | null>(null)
 const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
@@ -58,6 +71,16 @@ function copy(): void {
   emit('copy')
   emit('close')
 }
+
+function archive(): void {
+  emit('archive')
+  emit('close')
+}
+
+function trash(): void {
+  emit('trash')
+  emit('close')
+}
 </script>
 
 <template>
@@ -84,7 +107,7 @@ function copy(): void {
           @pick="emit('color', $event)"
         />
         <button
-          v-if="props.note.status !== 'ARCHIVED'"
+          v-if="props.note.status !== 'ARCHIVED' || props.inArchive"
           type="button"
           class="sheet-item"
           @click="pin"
@@ -96,9 +119,17 @@ function copy(): void {
           <AppIcon name="tag" :size="22" />
           برچسب‌ها
         </button>
+        <button type="button" class="sheet-item" :disabled="busy" @click="archive">
+          <AppIcon :name="props.note.status === 'ARCHIVED' ? 'unarchive' : 'archive'" :size="22" />
+          {{ props.note.status === 'ARCHIVED' ? 'خروج از آرشیو' : 'آرشیو' }}
+        </button>
         <button type="button" class="sheet-item" @click="copy">
           <AppIcon name="copy" :size="22" />
           کپی کردن
+        </button>
+        <button type="button" class="sheet-item" :disabled="busy" @click="trash">
+          <AppIcon name="trash" :size="22" />
+          انتقال به سطل زباله
         </button>
       </div>
     </div>
@@ -115,6 +146,9 @@ function copy(): void {
   padding-inline: 1.5rem;
   font-size: 15px;
   color: var(--color-text);
+}
+.sheet-item:disabled {
+  opacity: 0.4;
 }
 .sheet-item:hover,
 .sheet-item:focus-visible {

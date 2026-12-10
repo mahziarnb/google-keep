@@ -16,10 +16,8 @@ declare module 'vue-router' {
   }
 }
 
-const ShellPlaceholder = () => import('../pages/app/ShellPlaceholderPage.vue')
 const SearchPage = () => import('../pages/search/SearchPage.vue')
 
-// Archive and trash are placeholders until P7-T06.
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -41,7 +39,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'archive',
         name: 'archive',
-        component: ShellPlaceholder,
+        component: () => import('../pages/archive/ArchivePage.vue'),
         meta: {
           title: 'آرشیو',
           icon: 'archive',
@@ -52,7 +50,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'trash',
         name: 'trash',
-        component: ShellPlaceholder,
+        component: () => import('../pages/trash/TrashPage.vue'),
         meta: { title: 'سطل زباله', icon: 'trash', emptyTitle: 'سطل زباله خالی است' },
       },
       {

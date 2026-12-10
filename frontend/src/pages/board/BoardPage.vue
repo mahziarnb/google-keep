@@ -46,7 +46,7 @@ import { mountRtlGrid } from '../../lib/sortableRtlGrid'
 import type { Note } from '../../lib/notes'
 import { findDraft, type NoteDraft } from '../../lib/drafts'
 import { syncDrafts } from '../../lib/draftSync'
-import type { CloseResult } from '../../lib/noteSession'
+import type { CloseResult, EditorRequest } from '../../lib/noteSession'
 import { useAuthStore } from '../../stores/auth'
 import { useBoardStore, type SectionName } from '../../stores/board'
 import { useLabelsStore } from '../../stores/labels'
@@ -68,7 +68,13 @@ const pickerNoteId = ref<string | null>(null)
 const pickerNote = computed(() => findNote(pickerNoteId.value))
 const pickerError = ref<string | null>(null)
 const pickerBusy = ref(false)
-const toast = ref<{ id: number; message: string; tone: 'error' | 'info' } | null>(null)
+const toast = ref<{
+  id: number
+  message: string
+  tone: 'error' | 'info'
+  /** Only the archive toast has one: «برگرداندن» (ADR-012, FR-030). */
+  action?: { label: string; run: () => void }
+} | null>(null)
 /** The note in the editor; `note: null` is a new note. */
 const editing = ref<{
   key: number
@@ -206,6 +212,33 @@ async function copyNote(note: Note): Promise<void> {
   showError(await board.copy(note))
 }
 
+/** FR-030: archive; the toast's «برگرداندن» takes it out again (ADR-012). */
+async function archiveNote(note: Note): Promise<void> {
+  const result = await board.leave(note, 'archive')
+  if ('code' in result) return showError(result.code)
+  const id = ++toastId
+  toast.value = {
+    id,
+    message: 'یادداشت آرشیو شد',
+    tone: 'info',
+    action: {
+      label: 'برگرداندن',
+      run: async () => {
+        if (toast.value?.id === id) toast.value = null
+        const undone = await board.leave(result.note, 'unarchive')
+        if ('code' in undone) showError(undone.code)
+      },
+    },
+  }
+}
+
+/** FR-031: to the trash; no Undo (ADR-012), the trash page restores it. */
+async function trashFromCard(note: Note): Promise<void> {
+  const result = await board.leave(note, 'trash')
+  if ('code' in result) return showError(result.code)
+  toast.value = { id: ++toastId, message: 'یادداشت به سطل زباله منتقل شد', tone: 'info' }
+}
+
 function openPicker(note: Note): void {
   pickerError.value = null
   pickerNoteId.value = note.id
@@ -281,7 +314,7 @@ function onSaved(note: Note): void {
   }
 }
 
-function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void {
+function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>, request?: EditorRequest): void {
   editing.value = null
   if (noteInAddress() !== null) {
     if (addressPushed) router.back()
@@ -299,6 +332,9 @@ function onEditorClosed(result: Exclude<CloseResult, { kind: 'failed' }>): void 
     board.remove(result.note.id)
     toast.value = { id: ++toastId, message: 'یادداشت خالی به سطل زباله منتقل شد.', tone: 'info' }
   }
+  // Archive or trash from the editor: saved first, then as from a card.
+  if (result.kind === 'kept' && request === 'archive') void archiveNote(result.note)
+  if (result.kind === 'kept' && request === 'trash') void trashFromCard(result.note)
   // Other drafts may be waiting for the editor to close.
   void syncNow()
 }
@@ -456,6 +492,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
               @color="colorNote(note, $event)"
               @labels="openPicker(note)"
               @copy="copyNote(note)"
+              @archive="archiveNote(note)"
+              @trash="trashFromCard(note)"
             />
           </template>
         </draggable>
@@ -486,6 +524,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
               @color="colorNote(note, $event)"
               @labels="openPicker(note)"
               @copy="copyNote(note)"
+              @archive="archiveNote(note)"
+              @trash="trashFromCard(note)"
             />
           </template>
         </draggable>
@@ -501,6 +541,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
       @color="colorNote(menuNote, $event)"
       @labels="openPicker(menuNote)"
       @copy="copyNote(menuNote)"
+      @archive="archiveNote(menuNote)"
+      @trash="trashFromCard(menuNote)"
     />
 
     <LabelPicker
@@ -544,6 +586,8 @@ async function onChange(section: SectionName, e: SortableChange): Promise<void> 
         class="pointer-events-auto"
         :message="toast.message"
         :tone="toast.tone"
+        :action-label="toast.action?.label"
+        @action="toast.action?.run()"
         @close="toast = null"
       />
     </div>

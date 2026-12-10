@@ -29,6 +29,8 @@ export interface Note {
   images?: NoteImage[]
   /** Linked labels (P6-T06, FR-028); the server always sends it. */
   labels?: NoteLabel[]
+  /** When the note went to the trash (P7-T03); null outside the trash. */
+  trashed_at?: string | null
 }
 
 /** A label linked to a note. */
@@ -210,3 +212,34 @@ export const copyNote = (noteId: string): Promise<Note> => apiRequest<Note>(`/no
  */
 export const setNoteLabel = (noteId: string, labelId: string, linked: boolean): Promise<Note> =>
   apiRequest<Note>(`/notes/${noteId}/labels/${labelId}`, { method: linked ? 'PUT' : 'DELETE' })
+
+// --- Archive and trash (P7-T02, P7-T03: FR-030, FR-031) ----------------------
+
+/** FR-030: archive (unpinned, hidden from the board) or back to the top of Others. */
+export const setArchived = (note: Note, archived: boolean): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}/${archived ? 'archive' : 'unarchive'}`, {
+    method: 'POST',
+    headers: ifMatch(note.version),
+  })
+
+/** The archive, newest archived first (A-40). */
+export const fetchArchive = (): Promise<{ notes: Note[] }> => apiRequest<{ notes: Note[] }>('/notes/archived')
+
+/** FR-031: to the trash; the previous status is kept for restoring. */
+export const trashNote = (note: Note): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}/trash`, { method: 'POST', headers: ifMatch(note.version) })
+
+/** FR-031: back to its previous status (ACTIVE or ARCHIVED), unpinned; 410 after 7 days. */
+export const restoreNote = (note: Note): Promise<Note> =>
+  apiRequest<Note>(`/notes/${note.id}/restore`, { method: 'POST', headers: ifMatch(note.version) })
+
+/** The trash, most recently trashed first (A-41). */
+export const fetchTrash = (): Promise<{ notes: Note[] }> => apiRequest<{ notes: Note[] }>('/trash')
+
+/** FR-031: a trashed note, with its items, history, links and images, forever. */
+export const deleteForever = (noteId: string): Promise<null> =>
+  apiRequest<null>(`/notes/${noteId}`, { method: 'DELETE' })
+
+/** FR-031: every note in the trash, forever. */
+export const emptyTrash = (): Promise<{ deleted: number }> =>
+  apiRequest<{ deleted: number }>('/trash', { method: 'DELETE' })

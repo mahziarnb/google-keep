@@ -36,7 +36,13 @@
 // (FR-026); the labels button opens the label picker and the chips under
 // the text unlink a label (FR-028). Typing "#" in the text suggests labels
 // (HashtagSuggest). Both wait until the note exists on the server (a few
-// letters typed are saved within a second). Archive arrives in P7.
+// letters typed are saved within a second).
+//
+// Archive and trash (P7-T06, EditorText and MEditor mockups): the archive
+// button (footer on desktop, header on phones; «خروج از آرشیو» for an
+// archived note) and «انتقال به سطل زباله» in the more menu close the
+// editor as the close button does (save, snapshot) and then hand the request
+// to the page, which runs it as from a card (the archive toast has Undo).
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -58,7 +64,7 @@ import { NOTE_COLOR_BG_CLASS, type NoteColor } from '../../lib/notePalette'
 import { useLabelsStore } from '../../stores/labels'
 import VersionHistory from './VersionHistory.vue'
 import { setPinned, type Note } from '../../lib/notes'
-import { NoteSession, type CloseResult, type Draft } from '../../lib/noteSession'
+import { NoteSession, type CloseResult, type Draft, type EditorRequest } from '../../lib/noteSession'
 
 const props = withDefaults(
   defineProps<{
@@ -81,7 +87,7 @@ const emit = defineEmits<{
   /** Another note changed or left the board (resolving a conflict). */
   other: [change: { saved: Note } | { removedId: string }]
   /** The editor is done; the board shows the result. */
-  closed: [result: Exclude<CloseResult, { kind: 'failed' }>]
+  closed: [result: Exclude<CloseResult, { kind: 'failed' }>, request?: EditorRequest]
 }>()
 
 const TITLE_MAX = 200
@@ -579,6 +585,7 @@ const menuItems = computed<MenuItem[]>(() => {
       ? { label: 'تبدیل به یادداشت متنی', icon: 'text', run: () => void convert(), separated: true }
       : { label: 'تبدیل به چک‌لیست', icon: 'check-square', run: () => void convert() },
     { label: 'تاریخچه نسخه‌ها', icon: 'history', run: openHistory },
+    { label: 'انتقال به سطل زباله', icon: 'trash', run: () => void leaveWith('trash'), separated: true },
   )
   return list
 })
@@ -629,13 +636,26 @@ let closed = false
 
 /** Returns false when the last save failed and the editor stays open. */
 async function close(): Promise<boolean> {
+  return closeWith()
+}
+
+/** Archive, unarchive or trash: close (save first), then the page acts. */
+function leaveWith(request: EditorRequest): Promise<boolean> {
+  moreOpen.value = false
+  return closeWith(request)
+}
+
+const archiveLabel = computed(() => (current.value?.status === 'ARCHIVED' ? 'خروج از آرشیو' : 'آرشیو'))
+const archiveRequest = computed<EditorRequest>(() => (current.value?.status === 'ARCHIVED' ? 'unarchive' : 'archive'))
+
+async function closeWith(request?: EditorRequest): Promise<boolean> {
   if (closing.value) return false
   closing.value = true
   const result = await session.close()
   closing.value = false
   if (result.kind === 'failed') return false // the error and "try again" are on screen
   closed = true
-  emit('closed', result)
+  emit('closed', result, request)
   return true
 }
 
@@ -765,6 +785,16 @@ defineExpose({ close, session })
           @click="togglePin"
         >
           <AppIcon name="pin" :size="20" :class="current.is_pinned ? 'fill-current' : ''" />
+        </button>
+        <button
+          v-if="current"
+          type="button"
+          :aria-label="archiveLabel"
+          :disabled="closing"
+          class="inline-flex size-11 items-center justify-center rounded-full text-text-secondary hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 md:hidden"
+          @click="leaveWith(archiveRequest)"
+        >
+          <AppIcon :name="archiveRequest === 'unarchive' ? 'unarchive' : 'archive'" :size="20" />
         </button>
       </header>
 
@@ -1113,6 +1143,17 @@ defineExpose({ close, session })
           @click="openPicker"
         >
           <AppIcon name="tag" :size="18" />
+        </button>
+        <button
+          v-if="current"
+          type="button"
+          :aria-label="archiveLabel"
+          :title="archiveLabel"
+          class="tool-round"
+          :disabled="closing"
+          @click="leaveWith(archiveRequest)"
+        >
+          <AppIcon :name="archiveRequest === 'unarchive' ? 'unarchive' : 'archive'" :size="18" />
         </button>
           <div v-if="current" class="relative">
             <button
