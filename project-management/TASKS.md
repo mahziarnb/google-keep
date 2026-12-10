@@ -78,8 +78,8 @@
 | P7-T04 | Jobهای Worker | P7 | بالا | M | `APPROVED` | P7-T03، P1-T09 |
 | P7-T05 | صفحه جست‌وجو و فیلترها (فرانت‌اند) | P7 | بالا | M | `APPROVED` | P7-T01، P6-T10 |
 | P7-T06 | آرشیو و سطل زباله (فرانت‌اند) | P7 | بالا | M | `APPROVED` | P7-T03، P5-T09 |
-| P8-T01 | تست‌های End-to-End | P8 | بالا | M | `REVIEW REQUIRED` | P7-T06، P7-T05، P4-T07 |
-| P8-T02 | بررسی امنیت | P8 | بالا | M | `NOT STARTED` | P8-T01 |
+| P8-T01 | تست‌های End-to-End | P8 | بالا | M | `APPROVED` | P7-T06، P7-T05، P4-T07 |
+| P8-T02 | بررسی امنیت | P8 | بالا | M | `REVIEW REQUIRED` | P8-T01 |
 | P8-T03 | Responsive، مرورگرها و دسترس‌پذیری پایه | P8 | بالا | M | `NOT STARTED` | P8-T01 |
 | P8-T04 | تکمیل ماتریس ردیابی و رفع نواقص | P8 | بالا | M | `NOT STARTED` | P8-T02، P8-T03 |
 | P8-T05 | داده نمونه برای دمو | P8 | پایین | S | `NOT STARTED` | P8-T04 |
@@ -1671,7 +1671,7 @@
 
 ### P8-T01: تست‌های End-to-End
 
-- **وضعیت:** `REVIEW REQUIRED`
+- **وضعیت:** `APPROVED`
 - **توضیح:** Playwright برای UC-001 تا UC-006 روی Compose کامل.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1687,10 +1687,11 @@
 - **تاریخچه:**
   - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P7-T06 و عبور از G7 با دستور مالک محصول.
   - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — Playwright `1.65.2` در پوشه `e2e/` (فقط Chromium) و دستور `scripts/e2e` که روی Stack کامل Development پشت Caddy اجرا می‌شود و اول api را برای صفر شدن شمارنده‌های Rate Limit Restart می‌کند (A-44، گزینه الف، تأییدشده). شش سناریو در `e2e/tests/uc001.spec.ts` تا `uc006.spec.ts`، هر کدام مطابق گام‌ها و نتیجه مورد انتظار SRS: UC-001 با بستن مرورگر و بازگشت فقط با Cookieهای ماندگار؛ UC-002 با بررسی آزاد بودن ایمیل جدید برای دیگران پیش از تأیید؛ UC-003 با لپ‌تاپ و موبایل (Pixel 7) در دو نشست و ذخیره متن موبایل به‌عنوان یادداشت جدید؛ UC-004 با Refresh واقعی و ارسال دوباره توکن اول؛ UC-005 با هشتگ، تبدیل رفت‌وبرگشت و فیلتر طوفانی + کار/شخصی + لینک روی پنج یادداشت؛ UC-006 با پین، آرشیو، سطل زباله، بازیابی و دانلود `.txt`. یک حساب مشترک در `account.setup.ts` برای UC-002، UC-003، UC-005 و UC-006. `scripts/e2e` دو بار پشت سر هم اجرا شد: هر بار ۷ از ۷ پاس. راهنما در `docs/dev-setup.md` بخش ۷.
+  - 2026-12-10 — `REVIEW REQUIRED` → `APPROVED` — مالک محصول A-44 (گزینه الف) را تأیید و PR شماره ۵۵ را Merge کرد (merge `106f49e`).
 
 ### P8-T02: بررسی امنیت
 
-- **وضعیت:** `NOT STARTED`
+- **وضعیت:** `REVIEW REQUIRED`
 - **توضیح:** تست‌های IDOR برای همه Endpointها، هدرهای امنیتی، کوکی‌ها، CSRF، آپلود، Rate Limit، و بررسی وابستگی‌ها.
 - **فاز:** P8، بررسی جامع، E2E، امنیت و رفع نواقص
 - **اولویت:** بالا | **اندازه:** M
@@ -1705,7 +1706,9 @@
   - گزارش بررسی
 - **مسئول:** Claude (اجرا)، Abbas (بازبینی و Merge)
 - **نیاز به تأیید مالک محصول:** Merge + تأیید گزارش
-- **تاریخچه:** —
+- **تاریخچه:**
+  - 2026-12-10 — `NOT STARTED` → `IN PROGRESS` — شروع پس از Merge P8-T01 با دستور مالک محصول.
+  - 2026-12-10 — `IN PROGRESS` → `REVIEW REQUIRED` — گزارش `docs/security-review.md` با شش یافته (بدون یافته باز با شدت بالا یا متوسط) و چک‌لیست NFR-001 تا NFR-006، NFR-010، NFR-011، CSRF و هدرها. تست‌های تازه در `backend/tests/security/`: ماتریس IDOR با ۳۰ درخواست روی همه Endpointهای دارای شناسه (`test_nfr010_idor_matrix`، `test_nfr010_idor_answer_equals_unknown_id`، `test_nfr010_idor_ids_in_bodies_and_queries`) و تست نگهبانی که Endpoint تازه بیرون از ماتریس را رد می‌کند (`test_nfr010_idor_matrix_covers_every_id_route`)؛ CSRF روی همه ۴۰ عملیات تغییردهنده (`test_csrf_every_state_changing_route_refuses_foreign_origin`)؛ Rate Limit OTP پروفایل و بررسی رمز فعلی (`test_nfr011_profile_contact_otp_limits`، `test_nfr011_profile_contact_verify_limits`، `test_nfr011_current_password_checks_are_limited`). رفع F-01: ویرایشگر با `injectCSS: false` و قواعد پایه در `main.css` (`test_nfr006_editor_adds_no_style_tag_for_strict_csp`). رفع F-02 طبق A-45 (گزینه الف، تأییدشده). وابستگی‌ها: پایتون از OSV و npm audit، بدون آسیب‌پذیری در وابستگی‌های اجرایی.
 
 ### P8-T03: Responsive، مرورگرها و دسترس‌پذیری پایه
 
