@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setFetch } from '../../lib/api'
 import { memoryDraftStorage, setDraftStorage } from '../../lib/drafts'
 import { useAuthStore } from '../auth'
+import { useBoardStore } from '../board'
+import { useLabelsStore } from '../labels'
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -105,5 +107,65 @@ describe('auth store', () => {
     auth.status = 'authenticated'
     await expect(auth.logout()).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
     expect(auth.status).toBe('authenticated')
+  })
+
+  it('test_fr027_labels_and_board_of_the_previous_account_are_not_shown_after_switching', async () => {
+    const OTHER = { id: 'u2', name: 'علی', email: null, phone: '09120000001' }
+    const LABEL = { id: 'l1', name: 'کار', created_at: '', updated_at: '' }
+    const responses: Record<string, unknown> = {
+      '/api/auth/login': { user: USER },
+      '/api/labels': [LABEL],
+    }
+    setFetch(async (url) => {
+      const key = String(url)
+      if (key === '/api/auth/logout') return new Response(null, { status: 204 })
+      return json(200, responses[key])
+    })
+    const auth = useAuthStore()
+    const labels = useLabelsStore()
+    const board = useBoardStore()
+    await auth.login('sara@example.com', 'secret123')
+    labels.labels = [LABEL]
+    labels.status = 'ready'
+    board.others = [{ id: 'n1' } as never]
+    board.status = 'ready'
+
+    await auth.logout()
+    expect(labels.labels).toEqual([])
+    expect(labels.status).toBe('idle')
+    expect(board.others).toEqual([])
+    expect(board.status).toBe('idle')
+
+    // A second account signs in on the same page: its own list is loaded.
+    responses['/api/auth/login'] = { user: OTHER }
+    responses['/api/labels'] = []
+    await auth.login('09120000001', 'secret123')
+    await labels.load()
+    expect(labels.labels).toEqual([])
+  })
+
+  it('test_fr027_session_ending_elsewhere_also_forgets_the_labels', () => {
+    const auth = useAuthStore()
+    auth.status = 'authenticated'
+    auth.user = USER
+    const labels = useLabelsStore()
+    labels.labels = [{ id: 'l1', name: 'کار', created_at: '', updated_at: '' }]
+    labels.status = 'ready'
+    auth.markSignedOut()
+    expect(labels.labels).toEqual([])
+    expect(labels.status).toBe('idle')
+  })
+
+  it('test_fr027_checking_the_same_account_again_keeps_the_labels', async () => {
+    setFetch(async () => json(200, { user: USER }))
+    const auth = useAuthStore()
+    auth.status = 'authenticated'
+    auth.user = USER
+    const labels = useLabelsStore()
+    labels.labels = [{ id: 'l1', name: 'کار', created_at: '', updated_at: '' }]
+    labels.status = 'ready'
+    await auth.check()
+    expect(labels.labels).toHaveLength(1)
+    expect(labels.status).toBe('ready')
   })
 })
