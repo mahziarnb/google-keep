@@ -4,6 +4,8 @@ import { ref } from 'vue'
 import { ApiError, apiRequest } from '../lib/api'
 import { toLatinDigits } from '../lib/digits'
 import { clearDrafts } from '../lib/drafts'
+import { useBoardStore } from './board'
+import { useLabelsStore } from './labels'
 
 // Who is signed in (P3-T12: FR-004, FR-006, NFR-002). The session itself
 // lives only in HttpOnly cookies that JavaScript cannot read; this store
@@ -36,6 +38,13 @@ export const useAuthStore = defineStore('auth', () => {
   let checking: Promise<AuthStatus> | null = null
 
   function setUser(value: AuthUser | null): void {
+    // Labels and the board are kept in memory between pages. When the
+    // account changes (sign-out, then sign-in as someone else, without a
+    // page reload), the previous account's data must not be shown.
+    if (user.value?.id !== value?.id) {
+      useLabelsStore().reset()
+      useBoardStore().reset()
+    }
     user.value = value
     status.value = value ? 'authenticated' : 'anonymous'
   }

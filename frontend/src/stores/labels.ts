@@ -70,9 +70,16 @@ export const useLabelsStore = defineStore('labels', () => {
     return null
   }
 
+  /** Forget everything: another account (or none) is signed in now. */
+  function reset(): void {
+    labels.value = []
+    status.value = 'idle'
+    errorCode.value = null
+  }
+
   function byId(id: string): Label | undefined {
     return labels.value.find((l) => l.id === id)
   }
 
-  return { labels, status, errorCode, load, create, rename, remove, byId }
+  return { labels, status, errorCode, load, create, rename, remove, byId, reset }
 })

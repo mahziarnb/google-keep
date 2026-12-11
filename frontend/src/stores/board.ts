@@ -197,5 +197,14 @@ export const useBoardStore = defineStore('board', () => {
     others.value = others.value.filter((n) => n.id !== noteId)
   }
 
-  return { pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove, color, label, copy, leave, relabel }
+  /** Forget everything: another account (or none) is signed in now. */
+  function reset(): void {
+    pinned.value = []
+    others.value = []
+    status.value = 'idle'
+    errorCode.value = null
+    busy.value = new Set()
+  }
+
+  return { reset, pinned, others, status, errorCode, busy, load, togglePin, placeOnTop, moveWithin, upsert, remove, color, label, copy, leave, relabel }
 })
